@@ -411,10 +411,12 @@ export interface JourneysData {
         items: (string | null)[];
         count: number;
     }[];
+    /** visits: null when under minVisits (a sum over one rare journey would be its count). */
     withheld: {
         journeys: number;
-        visits: number;
+        visits: number | null;
     };
+    minVisits: number;
 }
 export declare function buildJourneys({ period, hosts, steps, startStep, endStep, answer }: {
     period: PeriodOut;
@@ -429,7 +431,7 @@ export declare function buildJourneys({ period, hosts, steps, startStep, endStep
         }[];
         withheld: {
             journeys: number;
-            visits: number;
+            visits: number | null;
         };
         minVisits: number;
     };
@@ -626,9 +628,9 @@ export interface AttributionData {
     model: "first-click" | "last-click";
     meaning: string;
     total: {
-        occurrences: number;
-        visitors: number;
-        visits: number;
+        occurrences: number | null;
+        visitors: number | null;
+        visits: number | null;
     };
     dimensions: {
         key: string;

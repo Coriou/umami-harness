@@ -15,7 +15,7 @@ import { nameFamilies } from "../privacy/names.js";
 import { MIN_COUNT, PROFILES } from "../privacy/profiles.js";
 import { suppressSmallCounts } from "../privacy/suppress.js";
 import { readCatalogue } from "./catalogue/index.js";
-import { periodOf } from "./period.js";
+import { periodOf, wholePastDays } from "./period.js";
 import { readAttribution, readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages, readPrivacy, readRealtime, readSegmentList, readSegments, readSources, readStatus, readTraffic, } from "./readers.js";
 import { buildScope, directFilters, pickSegment } from "./segments.js";
 /** The options that restrict traffic by how visitors arrived, as the CLI names them. */
@@ -58,6 +58,8 @@ export function connect(o = {}) {
         }
     };
     const period = (p) => periodOf(p, { now: now(), tz: w.timezone, defaultDays: w.defaultDays });
+    /** The period of an answer restricted by how visitors arrived: whole past local days (no differencing below a day). */
+    const joinedPeriod = (p, f) => (given(f).length ? wholePastDays(period(p), { now: now(), tz: w.timezone }) : period(p));
     const hostsOf = (h) => (h === "all" || !w.hostnames.length ? "all" : w.hostnames);
     /**
      * A filter on an answer about events joins events to how visitors arrived. Under strict: refused before any
@@ -157,7 +159,7 @@ export function connect(o = {}) {
         async events(x = {}) {
             enabled("events");
             noAcquisition("events", x.filter, x.page !== undefined ? "--page" : undefined);
-            const p = period(x.period);
+            const p = joinedPeriod(x.period, x.filter);
             const hosts = hostsOf(x.hosts);
             const cat = await readCatalogue(w.events.catalogue, loaded.root);
             return affected(await readEvents(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), catalogue: cat.names, catalogueKind: cat.kind, rules: w.events, page: x.page ?? null }), x.filter);
@@ -174,7 +176,7 @@ export function connect(o = {}) {
             enabled("events");
             noAcquisition("events --by day", x.filter, x.page !== undefined ? "--page" : undefined);
             const hosts = hostsOf(x.hosts);
-            return affected(await readEventSeries(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), tz: w.timezone, page: x.page ?? null }), x.filter);
+            return affected(await readEventSeries(theClient(), { period: joinedPeriod(x.period, x.filter), hosts, scope: await scopeOf(x.filter, hosts), tz: w.timezone, page: x.page ?? null }), x.filter);
         },
         async eventsByPage(x = {}) {
             enabled("events");
@@ -186,7 +188,7 @@ export function connect(o = {}) {
             const { key: k, funnel } = funnelOf(x.name);
             if (!funnel.aggregate)
                 throw usageError("MISSING_OPTION", `the funnel "${k}" has no aggregate form (only ordered): pass --ordered`);
-            const p = period(x.period);
+            const p = joinedPeriod(x.period, x.filter);
             const hosts = hostsOf(x.hosts);
             return affected(await readFunnel(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), funnel: { label: funnel.label, ...funnel.aggregate } }), x.filter);
         },
@@ -205,19 +207,19 @@ export function connect(o = {}) {
                 name = funnel.label;
             }
             const hosts = hostsOf(x.hosts);
-            return affected(await readOrderedFunnel(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), steps, windowMinutes: windowMinutes ?? 60, name }), x.filter);
+            return affected(await readOrderedFunnel(theClient(), { period: joinedPeriod(x.period, x.filter), hosts, scope: await scopeOf(x.filter, hosts), steps, windowMinutes: windowMinutes ?? 60, name }), x.filter);
         },
         async goal(x) {
             enabled("goal");
             noAcquisition("goal", x.filter);
             const hosts = hostsOf(x.hosts);
-            return affected(await readGoal(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), goal: x.goal }), x.filter);
+            return affected(await readGoal(theClient(), { period: joinedPeriod(x.period, x.filter), hosts, scope: await scopeOf(x.filter, hosts), goal: x.goal }), x.filter);
         },
         async journeys(x = {}) {
             enabled("journeys");
             noAcquisition("journeys", x.filter);
             const hosts = hostsOf(x.hosts);
-            return affected(await readJourneys(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), steps: x.steps ?? 4, startStep: x.startStep ?? null, endStep: x.endStep ?? null }), x.filter);
+            return affected(await readJourneys(theClient(), { period: joinedPeriod(x.period, x.filter), hosts, scope: await scopeOf(x.filter, hosts), steps: x.steps ?? 4, startStep: x.startStep ?? null, endStep: x.endStep ?? null }), x.filter);
         },
         async realtime(x = {}) {
             enabled("realtime");
@@ -238,7 +240,7 @@ export function connect(o = {}) {
                 });
             }
             const hosts = hostsOf(x.hosts);
-            const data = await readAttribution(theClient(), { period: period(x.period), hosts, conversion: x.conversion, model: x.model ?? "last-click" });
+            const data = await readAttribution(theClient(), { period: wholePastDays(period(x.period), { now: now(), tz: w.timezone }), hosts, conversion: x.conversion, model: x.model ?? "last-click" });
             return { ...data, privacy: flag(true) };
         },
     });

@@ -65,3 +65,14 @@ export declare function daysOf({ startAt, endAt }: Range, tz: string): string[];
 export declare const DAY_SERIES_WINDOW_DAYS = 90;
 /** A range split at local midnights into windows of at most `maxDays` local days, in order. */
 export declare function dayWindows({ startAt, endAt }: Range, tz: string, maxDays?: number): Range[];
+/**
+ * A period snapped to whole PAST local days, for answers that join events to how visitors arrived (the attribution
+ * profile's unlocked capabilities). Small counts are withheld in those answers, but two windows that differ by a
+ * few minutes would isolate the conversions in between (differencing); whole days make the finest difference one
+ * day. The period keeps its local days up to yesterday (today is partial), at least one; the previous period is
+ * the same number of days just before.
+ */
+export declare function wholePastDays(p: ResolvedPeriod, o: {
+    now: number;
+    tz: string;
+}): ResolvedPeriod;

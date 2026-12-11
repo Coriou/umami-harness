@@ -41,9 +41,10 @@ export interface Journey {
 }
 export interface SanitizedJourneys {
     journeys: Journey[];
+    /** visits: the withheld journeys' visits, null when under the minimum (a sum over one rare journey is its count). */
     withheld: {
         journeys: number;
-        visits: number;
+        visits: number | null;
     };
     minVisits: number;
 }
@@ -103,9 +104,9 @@ export interface AttributionRow {
 export interface SanitizedAttribution {
     dimensions: Record<string, AttributionRow[]>;
     total: {
-        pageviews: number;
-        visitors: number;
-        visits: number;
+        pageviews: number | null;
+        visitors: number | null;
+        visits: number | null;
     };
     minCount: number;
 }
@@ -114,7 +115,7 @@ export declare const fewerThan: (min: number) => string;
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
  * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
- * Totals are kept (aggregates of aggregates).
+ * A total under `min` is withheld (null) like any small count.
  */
 export declare function sanitizeAttribution(body: unknown, min?: number): SanitizedAttribution;
 /** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */

@@ -143,7 +143,7 @@ export function renderJourneys(j) {
         out.push("none at or above the threshold");
     else
         out.push(table([["visits", "sequence"], ...j.journeys.map((r) => [fmtCount(r.count, fewOf(j)), r.items.filter((x) => x !== null).join(" → ")])]));
-    out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits} visit(s)`, `· ${j.meaning}`);
+    out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits === null ? `fewer than ${j.minVisits}` : j.withheld.visits} visit(s)`, `· ${j.meaning}`);
     return out.join("\n");
 }
 export function renderRealtime(r) {
@@ -182,6 +182,8 @@ export function renderPrivacy(p) {
         ...renderFindings(p.findings, { infoFixes: true }),
     ].join("\n");
 }
+/** A count that may be withheld (null): "<min". */
+const small = (v, min) => (v === null ? `<${min}` : String(v));
 const sessionFilterText = (f) => describeFilter({ name: f.propertyName, operator: f.operator, value: f.value });
 export function renderSegments(r) {
     if (!r.segments.length)
@@ -213,7 +215,7 @@ export function renderFilter(filter) {
 export function renderAttribution(a) {
     const out = [
         `Attribution of ${a.conversion.type}:${a.conversion.value} (${a.model}), ${a.period.label} (${hostsLabel(a.hostnames)})`,
-        `conversions: ${a.total.occurrences} ${a.conversion.type === "path" ? "pageview(s)" : "occurrence(s)"}, ${a.total.visitors} session(s), ${a.total.visits} visit(s)`,
+        `conversions: ${small(a.total.occurrences, a.minCount)} ${a.conversion.type === "path" ? "pageview(s)" : "occurrence(s)"}, ${small(a.total.visitors, a.minCount)} session(s), ${small(a.total.visits, a.minCount)} visit(s)`,
     ];
     for (const d of a.dimensions) {
         out.push("", `${d.label}:`);

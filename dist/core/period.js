@@ -125,3 +125,32 @@ export function dayWindows({ startAt, endAt }, tz, maxDays = DAY_SERIES_WINDOW_D
     }
     return out;
 }
+/**
+ * A period snapped to whole PAST local days, for answers that join events to how visitors arrived (the attribution
+ * profile's unlocked capabilities). Small counts are withheld in those answers, but two windows that differ by a
+ * few minutes would isolate the conversions in between (differencing); whole days make the finest difference one
+ * day. The period keeps its local days up to yesterday (today is partial), at least one; the previous period is
+ * the same number of days just before.
+ */
+export function wholePastDays(p, o) {
+    const { now, tz } = o;
+    const today = localDate(now, tz);
+    const first = localDate(p.current.startAt, tz);
+    let last = localDate(p.current.endAt, tz);
+    if (last >= today)
+        last = addDays(today, -1);
+    if (last < first) {
+        throw usageError("BAD_VALUE", `an answer joined to how visitors arrived covers whole past days only, and this period has none before today (${today}, ${tz})`, "end the period yesterday or earlier (--days N counts the N whole days to yesterday here)");
+    }
+    const n = Math.round((Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / DAY) + 1;
+    const startAt = startOfDay(first, tz);
+    const snapped = { startAt, endAt: startOfDay(addDays(last, 1), tz) - 1 };
+    if (snapped.startAt === p.current.startAt && snapped.endAt === p.current.endAt && p.previous.endAt === startAt - 1 && p.previous.startAt === startOfDay(addDays(first, -n), tz))
+        return p;
+    return {
+        current: snapped,
+        previous: { startAt: startOfDay(addDays(first, -n), tz), endAt: startAt - 1 },
+        label: `${first} → ${last} (${tz}; whole past days, as every answer joined to how visitors arrived)`,
+        days: n,
+    };
+}

@@ -242,6 +242,7 @@ export function buildJourneys({ period, hosts, steps, startStep = null, endStep 
         meaning: `the most common sequences of a visit's first ${steps} hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than ${answer.minVisits} visits is withheld (it would describe a person, not a common path); never by source`,
         journeys: answer.journeys,
         withheld: answer.withheld,
+        minVisits: answer.minVisits,
     };
 }
 const topOf = (obj, n = 5) => Object.entries((obj && typeof obj === "object" ? obj : {}))
