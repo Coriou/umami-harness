@@ -1,7 +1,7 @@
 import { usageError } from "../../errors.js";
 import { renderJourneys } from "../../report/render.js";
 import { intOpt } from "../args.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, isAnyStep, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, isAnyStep, refusePersonal, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
 export const journeys = {
     name: "journeys",
     summary: "Umami's journey engine: the most common sequences of a visit's first hits; rare ones withheld",
@@ -18,6 +18,7 @@ export const journeys = {
         const o = args.opts;
         for (const k of ["start", "end"]) {
             const v = o[k];
+            refusePersonal(`--${k}`, v);
             if (v !== undefined && !isAnyStep(v))
                 throw usageError("BAD_VALUE", `--${k} takes a site path or an event name (got "${v}")`);
         }

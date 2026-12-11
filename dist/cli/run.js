@@ -10,6 +10,8 @@ import { connect, privacyFlagOf, secretsOf } from "../core/harness.js";
 import { loadConfig, selectWebsite } from "../config/load.js";
 import { isCloud } from "../config/types.js";
 import { EXIT_CODES, HarnessError, usageError } from "../errors.js";
+/** Commands people (and agents) try for per-visitor questions: refused as privacy (exit 5), not as typos. */
+const PER_VISITOR = new Set(["sessions", "session", "visitors", "visitor", "users", "user", "events-raw", "raw-events", "replays", "replay", "recordings", "heatmaps", "heatmap", "ips", "ip", "profiles", "profile", "identify", "who"]);
 import { versionLine } from "../version.js";
 import { parseArgs, sniff } from "./args.js";
 import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
@@ -62,6 +64,13 @@ export async function runCli(argv, deps = {}) {
         if (!name)
             throw usageError("UNKNOWN_COMMAND", "no command given", "umami-harness help lists them");
         const command = commands.find((c) => c.name === name);
+        if (!command && PER_VISITOR.has(name.toLowerCase())) {
+            throw new HarnessError({
+                kind: "privacy_guard", code: "PER_VISITOR_REFUSED",
+                message: `"${name}" is not offered, by design: umami-harness reads anonymous aggregates only (no sessions, visitors, users, raw events, replays or heatmaps)`,
+                fix: "this is the answer, not a syntax error: traffic counts visitors and visits; pages, sources and events answer the aggregate questions",
+            });
+        }
         if (!command)
             throw usageError("UNKNOWN_COMMAND", `unknown command "${name}"`, "umami-harness help lists them");
         head.command = command.name;

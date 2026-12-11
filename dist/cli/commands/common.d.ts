@@ -18,4 +18,9 @@ export declare const isEventStep: (v: string) => boolean;
 export declare function standardWarnings(h: Harness, command: string, data: unknown, o?: {
     allHosts?: boolean;
 }): Warning[];
+/**
+ * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
+ * exit 5, like every other one; the value is not echoed.
+ */
+export declare function refusePersonal(flag: string, value: string | undefined): void;
 export declare const exclusive: (args: ParsedArgs, a: string, b: string) => void;

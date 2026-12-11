@@ -1,5 +1,6 @@
 /** Options and checks shared by the read commands. */
-import { usageError } from "../../errors.js";
+import { HarnessError, usageError } from "../../errors.js";
+import { looksPersonal } from "../../privacy/personal.js";
 import { resolvePeriod } from "../../core/period.js";
 import { MAX_DAYS } from "../../privacy/profiles.js";
 import { STEP } from "../../privacy/rules.js";
@@ -46,6 +47,19 @@ export function standardWarnings(h, command, data, o = {}) {
         out.push({ code: "no_hostname_filter", message: `no hostnames are configured for website "${h.website.key}", so every hostname counts (localhost and previews too): set websites.${h.website.key}.hostnames` });
     }
     return out;
+}
+/**
+ * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
+ * exit 5, like every other one; the value is not echoed.
+ */
+export function refusePersonal(flag, value) {
+    if (value === undefined || !looksPersonal(value))
+        return;
+    throw new HarnessError({
+        kind: "privacy_guard", code: "PERSONAL_VALUE",
+        message: `${flag} looks like personal data (an e-mail address, a phone number or a long identifier): umami-harness never asks Umami about one person`,
+        fix: "this is the answer, not a syntax error: ask about a page or an event name instead",
+    });
 }
 export const exclusive = (args, a, b) => {
     if ((a in args.opts || args.flags[a]) && (b in args.opts || args.flags[b]))
