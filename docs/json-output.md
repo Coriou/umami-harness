@@ -127,7 +127,10 @@ Failure:
 Shared pieces:
 
 ```ts
-type PeriodOut = { label: string; current: { start: string; end: string }; previous: { start: string; end: string } };
+type PeriodOut = {
+  label: string; current: { start: string; end: string }; previous: { start: string; end: string };
+  partial?: true; // --to today: the period ends now, and the previous one ends at the same elapsed time
+};
 type Change = { current: number; previous: number; delta: number; pct: number | null }; // pct null when previous is 0
 type HostScope = string[] | string; // the hostnames counted, "all", or a description
 type FilterInfo = { segment?: {...}; direct?: {...}[]; applied: string; query: Record<string, string>; notes: string[] };
@@ -147,14 +150,14 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 | `events --event E` | `{ period, hostnames, event, meaning, properties: [{ name, type, count }] }` |
 | `events --event E --values` | `{ period, hostnames, event, meaning, properties: [{ name, count, values?: [{ value, count }], withheld? }] }` |
 | `events --by day` | `{ period, hostnames, page?, meaning, days: string[], events: [{ name, total, firstDay, lastDay, counts: number[] }] }` |
-| `events --by page` | `{ period, hostnames, meaning, pages: [{ path, views, events: [{ name, count }] }] }` |
+| `events --by page` | `{ period, hostnames, meaning, pages: [{ path, visitors, events: [{ name, count }] }] }` (the top pages by distinct visitors) |
 | `funnel` | `{ period, hostnames, name, note, steps: [{ label, kind, ofFirst } & Change], side: [...] }` |
 | `funnel --ordered` | `{ period, hostnames, name, ordered: true, windowMinutes, meaning, steps: [{ label, sessions, ofFirst, droppedFromPrevious }] }` |
 | `goal` | `{ period, hostnames, goal: { type, value }, meaning, reached: Change, sessions: Change, rate: { current, previous } }` |
-| `journeys` | `{ period, hostnames, steps, startStep?, endStep?, meaning, journeys: [{ items, count }], withheld: { journeys, visits } }` |
+| `journeys` | `{ period, hostnames, steps, startStep?, endStep?, meaning, journeys: [{ items, count }], withheld: { journeys, visits: number \| null }, minVisits }` (`visits` is null when the sum is under `minVisits`) |
 | `realtime` | `{ hostnames, activeVisitors: { count, window, scope }, last30Minutes: { meaning, totals: { views, visitors, events, countries }, topUrls, topReferrers, topCountries } }` |
 | `privacy` | `{ period: { scope, label, current }, hostnames: "all", complete, checks: { identifiedUsers: { count, capped }, sessionProperties, identifierEventProperties, acquisitionEventProperties, recorderEnabled, nonProductionHostnames }, findings }` |
-| `attribution` | `{ period, hostnames, conversion: { type, value }, model, meaning, total: { occurrences, visitors, visits }, dimensions: [{ key, label, rows: [{ name, sessions }] }], minCount, privacy }` |
+| `attribution` | `{ period, hostnames, conversion: { type, value }, model, meaning, total: { occurrences, visitors, visits }, dimensions: [{ key, label, rows: [{ name, sessions }] }], minCount, privacy }` (a `total` under `minCount` is null) |
 | `doctor` | `{ config, checks: [{ id, status: "pass" \| "warn" \| "fail" \| "skip", message, fix?, website? }], summary: { pass, warn, fail, skip } }` |
 | `init` | `{ root, config, detected: [{ kind, value, source }], website: { key, id, name, hostnames, timezone, source }, instance, credential: { variable, source }, run, files: [{ path, action, note? }], warnings, next, doctor }` |
 | `install-skill` | `{ root, target, run, file: { path, action } }` |

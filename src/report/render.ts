@@ -96,7 +96,7 @@ export function renderEventSeries(s: EventSeriesData): string {
 export function renderEventsByPage(r: EventsByPageData): string {
   const out = [`Events per page, ${r.period.label} (${hostsLabel(r.hostnames)}); ${r.meaning}`];
   for (const p of r.pages) {
-    out.push("", `${p.path}  (${p.views} views)`);
+    out.push("", `${p.path}  (${p.visitors} visitors)`);
     out.push(p.events.length ? table(p.events.map((e) => [`  ${e.name}`, String(e.count)])) : "  no custom events");
   }
   return out.join("\n");

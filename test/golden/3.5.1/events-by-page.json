@@ -37,11 +37,11 @@
     "hostnames": [
       "www.example.com"
     ],
-    "meaning": "per page: pageviews, then custom-event occurrences recorded with that page's URL",
+    "meaning": "per page (the top pages by visitors): distinct visitors who viewed it, then custom-event occurrences recorded with that page's URL",
     "pages": [
       {
         "path": "/",
-        "views": 92,
+        "visitors": 92,
         "events": [
           {
             "name": "newsletter_subscribe",
@@ -59,7 +59,7 @@
       },
       {
         "path": "/pricing",
-        "views": 57,
+        "visitors": 57,
         "events": [
           {
             "name": "pricing_view",
@@ -73,7 +73,7 @@
       },
       {
         "path": "/signup",
-        "views": 41,
+        "visitors": 41,
         "events": [
           {
             "name": "signup_done",

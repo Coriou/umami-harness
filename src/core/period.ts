@@ -24,6 +24,8 @@ export interface ResolvedPeriod {
   previous: Range;
   label: string;
   days: number;
+  /** The period ends now, in the middle of today: both sides cover the same elapsed time. */
+  partial?: boolean;
 }
 export type PeriodInput = { days: number } | { from: string; to: string } | ResolvedPeriod;
 
@@ -59,6 +61,9 @@ export function startOfDay(ymd: string, tz: string): number {
   return t;
 }
 
+/** "HH:MM" of instant `t` in `tz`. */
+const hhmm = (t: number, tz: string): string => new Date(t + tzOffsetMs(t, tz)).toISOString().slice(11, 16);
+
 /** "YYYY-MM-DD" of instant `t` in `tz`. */
 export function localDate(t: number, tz: string): string {
   return new Date(t + tzOffsetMs(t, tz)).toISOString().slice(0, 10);
@@ -85,9 +90,21 @@ export function resolvePeriod(o: { days?: number | null; from?: string | null; t
     if (to > today) throw usageError("BAD_VALUE", `--to ${to} is after today (${today}, ${tz}): a period with future days would compare a part-empty period with a full one`);
     const n = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY) + 1;
     if (n > MAX_DAYS) throw usageError("BAD_VALUE", `the period is longer than ${MAX_DAYS} days`);
+    const prevStart = startOfDay(addDays(from, -n), tz);
+    if (to === today) {
+      // Today is not over: compare the same elapsed time, not a partial day with full ones.
+      const elapsed = now - startAt;
+      return {
+        current: { startAt, endAt: now },
+        previous: { startAt: prevStart, endAt: Math.min(prevStart + elapsed, startAt - 1) },
+        label: `${from} → ${to} (${tz}), today to ${hhmm(now, tz)}, compared with the same elapsed time`,
+        days: n,
+        partial: true,
+      };
+    }
     return {
       current: { startAt, endAt: startOfDay(addDays(to, 1), tz) - 1 },
-      previous: { startAt: startOfDay(addDays(from, -n), tz), endAt: startAt - 1 },
+      previous: { startAt: prevStart, endAt: startAt - 1 },
       label: `${from} → ${to} (${tz})`,
       days: n,
     };

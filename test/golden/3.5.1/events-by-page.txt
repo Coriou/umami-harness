@@ -1,17 +1,17 @@
 exit: 0
 --- stdout
-Events per page, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com); per page: pageviews, then custom-event occurrences recorded with that page's URL
+Events per page, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com); per page (the top pages by visitors): distinct visitors who viewed it, then custom-event occurrences recorded with that page's URL
 
-/  (92 views)
+/  (92 visitors)
   newsletter_subscribe  14
   legacy_banner_click   7
   mystery_event         1
 
-/pricing  (57 views)
+/pricing  (57 visitors)
   pricing_view  28
   plan_select   27
 
-/signup  (41 views)
+/signup  (41 visitors)
   signup_done   15
   signup_click  14
 · 2026-11-20: the lab renamed its page URLs that day

@@ -134,3 +134,17 @@ describe("wholePastDays: answers joined to acquisition cover whole past local da
     expect(() => wholePastDays(resolvePeriod({ from: "2026-12-11", to: "2026-12-11", now, tz: P }), { now, tz: P })).toThrow(/whole past days only/);
   });
 });
+
+describe("a period that ends today compares the same elapsed time", () => {
+  it("--to today: current ends now, previous ends at the same elapsed time; flagged partial", () => {
+    const now = Date.parse("2026-12-11T20:30:00Z"); // 21:30 in Paris
+    const p = resolvePeriod({ from: "2026-12-11", to: "2026-12-11", now, tz: P });
+    expect(isoRange(p.current)).toEqual({ start: "2026-12-10T23:00:00.000Z", end: "2026-12-11T20:30:00.000Z" });
+    expect(isoRange(p.previous)).toEqual({ start: "2026-12-09T23:00:00.000Z", end: "2026-12-10T20:30:00.000Z" });
+    expect(p.partial).toBe(true);
+    expect(p.label).toBe("2026-12-11 → 2026-12-11 (Europe/Paris), today to 21:30, compared with the same elapsed time");
+    const week = resolvePeriod({ from: "2026-12-05", to: "2026-12-11", now, tz: P });
+    expect(week.current.endAt - week.current.startAt).toBe(week.previous.endAt - week.previous.startAt);
+    expect(resolvePeriod({ from: "2026-12-05", to: "2026-12-10", now, tz: P }).partial).toBeUndefined();
+  });
+});

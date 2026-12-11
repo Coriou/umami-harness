@@ -29,7 +29,7 @@ export interface WebsiteContext {
   staleHours: number;
 }
 
-export const periodOut = (p: ResolvedPeriod): PeriodOut => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous) });
+export const periodOut = (p: ResolvedPeriod): PeriodOut => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true as const } : {}) });
 
 /** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
 const filtersOf = (hosts: Hosts, scope: Scope | null): { query: Record<string, string>; hosts: HostScope } =>
@@ -144,14 +144,14 @@ export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz
   return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
 }
 
-/** The top pages by views, then the custom events recorded on each (one metrics request per page). */
+/** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */
 export async function readEventsByPage(client: UmamiClient, o: ReadOptions & { limit: number }) {
   const { period, hosts, limit } = o;
   const top = (await client.website("/metrics", { ...period.current, ...hostFilter(hosts), type: "path", limit })) as { x?: unknown; y?: unknown }[] | null;
   const pages = [];
   for (const r of (Array.isArray(top) ? top : []).slice(0, limit)) {
     // A withheld path is never sent back as a filter.
-    pages.push({ path: String(r.x), views: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)) });
+    pages.push({ path: String(r.x), visitors: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)) });
   }
   return buildEventsByPage({ period: periodOut(period), hosts: label(hosts), pages });
 }

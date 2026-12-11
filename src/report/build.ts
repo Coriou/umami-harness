@@ -15,6 +15,8 @@ export interface PeriodOut {
   label: string;
   current: { start: string; end: string };
   previous: { start: string; end: string };
+  /** true when the period ends now, mid-day: both sides cover the same elapsed time. */
+  partial?: true;
 }
 export interface Finding {
   code: string;
@@ -297,17 +299,18 @@ export interface EventsByPageData {
   period: PeriodOut;
   hostnames: HostScope;
   meaning: string;
-  pages: { path: string; views: number; events: { name: string; count: number }[] }[];
+  /** visitors: distinct visitors who viewed the page (Umami's /metrics type=path counts visitors, not views). */
+  pages: { path: string; visitors: number; events: { name: string; count: number }[] }[];
 }
 
-export function buildEventsByPage({ period, hosts, pages }: { period: PeriodOut; hosts: HostScope; pages: { path: string; views: unknown; events: unknown }[] }): EventsByPageData {
+export function buildEventsByPage({ period, hosts, pages }: { period: PeriodOut; hosts: HostScope; pages: { path: string; visitors: unknown; events: unknown }[] }): EventsByPageData {
   return {
     period,
     hostnames: hosts,
-    meaning: "per page: pageviews, then custom-event occurrences recorded with that page's URL",
+    meaning: "per page (the top pages by visitors): distinct visitors who viewed it, then custom-event occurrences recorded with that page's URL",
     pages: pages.map((p) => ({
       path: p.path,
-      views: num(p.views),
+      visitors: num(p.visitors),
       events: rowsOf(p.events).map((r) => ({ name: String(r.x), count: num(r.y) })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
     })),
   };
