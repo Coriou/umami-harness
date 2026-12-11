@@ -85,15 +85,14 @@ export async function readPages(client: UmamiClient, o: ReadOptions & { kind: Pa
 export async function readSources(client: UmamiClient, o: ReadOptions & { by?: Breakdown | null; limit: number }) {
   const { period, hosts, scope = null, by = null, limit } = o;
   const { query: h, hosts: hl } = filtersOf(hosts, scope);
-  const breakdowns = [];
-  for (const key of by ? [by] : SOURCE_DEFAULT) {
+  const breakdowns = await Promise.all((by ? [by] : SOURCE_DEFAULT).map(async (key) => {
     const type = BREAKDOWNS[key].type;
     const [current, previous] = await Promise.all([
       client.website("/metrics", { ...period.current, ...h, type, limit: 500 }),
       client.website("/metrics", { ...period.previous, ...h, type, limit: 500 }),
     ]);
-    breakdowns.push(buildBreakdown({ by: key, current, previous, limit }));
-  }
+    return buildBreakdown({ by: key, current, previous, limit });
+  }));
   return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), scope);
 }
 
@@ -164,11 +163,10 @@ export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz
 export async function readEventsByPage(client: UmamiClient, o: ReadOptions & { limit: number }) {
   const { period, hosts, limit } = o;
   const top = (await client.website("/metrics", { ...period.current, ...hostFilter(hosts), type: "path", limit })) as { x?: unknown; y?: unknown }[] | null;
-  const pages = [];
-  for (const r of (Array.isArray(top) ? top : []).slice(0, limit)) {
-    // A withheld path is never sent back as a filter.
-    pages.push({ path: String(r.x), visitors: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)) });
-  }
+  // In parallel: the client's limiter bounds the requests in flight. A withheld path is never sent back as a filter.
+  const pages = await Promise.all((Array.isArray(top) ? top : []).slice(0, limit).map(async (r) => ({
+    path: String(r.x), visitors: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)),
+  })));
   return buildEventsByPage({ period: periodOut(period), hosts: label(hosts), pages });
 }
 
@@ -200,12 +198,11 @@ function occurrencesOf(rows: unknown, event: string): number | null {
 export async function readEventValues(client: UmamiClient, o: ReadOptions & { event: string; valueProperties: readonly string[]; names: NameFamilies }) {
   const { period, hosts, event } = o;
   const names = await readEventProperties(client, o);
-  const properties = [];
-  for (const p of names.properties) {
-    if (o.names.isIdentifierLike(p.name) || o.names.isAcquisitionLike(p.name)) properties.push({ ...p, withheld: "the name reads as an identifier or as acquisition" });
-    else if (!o.valueProperties.includes(p.name)) properties.push({ ...p, withheld: "not on the project's list (events.valueProperties in umami-harness.config.json)" });
-    else properties.push({ ...p, values: await client.website("/event-data/values", { ...period.current, ...hostFilter(hosts), eventName: event, propertyName: p.name }) });
-  }
+  const properties = await Promise.all(names.properties.map(async (p) => {
+    if (o.names.isIdentifierLike(p.name) || o.names.isAcquisitionLike(p.name)) return { ...p, withheld: "the name reads as an identifier or as acquisition" };
+    if (!o.valueProperties.includes(p.name)) return { ...p, withheld: "not on the project's list (events.valueProperties in umami-harness.config.json)" };
+    return { ...p, values: await client.website("/event-data/values", { ...period.current, ...hostFilter(hosts), eventName: event, propertyName: p.name }) };
+  }));
   return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties, occurrences: names.occurrences });
 }
 
