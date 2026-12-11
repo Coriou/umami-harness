@@ -119,7 +119,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     }));
   const now = (): number => (o.now ?? Date.now)();
 
-  const flag = (affected = false): PrivacyFlag => ({ profile: profileName, widened: profileName !== "strict", affected, unlocked: [...profile.unlocked], config: loaded.display });
+  const flag = (affected = false): PrivacyFlag => privacyFlagOf(loaded, affected);
   const enabled = (command: string): void => {
     if (config.privacy.disabledCommands.includes(command)) {
       throw new HarnessError({ kind: "privacy_guard", code: "COMMAND_DISABLED", message: `${command} is disabled by privacy.disabledCommands in ${loaded.display}`, fix: "a refusal is the answer: this project chose not to offer it" });
@@ -258,6 +258,12 @@ export function connect(o: ConnectOptions = {}): Harness {
       return readPrivacy(theClient(), { period: p, now: now(), website: site, names, ...(w.fixHints.privacy ? { fixHint: w.fixHints.privacy } : {}) });
     },
   } satisfies Harness);
+}
+
+/** The privacy flag of a loaded config (the envelope's `privacy`): affected only when the answer used an unlocked capability. */
+export function privacyFlagOf(loaded: LoadedConfig, affected = false): PrivacyFlag {
+  const name = loaded.config.privacy.profile;
+  return { profile: name, widened: name !== "strict", affected, unlocked: [...(PROFILES[name]?.unlocked ?? [])], config: loaded.display };
 }
 
 /** The dated caveats of a website that fall inside a period, for one command. */
