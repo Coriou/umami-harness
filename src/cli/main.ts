@@ -5,6 +5,7 @@
  */
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { CliDeps } from "./run.js";
 
 export interface CliIo {
   stdout: (text: string) => void;
@@ -20,7 +21,7 @@ export function nodeTooOld(version: string = process.versions.node): string | nu
 }
 
 /** Run the CLI with `argv` (without the node and script paths) and return the exit code. */
-export async function run(argv: string[], deps: Record<string, unknown> = {}): Promise<number> {
+export async function run(argv: string[], deps: CliDeps = {}): Promise<number> {
   const { runCli } = await import("./run.js");
   return runCli(argv, deps);
 }

@@ -1,0 +1,7 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: the segment "Paying plans" is not applied: it filters on session properties (plan), which come from identify()
+  fix: a refusal is the answer: segments on pages, referrers, UTM values and coarse audience fields apply (umami-harness segments)
+  policy: docs/analytics-policy.md

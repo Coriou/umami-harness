@@ -1,0 +1,15 @@
+exit: 0
+--- stdout
+Sources and audience, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+
+countries:
+    visitors  previous  change
+GB  37        13        +184.6%
+US  31        15        +106.7%
+JP  29        20        +45.0%
+DE  27        7         +285.7%
+FR  25        13        +92.3%
+
+· counts = distinct visitors in the period (a visitor can appear under several values); aggregate traffic only, never joined to events
+--- stderr
+

@@ -1,0 +1,7 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: the cohort "Signed up" is not applied: it is a cohort of visitors who fired the event "signup_done": restricting traffic to it joins an event to the visitors' acquisition, which is conversion attribution
+  fix: a refusal is the answer: segments on pages, referrers, UTM values and coarse audience fields apply (umami-harness segments)
+  policy: docs/analytics-policy.md

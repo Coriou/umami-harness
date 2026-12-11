@@ -1,0 +1,31 @@
+exit: 0
+--- stdout
+Saved segments and cohorts (6)
+
+segment "From the search engine"  685a81de-ebb7-4119-8c62-9c8040499637  (updated 2026-12-11)
+  filters: referrer contains search.example
+  applied by: --segment "From the search engine" on traffic, pages, sources
+
+segment "Paying plans"  7b5ec684-2afc-4116-a62f-b1b72579b891  (updated 2026-12-11)
+  session properties: plan is (withheld)
+  NOT applied (privacy_guard): it filters on session properties (plan), which come from identify()
+
+segment "Pricing readers"  7d7b29a9-196c-464e-8a7f-b45c41199e92  (updated 2026-12-11)
+  filters: path is /pricing
+  applied by: --segment "Pricing readers" on traffic, pages, sources
+
+segment "One visitor"  aad66b0a-040e-4728-8625-8b59373f3481  (updated 2026-12-11)
+  filters: distinctId is (withheld)
+  NOT applied (privacy_guard): it filters on distinctId: identified-user ids
+
+segment "France"  c59aa924-8d58-4a13-8d9e-62fb6423db9c  (updated 2026-12-11)
+  filters: country is FR
+  applied by: --segment "France" on traffic, pages, sources
+
+cohort "Signed up"  cb6f9f63-6e4b-40d1-ac8e-0ba70825c7cd  (updated 2026-12-11)
+  action: event signup_done, 30day
+  NOT applied (privacy_guard): it is a cohort of visitors who fired the event "signup_done": restricting traffic to it joins an event to the visitors' acquisition, which is conversion attribution
+
+· saved segments and cohorts of the website (Umami UI → Segments): definitions only. A segment is applied with --segment NAME|ID on traffic, pages and sources; a filter value is shown only for pages, referrers, UTM values and coarse audience fields
+--- stderr
+

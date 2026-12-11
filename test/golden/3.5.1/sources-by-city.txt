@@ -1,0 +1,5 @@
+exit: 2
+--- stdout
+
+--- stderr
+umami-harness: usage: sources --by city is not offered (never offered: too fine or identifying); choose one of channel, referrer, utm-source, utm-medium, utm-campaign, country, device, browser, os, language

@@ -1,0 +1,7 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: events restricted by --referrer would join events to how visitors arrived
+  fix: read that audience's traffic with traffic, pages or sources (--referrer works there)
+  policy: docs/analytics-policy.md

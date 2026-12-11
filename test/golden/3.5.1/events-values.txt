@@ -1,0 +1,23 @@
+exit: 0
+--- stdout
+Property values of signup_done, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+
+plan  (15 sent)
+  free  8
+  pro   7
+
+source  (15 sent)
+  organic     9
+  newsletter  5
+  (withheld)  1
+
+email  (1 sent)
+  values withheld: the name reads as an identifier or as acquisition
+
+userId  (1 sent)
+  values withheld: the name reads as an identifier or as acquisition
+
+· per property: how many times each value was sent (top 100, aggregate); values of properties off the allow-list are withheld
+· 2026-11-20: the lab renamed its page URLs that day
+--- stderr
+

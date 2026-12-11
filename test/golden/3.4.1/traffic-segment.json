@@ -1,0 +1,110 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "current": {
+        "start": "2026-11-13T19:30:00.000Z",
+        "end": "2026-12-11T19:30:00.000Z"
+      },
+      "previous": {
+        "start": "2026-10-16T19:29:59.999Z",
+        "end": "2026-11-13T19:29:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade",
+    "metrics": {
+      "visitors": {
+        "current": 25,
+        "previous": 13,
+        "delta": 12,
+        "pct": 92.3
+      },
+      "visits": {
+        "current": 25,
+        "previous": 13,
+        "delta": 12,
+        "pct": 92.3
+      },
+      "views": {
+        "current": 44,
+        "previous": 26,
+        "delta": 18,
+        "pct": 69.2
+      },
+      "bounceRate": {
+        "current": 0.08,
+        "previous": 0.2308,
+        "delta": -0.15,
+        "pct": -65.3
+      },
+      "avgVisitSeconds": {
+        "current": 64.8,
+        "previous": 87.7,
+        "delta": -22.9,
+        "pct": -26.1
+      },
+      "viewsPerVisit": {
+        "current": 1.76,
+        "previous": 2,
+        "delta": -0.24,
+        "pct": -12
+      }
+    },
+    "filter": {
+      "segment": {
+        "id": "c59aa924-8d58-4a13-8d9e-62fb6423db9c",
+        "name": "France",
+        "match": "all",
+        "filters": [
+          {
+            "name": "country",
+            "operator": "eq",
+            "value": "FR"
+          }
+        ]
+      },
+      "applied": "country is FR",
+      "query": {
+        "hostname": "www.example.com",
+        "country": "eq.FR"
+      },
+      "notes": [
+        "the segment's filters are sent as Umami's own filter parameters (what Umami derives from the segment; the same SQL as the UI, which matches these numbers once filtered to the same hostnames), not as segment=<id>, so the privacy guard sees every filter and the hostname filter stays ANDed"
+      ],
+      "privacy": {
+        "profile": "strict",
+        "widened": false,
+        "affected": false,
+        "unlocked": [],
+        "config": "umami-harness.config.json"
+      }
+    }
+  },
+  "warnings": []
+}

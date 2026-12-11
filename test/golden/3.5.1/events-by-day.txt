@@ -1,0 +1,19 @@
+exit: 0
+--- stdout
+Events per week, last 14 day(s), to 2026-12-11 19:30 UTC (www.example.com); occurrences per day in Europe/Paris (not visitors)
+event                 total  11-27  12-04  12-11
+pricing_view          14     6      8      0
+checkout_start        13     6      7      0
+plan_select           13     6      7      0
+video_play            13     6      7      0
+signup_click          9      4      5      0
+signup_done           8      3      5      0
+checkout_done         7      3      4      0
+newsletter_subscribe  7      3      4      0
+legacy_banner_click   4      2      2      0
+share_click           4      2      2      0
+mystery_event         1      0      1      0
+· each column is the 7 days from its date (MM-DD); --json has every day
+· 2026-11-20: the lab renamed its page URLs that day
+--- stderr
+

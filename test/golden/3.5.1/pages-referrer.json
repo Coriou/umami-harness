@@ -1,0 +1,87 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "pages",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "current": {
+        "start": "2026-11-13T19:30:00.000Z",
+        "end": "2026-12-11T19:30:00.000Z"
+      },
+      "previous": {
+        "start": "2026-10-16T19:29:59.999Z",
+        "end": "2026-11-13T19:29:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "kind": "path",
+    "meaning": "visitors = distinct visitors who viewed the page; visits = distinct visits; views = pageviews",
+    "rows": [
+      {
+        "path": "/",
+        "visitors": 16,
+        "visits": 16,
+        "views": 16
+      },
+      {
+        "path": "/pricing",
+        "visitors": 5,
+        "visits": 5,
+        "views": 5
+      }
+    ],
+    "filter": {
+      "direct": [
+        {
+          "name": "referrer",
+          "operator": "eq",
+          "value": "news.example.org"
+        }
+      ],
+      "applied": "referrer is news.example.org",
+      "query": {
+        "hostname": "www.example.com",
+        "referrer": "eq.news.example.org"
+      },
+      "notes": [
+        "Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)"
+      ],
+      "privacy": {
+        "profile": "strict",
+        "widened": false,
+        "affected": false,
+        "unlocked": [],
+        "config": "umami-harness.config.json"
+      }
+    }
+  },
+  "warnings": [
+    {
+      "code": "caveat",
+      "message": "2026-11-20: the lab renamed its page URLs that day"
+    }
+  ]
+}

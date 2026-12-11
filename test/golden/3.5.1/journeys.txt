@@ -1,0 +1,17 @@
+exit: 0
+--- stdout
+Journeys (first 4 hits), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+visits  sequence
+27      / → /pricing → pricing_view → /signup
+27      / → /blog/hello → video_play
+27      /pricing → plan_select → /checkout → checkout_start
+18      / → /docs
+14      / → newsletter_subscribe
+14      /signup → signup_click → signup_done → checkout_done
+9       /
+7       /blog/hello → share_click → legacy_banner_click
+5       /blog/hello
+withheld: 6 rarer sequence(s), 10 visit(s)
+· the most common sequences of a visit's first 4 hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than 5 visits is withheld (it would describe a person, not a common path); never by source
+--- stderr
+

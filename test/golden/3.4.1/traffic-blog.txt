@@ -1,0 +1,6 @@
+exit: 4
+--- stdout
+
+--- stderr
+umami-harness: auth: GET /api/websites/22222222-3333-4444-8555-666666666666/stats → HTTP 401 unauthorized: Unauthorized
+  fix: Umami answers 401 both for a refused credential and for a user who cannot view website 22222222-3333-4444-8555-666666666666: "umami-harness status" tells which; the key's user must belong to the team that owns the website (umami-harness provision agent)

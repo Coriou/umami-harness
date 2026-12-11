@@ -1,0 +1,10 @@
+exit: 0
+--- stdout
+Ordered funnel, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com), window 60 min
+step               sessions  of step 1  dropped
+path:/             100       100%       -
+path:/signup       27        27%        73
+event:signup_done  0         0%         27
+· sessions that did each step after the previous ones, within 60 minutes of the previous step (Umami's funnel engine; aggregate, never by source)
+--- stderr
+

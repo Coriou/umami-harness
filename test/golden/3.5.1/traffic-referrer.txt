@@ -1,0 +1,17 @@
+exit: 0
+--- stdout
+Filtered: referrer is search.example
+· Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
+
+Traffic, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+             period  previous  change
+visitors     34      19        +78.9%
+visits       34      19        +78.9%
+views        34      19        +78.9%
+bounce rate  100.0%  100.0%    0.0 pt
+avg visit    0 s     0 s       -
+views/visit  1.00    1.00      0.0%
+
+· visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade
+--- stderr
+

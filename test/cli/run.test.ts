@@ -1,0 +1,292 @@
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { commandName, runCli, type CliDeps } from "../../src/cli/run.js";
+import { readEventPropertyNames } from "../../src/core/readers.js";
+import { versionLine } from "../../src/version.js";
+import { eventDataAnswer, labFetch, loadLab, withEventData, type LabResponse } from "../lab.js";
+
+const PROJECT = join(import.meta.dirname, "..", "fixtures", "project");
+const KEY = `umami_SENTINEL${"0123456789abcdefghijklmn"}`;
+const HOUR = 3_600_000;
+
+async function cli(argv: string[], o: { version?: string; override?: Record<string, LabResponse>; eventData?: (url: string) => LabResponse | null; deps?: CliDeps } = {}) {
+  const lab = loadLab(o.version ?? "3.5.1");
+  const lf = labFetch(lab, { ...(o.override ? { override: o.override } : {}) });
+  const urls: string[] = [];
+  const inner = lf.fetch;
+  const fetchImpl = (async (url: string | URL, init?: RequestInit) => {
+    urls.push(String(url));
+    return o.eventData ? withEventData(inner, o.eventData)(url, init) : inner(url, init);
+  }) as typeof fetch;
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const code = await runCli(argv, { env: { UMAMI_API_KEY: KEY }, cwd: PROJECT, fetch: fetchImpl, now: () => lab.now, sleep: async () => {}, stdout: (s) => void stdout.push(s), stderr: (s) => void stderr.push(s), ...o.deps });
+  const out = stdout.join("\n");
+  return { code, out, err: stderr.join("\n"), urls, lab, json: () => JSON.parse(out) as Record<string, unknown> & { data: Record<string, unknown>; error: Record<string, unknown>; warnings: { code: string; message: string }[] } };
+}
+const groups = (prefix: string, n: number, t: number, propertyName = "size") => Array.from({ length: n }, (_, i) => ({ t, eventName: `${prefix}${String(i).padStart(3, "0")}`, propertyName }));
+
+describe("help and version", () => {
+  it("--version alone prints the version line; with anything else it is a usage error", async () => {
+    expect((await cli(["--version"])).out).toBe(versionLine());
+    expect((await cli(["traffic", "--version"])).code).toBe(2);
+  });
+
+  it("help lists the commands; help <command> and --help anywhere show its options; nothing runs", async () => {
+    const h = await cli(["help"]);
+    expect(h.code).toBe(0);
+    expect(h.out).toMatch(/^ {2}traffic +visitors/m);
+    const t = await cli(["traffic", "--days", "3", "--help"]);
+    expect(t.out).toContain("usage: umami-harness traffic [PERIOD] [FILTER] [--by day] [--all-hosts]");
+    expect(t.urls).toEqual([]);
+    expect((await cli(["help", "privacy"])).out).toContain("Without a PERIOD it reads the website's whole data range.");
+    expect((await cli(["--help"])).out).toContain("Exit codes:");
+    expect((await cli(["help", "nope"])).code).toBe(2);
+  });
+
+  it("no command, an unknown command, a stray argument: usage errors (exit 2)", async () => {
+    expect((await cli([])).err).toContain("no command given");
+    expect((await cli(["fly"])).err).toContain('unknown command "fly"');
+    expect((await cli(["traffic", "extra"])).err).toContain('unexpected argument "extra"');
+    expect((await cli(["traffic", "--days"])).err).toContain("--days needs a value");
+    expect((await cli(["traffic", "--days", "2", "--days", "3"])).err).toContain("given more than once");
+    expect((await cli(["traffic", "--all-hosts=1"])).err).toContain("takes no value");
+    expect((await cli(["traffic", "--days=0"])).err).toContain("--days must be an integer from 1 to 730");
+  });
+
+  it("there is no --profile flag: the profile comes from the config only", async () => {
+    const r = await cli(["traffic", "--profile", "attribution"]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("unknown option --profile");
+  });
+
+  it("the command word skips global options' values", () => {
+    expect(commandName(["--config", "x.json", "traffic"])).toBe("traffic");
+    expect(commandName(["--website", "blog", "--json", "status"])).toBe("status");
+    expect(commandName(["--json"])).toBeNull();
+  });
+});
+
+describe("usage checks before any request", () => {
+  const usage = async (argv: string[], msg: RegExp) => {
+    const r = await cli(argv);
+    expect(r.code, argv.join(" ")).toBe(2);
+    expect(r.err).toMatch(msg);
+    expect(r.urls).toEqual([]);
+  };
+  it("per command", async () => {
+    await usage(["traffic", "--by", "week"], /traffic --by takes only day/);
+    await usage(["pages", "--entry", "--exit"], /exclusive/);
+    await usage(["sources", "--by", "region"], /never offered/);
+    await usage(["sources", "--by", "planet"], /not offered; choose one of/);
+    await usage(["events", "--event", "bad name"], /not an event name/);
+    await usage(["events", "--values"], /--values needs --event/);
+    await usage(["events", "--by", "week"], /day or page/);
+    await usage(["events", "--event", "a", "--by", "day"], /does not combine/);
+    await usage(["events", "--by", "page", "--page", "/a"], /exclusive/);
+    await usage(["events", "--page", "nope"], /site path/);
+    await usage(["events", "--limit", "3"], /--by page only/);
+    await usage(["funnel", "--window", "3"], /--ordered only/);
+    await usage(["funnel", "--steps", "path:/a,event:b"], /--ordered only/);
+    await usage(["funnel", "--ordered", "--steps", "path:/a"], /2 to 8 steps/);
+    await usage(["funnel", "--ordered", "--steps", "path:/a,bogus"], /not one: "bogus"/);
+    await usage(["funnel", "--ordered", "--steps", "path:/a,event:b", "--name", "signup"], /does not combine with --name/);
+    await usage(["funnel", "--name", "nope"], /no funnel "nope"/);
+    await usage(["goal"], /exactly one of/);
+    await usage(["goal", "--path", "/a", "--event", "b"], /exactly one of/);
+    await usage(["goal", "--path", "nope"], /a site path/);
+    await usage(["goal", "--event", "/a"], /an event name/);
+    await usage(["journeys", "--steps", "9"], /from 2 to 7/);
+    await usage(["journeys", "--start", "bad step"], /--start takes/);
+    await usage(["status", "--fail-on", "warn"], /--fail-on takes attention/);
+    await usage(["privacy", "--fail-on", "warn"], /--fail-on takes attention/);
+    await usage(["traffic", "--referrer", "not a domain"], /--referrer takes referrer domains/);
+    await usage(["traffic", "--from", "2026-12-01"], /go together/);
+    await usage(["traffic", "--days", "3", "--from", "2026-12-01", "--to", "2026-12-02"], /not both/);
+  });
+});
+
+describe("the JSON envelope", () => {
+  it("success: one document, empty stderr, the head filled in", async () => {
+    const r = await cli(["traffic", "--json"]);
+    expect(r.err).toBe("");
+    const e = r.json();
+    expect(e).toMatchObject({ schema: "umami-harness.v1", ok: true, command: "traffic", umami: { flavor: "self-hosted", baseUrl: "http://lab.invalid", version: null }, website: { key: "shop" }, privacy: { profile: "strict", widened: false, affected: false, unlocked: [] } });
+  });
+
+  it("status carries umami.version", async () => {
+    expect((await cli(["status", "--json"])).json().umami).toMatchObject({ version: { value: "3.5.1", source: "telemetry" } });
+  });
+
+  it("errors: on stdout, with kind, code, fix, exitCode; the policy for privacy_guard", async () => {
+    const r = await cli(["events", "--segment", "France", "--json"]);
+    expect(r.code).toBe(5);
+    expect(r.err).toBe("");
+    expect(r.json().error).toMatchObject({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", exitCode: 5, policy: "docs/analytics-policy.md" });
+    const u = await cli(["fly", "--json"]);
+    expect(u.json()).toMatchObject({ ok: false, command: null, website: null, error: { kind: "usage", code: "UNKNOWN_COMMAND", exitCode: 2 } });
+  });
+
+  it("an unexpected failure is internal (exit 1), with a stack only under UMAMI_HARNESS_DEBUG=1", async () => {
+    const boom = (async () => { throw new TypeError("kaput"); }) as unknown as typeof fetch;
+    const base = { env: { UMAMI_API_KEY: KEY }, cwd: PROJECT, fetch: boom, sleep: async () => {} };
+    const lines: string[] = [];
+    // a TypeError from fetch is a network failure; make the failure internal instead: a command that throws
+    const code = await runCli(["traffic"], { ...base, stderr: (s) => void lines.push(s), stdout: () => {}, commands: [] });
+    expect(code).toBe(7); // network, after retries
+    const internal = await runCli(["boom"], { ...base, stdout: () => {}, stderr: (s) => void lines.push(s), commands: [{ name: "boom", summary: "", synopsis: "", options: [], run: async () => { throw new RangeError("bad"); } }] });
+    expect(internal).toBe(1);
+    expect(lines.at(-1)).toContain("internal error: bad");
+    expect(lines.at(-1)).not.toContain("at ");
+    const debug: string[] = [];
+    await runCli(["boom"], { ...base, env: { ...base.env, UMAMI_HARNESS_DEBUG: "1" }, stdout: () => {}, stderr: (s) => void debug.push(s), commands: [{ name: "boom", summary: "", synopsis: "", options: [], run: async () => { throw new RangeError("bad"); } }] });
+    expect(debug.at(-1)).toContain("RangeError: bad");
+  });
+
+  it("retry notes go to stderr in text mode, into warnings in JSON mode", async () => {
+    let n = 0;
+    const lab = loadLab("3.5.1");
+    const inner = labFetch(lab).fetch;
+    const flaky = (async (url: string | URL, init?: RequestInit) => (String(url).includes("/stats") && n++ === 0 ? new Response("", { status: 503 }) : inner(url, init))) as typeof fetch;
+    const text = await cli(["traffic"], { deps: { fetch: flaky } });
+    expect(text.err).toMatch(/^retry: GET \/api\/websites\/.*\/stats answered 503/);
+    n = 0;
+    const json = await cli(["traffic", "--json"], { deps: { fetch: flaky } });
+    expect(json.err).toBe("");
+    expect(json.json().warnings[0]).toMatchObject({ code: "retry" });
+  });
+});
+
+describe("config and credentials", () => {
+  it("no config: CONFIG_NOT_FOUND (exit 3) with the init fix", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "uh-noconf-"));
+    const r = await cli(["traffic"], { deps: { cwd: dir } });
+    expect(r.code).toBe(3);
+    expect(r.err).toContain("umami-harness init");
+  });
+
+  it("--config, --website, --dotenv; a missing credential is exit 4", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "uh-conf-"));
+    cpSync(PROJECT, dir, { recursive: true });
+    writeFileSync(join(dir, "creds.env"), `UMAMI_API_KEY=${KEY}\n`);
+    const lab = loadLab("3.5.1");
+    const base = { cwd: dir, fetch: labFetch(lab).fetch, now: () => lab.now, sleep: async () => {} };
+    const out: string[] = [];
+    const missing = await runCli(["traffic", "--config", join(dir, "umami-harness.config.json")], { ...base, env: {}, stdout: (s) => void out.push(s), stderr: (s) => void out.push(s) });
+    expect(missing).toBe(4);
+    const ok = await runCli(["traffic", "--dotenv", "creds.env", "--json"], { ...base, env: {}, stdout: (s) => void out.push(s), stderr: (s) => void out.push(s) });
+    expect(ok).toBe(0);
+    expect(out.join("\n")).not.toContain("SENTINEL");
+    expect((await cli(["traffic", "--website", "nope"])).code).toBe(3);
+  });
+
+  it("privacy.disabledCommands refuses the command (privacy_guard)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "uh-dis-"));
+    cpSync(PROJECT, dir, { recursive: true });
+    const file = join(dir, "umami-harness.config.json");
+    const c = JSON.parse(readFileSync(file, "utf8")) as { privacy: Record<string, unknown> };
+    c.privacy.disabledCommands = ["realtime"];
+    writeFileSync(file, JSON.stringify(c));
+    const r = await cli(["realtime"], { deps: { cwd: dir } });
+    expect(r.code).toBe(5);
+    expect(r.err).toContain("realtime is disabled by privacy.disabledCommands");
+    expect(r.urls).toEqual([]);
+  });
+});
+
+describe("findings and fail-on", () => {
+  it("--fail-on attention exits 10 with the answer printed (ok envelope)", async () => {
+    const r = await cli(["privacy", "--fail-on", "attention", "--json"]);
+    expect(r.code).toBe(10);
+    expect(r.json().ok).toBe(true);
+    expect((await cli(["status", "--fail-on", "attention"])).code).toBe(0);
+  });
+});
+
+describe("the privacy check past Umami's 500-row cap on /event-data/events", () => {
+  it("a property cut off the whole-range answer is found by splitting the window in time, never per event", async () => {
+    const now = loadLab("3.5.1").now;
+    const points = [...groups("aa_", 300, now - 30 * 24 * HOUR), ...groups("mm_", 300, now - 24 * HOUR), { t: now - 24 * HOUR, eventName: "zz_late", propertyName: "userId" }];
+    expect(eventDataAnswer(points)(`http://x/api/websites/w/event-data/events?startAt=0&endAt=${now}`)?.body).toHaveLength(500);
+    const r = await cli(["privacy", "--json"], { eventData: eventDataAnswer(points) });
+    expect(r.code).toBe(0);
+    const p = r.json().data as { checks: { identifierEventProperties: unknown[] }; complete: boolean; findings: { code: string }[] };
+    expect(p.checks.identifierEventProperties).toContainEqual({ event: "zz_late", name: "userId", count: 1 });
+    expect(p.complete).toBe(true);
+    const ed = r.urls.filter((u) => u.includes("/event-data/"));
+    expect(ed.length).toBeGreaterThan(1);
+    expect(ed.every((u) => !/[?&]event=/.test(u))).toBe(true);
+  });
+
+  it("a slice still at the cap is privacy_incomplete (attention), never ok", async () => {
+    const now = loadLab("3.5.1").now;
+    const eventData = eventDataAnswer(groups("e", 600, now - 2 * HOUR));
+    const p = (await cli(["privacy", "--json"], { eventData })).json().data as { complete: boolean; findings: { code: string; message: string }[] };
+    expect(p.complete).toBe(false);
+    expect(p.findings[0]).toMatchObject({ code: "privacy_incomplete", message: expect.stringMatching(/INCOMPLETE.*at most 500.*NOT checked/) as unknown as string });
+    expect((await cli(["privacy"], { eventData })).out).toMatch(/need attention \(INCOMPLETE\)/);
+  });
+
+  it("the splitting stays within its request budget, and what it could not split is reported as capped", async () => {
+    const answer = eventDataAnswer(Array.from({ length: 40 }, (_, d) => groups(`d${String(d).padStart(2, "0")}_`, 600, d * 24 * HOUR)).flat());
+    const client = { website: async (sub: string, q: { startAt: number; endAt: number }) => answer(`http://x/api/websites/w${sub}?startAt=${q.startAt}&endAt=${q.endAt}`)?.body } as never;
+    const r = await readEventPropertyNames(client, { startAt: 0, endAt: 40 * 24 * HOUR }, { maxRequests: 9 });
+    expect(r.requests).toBeLessThanOrEqual(9);
+    expect(r.capped.length).toBeGreaterThan(0);
+  });
+});
+
+describe("malformed or odd Umami answers, through the real client", () => {
+  it("a malformed /api/websites answer: exit 0 with websites_listing_unreadable", async () => {
+    for (const body of [{ data: {}, count: 1 }, { data: "x" }, { data: [null, { id: "11111111-2222-4333-8444-555555555555" }], count: 2 }]) {
+      const r = await cli(["status", "--json"], { override: { "GET /api/websites?includeTeams=1&pageSize=100": { status: 200, body } } });
+      expect(r.code).toBe(0);
+      expect((r.json().data as { findings: { code: string }[] }).findings.map((f) => f.code)).toContain("websites_listing_unreadable");
+    }
+  });
+
+  it("a first event in the future: the last defaultDays days, as privacy_incomplete", async () => {
+    const lab = loadLab("3.5.1");
+    const r = await cli(["privacy", "--json"], { override: {
+      "GET /api/websites/:id/daterange": { status: 200, body: { startDate: "2027-03-01T00:00:00.000Z", endDate: "2027-03-02T00:00:00.000Z" } },
+      "GET /api/websites/:id/metrics?limit=10000&type=distinctId [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/session-data/properties [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/event-data/events [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/metrics?limit=500&type=hostname [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/recorder": { status: 200, body: { enabled: false } },
+    } });
+    const p = r.json().data as { period: { label: string; current: { start: string } }; findings: { code: string; severity: string }[] };
+    expect(p.period.label).toMatch(/first event is in the future/);
+    expect(p.period.current.start).toBe(new Date(lab.now - 28 * 24 * HOUR).toISOString());
+    expect(p.findings.filter((f) => f.severity === "attention").map((f) => f.code)).toEqual(["privacy_incomplete"]);
+  });
+
+  it("a website with no data: privacy checks the last defaultDays days and says so", async () => {
+    const r = await cli(["privacy", "--json"], { override: {
+      "GET /api/websites/:id/daterange": { status: 200, body: {} },
+      "GET /api/websites/:id/metrics?limit=10000&type=distinctId [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/session-data/properties [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/event-data/events [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/metrics?limit=500&type=hostname [672h..0h]": { status: 200, body: [] },
+      "GET /api/websites/:id/recorder": { status: 200, body: { enabled: false } },
+    } });
+    expect((r.json().data as { period: { label: string } }).period.label).toMatch(/the website has no data/);
+  });
+
+  it("3.5.x serves only the first 20 segments: a listing short of its count fails closed; no data list is a contract error", async () => {
+    const short = await cli(["traffic", "--segment", "France"], { override: { "GET /api/websites/:id/segments?type=segment": { status: 200, body: { data: [{ id: "a", name: "France", type: "segment", parameters: { filters: [{ name: "country", operator: "eq", value: "FR" }] } }], count: 25 } } } });
+    expect(short.code).toBe(6);
+    expect(short.err).toContain("refusing a partial listing");
+    const bad = await cli(["segments"], { override: { "GET /api/websites/:id/segments?type=segment": { status: 200, body: { nope: 1 } } } });
+    expect(bad.err).toContain("listing is unreadable");
+    expect(bad.code).toBe(6);
+  });
+
+  it("status still reports when version detection fails", async () => {
+    const r = await cli(["status", "--json"], { override: { "GET /api/scripts/telemetry": { status: 500, body: "x" } } });
+    expect(r.code).toBe(0);
+    expect(r.json().umami).toMatchObject({ version: { value: "unknown" } });
+  });
+});

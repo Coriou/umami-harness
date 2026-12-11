@@ -36,3 +36,24 @@ jobs:
         run: pnpm gen:schema && git diff --exit-code -- schema
       - name: Generic-content guard
         run: pnpm check:generic
+      - name: CLI smoke (the built CLI)
+        run: |
+          set -u
+          node dist/cli/main.js --version
+          node dist/cli/main.js help > /dev/null
+          T=$(mktemp -d)
+          cd "$T"
+          git init -q
+          # no config: a config error (exit 3) with a parseable envelope
+          set +e
+          node "$GITHUB_WORKSPACE/dist/cli/main.js" traffic --json > out.json; code=$?
+          set -e
+          test "$code" = 3
+          node -e 'const e = JSON.parse(require("fs").readFileSync("out.json", "utf8")); if (e.ok !== false || e.error.code !== "CONFIG_NOT_FOUND") process.exit(1)'
+          # an unreachable instance: a network error (exit 7) with a parseable envelope
+          printf '{"version":1,"instance":{"url":"http://127.0.0.1:9"},"dotenv":false,"websites":{"site":{"id":"00000000-0000-4000-8000-000000000000"}}}' > umami-harness.config.json
+          set +e
+          UMAMI_API_KEY=umami_0123456789abcdefghijklmnopqrstuv node "$GITHUB_WORKSPACE/dist/cli/main.js" traffic --json > out.json; code=$?
+          set -e
+          test "$code" = 7
+          node -e 'const e = JSON.parse(require("fs").readFileSync("out.json", "utf8")); if (e.ok !== false || e.error.kind !== "network") process.exit(1)'

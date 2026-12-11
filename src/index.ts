@@ -13,3 +13,15 @@ export { validateConfig } from "./config/validate.js";
 export type { HarnessConfig, LoadedConfig, WebsiteConfig, CatalogueSource } from "./config/types.js";
 export { readCatalogue, parseTsObjectCatalogue } from "./core/catalogue/index.js";
 export { run, main } from "./cli/main.js";
+export { connect, caveatsFor } from "./core/harness.js";
+export type { Harness, ConnectOptions, Filter, HostChoice, PrivacyFlag } from "./core/harness.js";
+export { createUmamiClient, scrub } from "./client/http.js";
+export type { UmamiClient, ClientOptions } from "./client/http.js";
+export { detectVersion, versionVerdict } from "./client/detect.js";
+export type { UmamiVersion } from "./client/detect.js";
+export { BREAKDOWNS, TRAFFIC_MEANING } from "./report/build.js";
+export type {
+  Breakdown, Finding, FilterInfo, PeriodOut, StatusData, SegmentsData, TrafficData, PagesData, SourcesData, EventsData, EventPropertiesData, EventValuesData,
+  EventSeriesData, EventsByPageData, FunnelData, OrderedFunnelData, GoalData, JourneysData, RealtimeData, PrivacyData,
+} from "./report/build.js";
+export type { CliDeps } from "./cli/run.js";

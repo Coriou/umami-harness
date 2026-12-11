@@ -229,7 +229,7 @@ export function createUmamiClient(o: ClientOptions): UmamiClient {
         }
         throw fail({
           kind: "network", code: timeout ? "TIMEOUT" : TLS_CODES.test(code) ? "TLS" : "UNREACHABLE", method, path, what: `failed (${reason})`, tries: attempt,
-          fix: TLS_CODES.test(code) ? `the TLS certificate of ${baseUrl} was refused: fix the certificate (the harness never disables verification)` : `cannot reach ${baseUrl}: check instance in the config and the network (is the instance up? curl ${baseUrl}${urlPath(flavor, "/api/heartbeat")})`,
+          fix: TLS_CODES.test(code) ? `the TLS certificate of ${baseUrl} was refused: fix the certificate (the harness never disables verification)` : `cannot reach ${baseUrl}: check instance.url in the config and the network (is the instance up? curl ${baseUrl}${urlPath(flavor, "/api/heartbeat")})`,
         });
       }
       if (res.status >= 300 && res.status < 400) {

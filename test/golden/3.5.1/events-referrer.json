@@ -1,0 +1,34 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "events",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "privacy_guard",
+    "code": "EVENTS_WITH_ACQUISITION",
+    "message": "events restricted by --referrer would join events to how visitors arrived",
+    "fix": "read that audience's traffic with traffic, pages or sources (--referrer works there)",
+    "policy": "docs/analytics-policy.md",
+    "exitCode": 5
+  },
+  "warnings": []
+}

@@ -1,0 +1,13 @@
+exit: 0
+--- stdout
+Signup path, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+step                         period  of step 1  previous  change
+visitors of /pricing         57      100%       38        +50.0%
+pricing_view                 28      49.1%      19        +47.4%
+plan_select                  27      47.4%      19        +42.1%
+checkout_start               27      47.4%      19        +42.1%
+checkout_done                14      24.6%      0         new
+(side) newsletter_subscribe  14      24.6%      0         new
+· AGGREGATE counts per step (visitors for the page, occurrences for each event), not a per-visitor funnel; never broken down by source
+--- stderr
+

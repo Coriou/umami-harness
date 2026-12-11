@@ -1,0 +1,32 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "sources",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "usage",
+    "code": "BAD_VALUE",
+    "message": "sources --by city is not offered (never offered: too fine or identifying); choose one of channel, referrer, utm-source, utm-medium, utm-campaign, country, device, browser, os, language",
+    "exitCode": 2
+  },
+  "warnings": []
+}

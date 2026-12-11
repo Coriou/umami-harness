@@ -1,0 +1,70 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "realtime",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "hostnames": [
+      "www.example.com"
+    ],
+    "activeVisitors": {
+      "count": 0,
+      "window": "last 5 minutes",
+      "scope": "all hostnames: Umami's /active takes no filter"
+    },
+    "last30Minutes": {
+      "meaning": "topUrls and topReferrers count every event (pageviews and custom events) on that URL / from that referrer, not views; topCountries count visitors",
+      "totals": {
+        "views": 6,
+        "visitors": 6,
+        "events": 0,
+        "countries": 3
+      },
+      "topUrls": [
+        {
+          "value": "/",
+          "count": 3
+        },
+        {
+          "value": "/pricing",
+          "count": 3
+        }
+      ],
+      "topReferrers": [],
+      "topCountries": [
+        {
+          "value": "US",
+          "count": 1
+        },
+        {
+          "value": "GB",
+          "count": 1
+        },
+        {
+          "value": "JP",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "warnings": []
+}

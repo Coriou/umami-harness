@@ -1,0 +1,6 @@
+exit: 2
+--- stdout
+
+--- stderr
+umami-harness: usage: no saved segment named or with the id "Nobody"; the website has "Pricing readers" (segment), "Paying plans" (segment), "France" (segment), "From the search engine" (segment), "One visitor" (segment), "Signed up" (cohort)
+  fix: list them with umami-harness segments

@@ -1,0 +1,24 @@
+exit: 0
+--- stdout
+Events, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com); counts = occurrences (not visitors)
+event                 period  previous  change
+pricing_view          28      19        +47.4%
+checkout_start        27      19        +42.1%
+plan_select           27      19        +42.1%
+video_play            27      19        +42.1%
+signup_click          16      0         new
+signup_done           15      0         new
+checkout_done         14      0         new
+newsletter_subscribe  14      0         new
+legacy_banner_click   7       0         new     legacy
+share_click           7       0         new     known
+mystery_event         1       0         new     unknown
+
+Never fired in the period (0 catalogue event(s)): none
+! Unknown uncatalogued: mystery_event (1)
+    fix: add it to the event catalogue, or to events.known in umami-harness.config.json with a reason, or remove the call; the catalogue is events.json
+· Legacy, not in the catalogue: legacy_banner_click (7)
+· Known, not in the catalogue: share_click (7)
+· 2026-11-20: the lab renamed its page URLs that day
+--- stderr
+

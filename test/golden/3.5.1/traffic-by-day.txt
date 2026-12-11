@@ -1,0 +1,24 @@
+exit: 0
+--- stdout
+Traffic, last 7 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+             period      previous    change
+visitors     37          45          -17.8%
+visits       37          45          -17.8%
+views        69          83          -16.9%
+bounce rate  8.1%        8.9%        -0.8 pt
+avg visit    1 min 57 s  1 min 57 s  -0.4%
+views/visit  1.86        1.84        +1.1%
+
+By day (Europe/Paris):
+date        views  visitors
+2026-12-05  9      4
+2026-12-06  13     8
+2026-12-07  9      4
+2026-12-08  12     7
+2026-12-09  10     5
+2026-12-10  10     6
+2026-12-11  6      3
+
+· visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade
+--- stderr
+

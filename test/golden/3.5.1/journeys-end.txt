@@ -1,0 +1,8 @@
+exit: 0
+--- stdout
+Journeys (first 4 hits, ending at signup_done), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+none at or above the threshold
+withheld: 1 rarer sequence(s), 1 visit(s)
+· the most common sequences of a visit's first 4 hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than 5 visits is withheld (it would describe a person, not a common path); never by source
+--- stderr
+

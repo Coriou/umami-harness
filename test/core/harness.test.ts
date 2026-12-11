@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { caveatsFor, connect } from "../../src/core/harness.js";
+import { loadConfig } from "../../src/config/load.js";
+import type { LoadedConfig } from "../../src/config/types.js";
+import { labFetch, loadLab } from "../lab.js";
+
+const PROJECT = join(import.meta.dirname, "..", "fixtures", "project");
+const KEY = `umami_SENTINEL${"0123456789abcdefghijklmn"}`;
+const lab = loadLab("3.4.1");
+const loaded = loadConfig({ cwd: PROJECT, env: {} });
+const withWebsite = (patch: Record<string, unknown>): LoadedConfig => {
+  const raw = JSON.parse(readFileSync(join(PROJECT, "umami-harness.config.json"), "utf8")) as { websites: { shop: Record<string, unknown> } };
+  Object.assign(raw.websites.shop, patch);
+  return { ...loaded, config: raw as never };
+};
+const h = (config: LoadedConfig = loaded, website?: string) =>
+  connect({ config, env: { UMAMI_API_KEY: KEY }, fetch: labFetch(lab).fetch, now: () => lab.now, sleep: async () => {}, ...(website ? { website } : {}) });
+
+describe("connect()", () => {
+  it("exposes the website, profile, credential kind and instance; never the key", () => {
+    const x = h();
+    expect(x.website).toEqual({ key: "shop", id: "11111111-2222-4333-8444-555555555555", hostnames: ["www.example.com"], timezone: "Europe/Paris" });
+    expect(x.profile).toBe("strict");
+    expect(x.credentialKind).toBe("api_key");
+    expect(x.instance).toEqual({ flavor: "self-hosted", baseUrl: "http://lab.invalid" });
+    expect(x.privacyFlag()).toEqual({ profile: "strict", widened: false, affected: false, unlocked: [], config: loaded.display });
+    expect(JSON.stringify(x)).not.toContain("SENTINEL");
+  });
+
+  it("a config passed in is validated again: a profile cannot be slipped in", () => {
+    const raw = { ...loaded.config, privacy: { ...loaded.config.privacy, profile: "attribution" } };
+    expect(() => connect({ config: { ...loaded, config: raw as never }, env: { UMAMI_API_KEY: KEY } })).toThrow(/acknowledge/i);
+  });
+
+  it("library calls read the lab like the CLI does (same requests, same answers)", async () => {
+    const x = h();
+    const t = await x.traffic({ period: { days: 28 } });
+    expect(t.metrics.views.current).toBeGreaterThan(0);
+    const f = await x.funnel();
+    expect(f.name).toBe("Signup");
+    const o = await x.orderedFunnel();
+    expect(o.name).toBe("Signup");
+    expect((await x.segments()).segments.length).toBeGreaterThan(0);
+  });
+
+  it("an event answer restricted by acquisition is refused before any request", async () => {
+    const lf = labFetch(lab);
+    const x = connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now });
+    for (const p of [x.events({ filter: { referrer: "a.com" } }), x.eventSeries({ filter: { segment: "France" } }), x.funnel({ filter: { utmSource: "x" } }), x.orderedFunnel({ filter: { utmSource: "x" } }), x.goal({ goal: { type: "path", value: "/" }, filter: { referrer: "a.com" } }), x.journeys({ filter: { referrer: "a.com" } })]) {
+      await expect(p).rejects.toMatchObject({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION" });
+    }
+    expect(lf.calls).toEqual([]);
+  });
+
+  it("funnels: none configured, the default one, an ordered-only or aggregate-only one", async () => {
+    await expect(h(withWebsite({ funnels: {} })).funnel()).rejects.toMatchObject({ code: "UNKNOWN_FUNNEL", fix: expect.stringContaining("--ordered --steps") as unknown as string });
+    const two = withWebsite({ funnels: { a: { label: "A", ordered: { steps: ["path:/", "path:/pricing"] } }, b: { label: "B", aggregate: { pages: ["/"], steps: ["x"] } } }, defaultFunnel: "a" });
+    await expect(h(two).funnel()).rejects.toThrow(/the funnel "a" has no aggregate form/);
+    await expect(h(two).funnel({ name: "a" })).rejects.toThrow(/no aggregate form/);
+    await expect(h(two).orderedFunnel({ name: "b" })).rejects.toThrow(/no ordered form/);
+  });
+
+  it("no configured hostnames: every hostname counts", async () => {
+    const lf = labFetch(lab, { override: { "GET /api/websites/:id/stats [672h..0h]": { status: 200, body: { visitors: 1 } }, "GET /api/websites/:id/stats [1344h..672h]": { status: 200, body: {} } } });
+    const x = connect({ config: withWebsite({ hostnames: [] }), env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now });
+    expect((await x.traffic()).hostnames).toBe("all");
+    expect(lf.calls.every((c) => !c.url.includes("hostname="))).toBe(true);
+  });
+});
+
+describe("caveats", () => {
+  it("a caveat applies when its date falls in the period (previous included) and the command is listed", () => {
+    const w = { caveats: [{ at: "2026-11-20T00:00:00Z", commands: ["pages"], text: "renamed" }] };
+    const p = (s: string, e: string) => ({ current: { startAt: 0, endAt: Date.parse(e) }, previous: { startAt: Date.parse(s) } });
+    expect(caveatsFor(w, "pages", p("2026-11-01", "2026-12-01"))).toEqual([{ code: "caveat", message: "2026-11-20: renamed" }]);
+    expect(caveatsFor(w, "traffic", p("2026-11-01", "2026-12-01"))).toEqual([]);
+    expect(caveatsFor(w, "pages", p("2026-11-21", "2026-12-01"))).toEqual([]);
+    expect(caveatsFor(w, "pages", null)).toEqual([]);
+  });
+});

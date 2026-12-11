@@ -1,0 +1,18 @@
+exit: 0
+--- stdout
+Top pages viewed, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+page            visitors  visits  views
+/               92        98      98
+/pricing        57        57      57
+/signup         41        41      41
+/blog/hello     39        39      39
+/checkout       27        27      27
+/docs           12        18      18
+/careers        2         2       2
+/legal          2         2       2
+/careers/apply  2         2       2
+/account        2         2       2
+· visitors = distinct visitors who viewed the page; visits = distinct visits; views = pageviews
+· 2026-11-20: the lab renamed its page URLs that day
+--- stderr
+

@@ -1,0 +1,9 @@
+exit: 0
+--- stdout
+Journeys (first 3 hits, from /pricing), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+visits  sequence
+27      /pricing → plan_select → /checkout
+withheld: 0 rarer sequence(s), 0 visit(s)
+· the most common sequences of a visit's first 3 hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than 5 visits is withheld (it would describe a person, not a common path); never by source
+--- stderr
+

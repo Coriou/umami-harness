@@ -1,0 +1,14 @@
+exit: 0
+--- stdout
+Traffic, last 28 day(s), to 2026-12-11 19:30 UTC (all hostnames)
+             period      previous    change
+visitors     155         68          +127.9%
+visits       161         68          +136.8%
+views        300         144         +108.3%
+bounce rate  8.7%        16.2%       -7.5 pt
+avg visit    1 min 59 s  2 min 14 s  -11.3%
+views/visit  1.86        2.12        -12.3%
+
+· visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade
+--- stderr
+

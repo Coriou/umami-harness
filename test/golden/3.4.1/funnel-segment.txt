@@ -1,0 +1,7 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: funnel restricted by --segment would join events to how visitors arrived
+  fix: read that audience's traffic with traffic, pages or sources (--segment works there)
+  policy: docs/analytics-policy.md

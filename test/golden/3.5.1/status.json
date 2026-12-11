@@ -1,0 +1,63 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "status",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "instance": {
+      "baseUrl": "http://lab.invalid",
+      "flavor": "self-hosted",
+      "heartbeat": true,
+      "version": {
+        "value": "3.5.1",
+        "source": "telemetry"
+      }
+    },
+    "credential": {
+      "kind": "api_key",
+      "username": "lab-agent",
+      "role": "view-only",
+      "isAdmin": false,
+      "authType": "api-key"
+    },
+    "websites": {
+      "atLeast": 1,
+      "listed": true,
+      "configured": 2,
+      "note": "Umami's website listing is a lower bound: 3.4.x lists a team's websites only to its owners and managers, so a view-only membership of another team is invisible (3.5.x lists them all); least privilege is NOT established by this listing: `umami-harness provision check` is the proof (it tries every website)"
+    },
+    "website": {
+      "key": "shop",
+      "id": "11111111-2222-4333-8444-555555555555",
+      "readable": true,
+      "firstEvent": "2026-10-07T10:02:00.000Z",
+      "lastEvent": "2026-12-11T19:15:00.000Z",
+      "hoursSinceLastEvent": 0.3,
+      "productionViewsLast24h": 6
+    },
+    "findings": []
+  },
+  "warnings": []
+}

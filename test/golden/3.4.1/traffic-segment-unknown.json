@@ -1,0 +1,33 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "usage",
+    "code": "UNKNOWN_SEGMENT",
+    "message": "no saved segment named or with the id \"Nobody\"; the website has \"From the search engine\" (segment), \"Paying plans\" (segment), \"Pricing readers\" (segment), \"One visitor\" (segment), \"France\" (segment), \"Signed up\" (cohort)",
+    "fix": "list them with umami-harness segments",
+    "exitCode": 2
+  },
+  "warnings": []
+}

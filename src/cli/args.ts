@@ -1,0 +1,78 @@
+/**
+ * Argument parsing: `umami-harness <command> [options]`. Options are `--name value` or boolean `--flag`. A repeated
+ * option, an unknown option, or an option the command does not take is a usage error naming the command's options.
+ */
+
+import { usageError } from "../errors.js";
+
+export type OptionKind = "boolean" | "value";
+export interface OptionSpec {
+  name: string;
+  kind: OptionKind;
+  /** Shown in help: the value's placeholder. */
+  value?: string;
+  help: string;
+}
+
+/** Flags every command takes. */
+export const GLOBAL_OPTIONS: readonly OptionSpec[] = Object.freeze([
+  { name: "json", kind: "boolean", help: "print one JSON document (umami-harness.v1) on stdout" },
+  { name: "config", kind: "value", value: "PATH", help: "the config file (default: umami-harness.config.json, found from the current directory up)" },
+  { name: "website", kind: "value", value: "KEY", help: "the configured website to read (default: defaultWebsite or the only one)" },
+  { name: "dotenv", kind: "value", value: "PATH", help: "read credentials from this file instead of the config's dotenv" },
+  { name: "help", kind: "boolean", help: "show help; nothing runs" },
+]);
+
+export interface ParsedArgs {
+  positional: string[];
+  flags: Record<string, boolean>;
+  opts: Record<string, string>;
+}
+
+/** A first pass that only finds --json, --help and --version (so errors can be shaped before the full parse). */
+export function sniff(argv: readonly string[]): { json: boolean; help: boolean; version: boolean } {
+  return { json: argv.includes("--json"), help: argv.includes("--help") || argv.includes("-h"), version: argv.includes("--version") };
+}
+
+/** Parse argv against the global options plus a command's own. */
+export function parseArgs(argv: readonly string[], command: string | null, specs: readonly OptionSpec[]): ParsedArgs {
+  const all = [...GLOBAL_OPTIONS, ...specs];
+  const byName = new Map(all.map((s) => [s.name, s]));
+  const positional: string[] = [];
+  const flags: Record<string, boolean> = {};
+  const opts: Record<string, string> = {};
+  const offered = (): string => (specs.length ? specs.map((s) => `--${s.name}`).join(", ") : "none of its own");
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] as string;
+    if (!arg.startsWith("--")) {
+      positional.push(arg);
+      continue;
+    }
+    const eq = arg.indexOf("=");
+    const name = arg.slice(2, eq === -1 ? undefined : eq);
+    const spec = byName.get(name);
+    if (!spec) {
+      throw usageError("UNKNOWN_OPTION", `unknown option --${name}${command ? ` for ${command} (its options: ${offered()})` : ""}`, command ? `umami-harness help ${command}` : "umami-harness help");
+    }
+    if (name in flags || name in opts) throw usageError("UNKNOWN_OPTION", `--${name} given more than once`);
+    if (spec.kind === "boolean") {
+      if (eq !== -1) throw usageError("BAD_VALUE", `--${name} takes no value`);
+      flags[name] = true;
+    } else {
+      const v = eq !== -1 ? arg.slice(eq + 1) : argv[i + 1];
+      if (v === undefined || (eq === -1 && v.startsWith("--"))) throw usageError("MISSING_OPTION", `--${name} needs a value${spec.value ? ` (${spec.value})` : ""}`);
+      opts[name] = v;
+      if (eq === -1) i++;
+    }
+  }
+  return { positional, flags, opts };
+}
+
+/** An integer option, or the default. */
+export function intOpt(opts: Record<string, string>, name: string, fallback: number, { min = 1, max = 10_000 } = {}): number {
+  const raw = opts[name];
+  if (raw === undefined) return fallback;
+  const n = Number(raw);
+  if (!/^-?\d+$/.test(raw.trim()) || !Number.isInteger(n) || n < min || n > max) throw usageError("BAD_VALUE", `--${name} must be an integer from ${min} to ${max} (got "${raw}")`);
+  return n;
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "status",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "blog",
+    "id": "22222222-3333-4444-8555-666666666666"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "instance": {
+      "baseUrl": "http://lab.invalid",
+      "flavor": "self-hosted",
+      "heartbeat": true,
+      "version": {
+        "value": "3.5.1",
+        "source": "telemetry"
+      }
+    },
+    "credential": {
+      "kind": "api_key",
+      "username": "lab-agent",
+      "role": "view-only",
+      "isAdmin": false,
+      "authType": "api-key"
+    },
+    "websites": {
+      "atLeast": 1,
+      "listed": false,
+      "configured": 2,
+      "note": "the configured website is not readable with this credential, so its absence from /api/websites says nothing about the version; how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)"
+    },
+    "website": {
+      "key": "blog",
+      "id": "22222222-3333-4444-8555-666666666666",
+      "readable": false,
+      "firstEvent": null,
+      "lastEvent": null,
+      "hoursSinceLastEvent": null,
+      "productionViewsLast24h": null
+    },
+    "findings": [
+      {
+        "code": "website_not_readable",
+        "severity": "attention",
+        "message": "website 22222222-3333-4444-8555-666666666666 is NOT readable with this credential (GET /api/websites/22222222-3333-4444-8555-666666666666/daterange → HTTP 401 unauthorized: Unauthorized); Umami answers 401 both for a refused credential and for a user outside the team that owns the website, and /api/me worked, so it is the latter (or the website id is wrong)",
+        "suggestion": "make the credential's user a team-view-only member of the team that owns the website (umami-harness provision agent), or check websites.blog.id in the config"
+      }
+    ]
+  },
+  "warnings": []
+}

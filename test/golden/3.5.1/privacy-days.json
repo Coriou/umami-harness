@@ -1,0 +1,101 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "privacy",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "scope": "explicit",
+      "label": "last 7 day(s), to 2026-12-11 19:30 UTC (narrowed by the period; the default is the whole data range)",
+      "current": {
+        "start": "2026-12-04T19:30:00.000Z",
+        "end": "2026-12-11T19:30:00.000Z"
+      }
+    },
+    "hostnames": "all",
+    "complete": true,
+    "checks": {
+      "identifiedUsers": {
+        "count": 0,
+        "capped": false
+      },
+      "sessionProperties": [],
+      "identifierEventProperties": [
+        {
+          "event": "signup_done",
+          "name": "email",
+          "count": 1
+        },
+        {
+          "event": "signup_done",
+          "name": "userId",
+          "count": 1
+        }
+      ],
+      "acquisitionEventProperties": [
+        {
+          "event": "pricing_view",
+          "name": "utm_source",
+          "count": 1
+        }
+      ],
+      "recorderEnabled": true,
+      "nonProductionHostnames": [
+        {
+          "hostname": "localhost",
+          "visitors": 3
+        },
+        {
+          "hostname": "preview.example.net",
+          "visitors": 3
+        }
+      ]
+    },
+    "findings": [
+      {
+        "code": "identifier_event_properties",
+        "severity": "attention",
+        "message": "event properties named like identifiers: signup_done.email (1), signup_done.userId (1)",
+        "suggestion": "stop sending them; purge the stored values in Umami (docs/privacy.md, \"Cleaning up stored data\"); see the lab's privacy notes"
+      },
+      {
+        "code": "acquisition_event_properties",
+        "severity": "attention",
+        "message": "event properties carrying how the visitor arrived (UTM, ad click id, referrer, channel, campaign): pricing_view.utm_source (1); on an event that is conversion attribution",
+        "suggestion": "stop sending them: Umami already records UTM and click ids per pageview from the URL; purge the stored values in Umami (docs/privacy.md, \"Cleaning up stored data\"); see the lab's privacy notes"
+      },
+      {
+        "code": "recorder_enabled",
+        "severity": "attention",
+        "message": "session replay / heatmaps are ENABLED on the website (replay on, heatmaps on): one script tag away from recording visitors",
+        "suggestion": "disable recording on the website in Umami (website settings; umami-harness provision agent --recorder-off does it); see the lab's privacy notes"
+      },
+      {
+        "code": "non_production_hostnames",
+        "severity": "info",
+        "message": "non-production hostnames send to this website: localhost (3 visitors), preview.example.net (3 visitors)",
+        "suggestion": "set data-domains=\"www.example.com\" on the tracker script so only production hostnames send; see the lab's privacy notes"
+      }
+    ]
+  },
+  "warnings": []
+}

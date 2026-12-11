@@ -1,0 +1,31 @@
+exit: 0
+--- stdout
+Sources and audience, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+
+channels:
+          visitors  previous  change
+referral  71        40        +77.5%
+direct    64        28        +128.6%
+email     14        0         new
+
+referrer domains:
+                  visitors  previous  change
+search.example    34        19        +78.9%
+news.example.org  21        8         +162.5%
+social.example    16        13        +23.1%
+
+UTM sources:
+            visitors  previous  change
+newsletter  14        0         new
+
+UTM media:
+       visitors  previous  change
+email  14        0         new
+
+UTM campaigns:
+        visitors  previous  change
+winter  14        0         new
+
+· counts = distinct visitors in the period (a visitor can appear under several values); aggregate traffic only, never joined to events
+--- stderr
+

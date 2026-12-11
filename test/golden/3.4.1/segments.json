@@ -1,0 +1,138 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "segments",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "meaning": "saved segments and cohorts of the website (Umami UI → Segments): definitions only. A segment is applied with --segment NAME|ID on traffic, pages and sources; a filter value is shown only for pages, referrers, UTM values and coarse audience fields",
+    "segments": [
+      {
+        "id": "685a81de-ebb7-4119-8c62-9c8040499637",
+        "name": "From the search engine",
+        "type": "segment",
+        "match": "all",
+        "filters": [
+          {
+            "name": "referrer",
+            "operator": "c",
+            "value": "search.example"
+          }
+        ],
+        "sessionPropertyFilters": [],
+        "applicable": true,
+        "createdAt": "2026-12-11T19:16:53.725Z",
+        "updatedAt": "2026-12-11T19:16:53.725Z"
+      },
+      {
+        "id": "7b5ec684-2afc-4116-a62f-b1b72579b891",
+        "name": "Paying plans",
+        "type": "segment",
+        "match": "all",
+        "filters": [],
+        "sessionPropertyFilters": [
+          {
+            "propertyName": "plan",
+            "operator": "eq",
+            "value": "(withheld)"
+          }
+        ],
+        "applicable": false,
+        "refused": "it filters on session properties (plan), which come from identify()",
+        "refusedBy": "privacy_guard",
+        "createdAt": "2026-12-11T19:16:53.823Z",
+        "updatedAt": "2026-12-11T19:16:53.823Z"
+      },
+      {
+        "id": "7d7b29a9-196c-464e-8a7f-b45c41199e92",
+        "name": "Pricing readers",
+        "type": "segment",
+        "match": "all",
+        "filters": [
+          {
+            "name": "path",
+            "operator": "eq",
+            "value": "/pricing"
+          }
+        ],
+        "sessionPropertyFilters": [],
+        "applicable": true,
+        "createdAt": "2026-12-11T19:16:53.633Z",
+        "updatedAt": "2026-12-11T19:16:53.633Z"
+      },
+      {
+        "id": "aad66b0a-040e-4728-8625-8b59373f3481",
+        "name": "One visitor",
+        "type": "segment",
+        "match": "all",
+        "filters": [
+          {
+            "name": "distinctId",
+            "operator": "eq",
+            "value": "(withheld)"
+          }
+        ],
+        "sessionPropertyFilters": [],
+        "applicable": false,
+        "refused": "it filters on distinctId: identified-user ids",
+        "refusedBy": "privacy_guard",
+        "createdAt": "2026-12-11T19:16:53.779Z",
+        "updatedAt": "2026-12-11T19:16:53.779Z"
+      },
+      {
+        "id": "c59aa924-8d58-4a13-8d9e-62fb6423db9c",
+        "name": "France",
+        "type": "segment",
+        "match": "all",
+        "filters": [
+          {
+            "name": "country",
+            "operator": "eq",
+            "value": "FR"
+          }
+        ],
+        "sessionPropertyFilters": [],
+        "applicable": true,
+        "createdAt": "2026-12-11T19:16:53.688Z",
+        "updatedAt": "2026-12-11T19:16:53.688Z"
+      },
+      {
+        "id": "cb6f9f63-6e4b-40d1-ac8e-0ba70825c7cd",
+        "name": "Signed up",
+        "type": "cohort",
+        "match": "all",
+        "filters": [],
+        "sessionPropertyFilters": [],
+        "action": {
+          "type": "event",
+          "value": "signup_done"
+        },
+        "dateRange": "30day",
+        "applicable": false,
+        "refused": "it is a cohort of visitors who fired the event \"signup_done\": restricting traffic to it joins an event to the visitors' acquisition, which is conversion attribution",
+        "refusedBy": "privacy_guard",
+        "createdAt": "2026-12-11T19:16:53.860Z",
+        "updatedAt": "2026-12-11T19:16:53.860Z"
+      }
+    ]
+  },
+  "warnings": []
+}

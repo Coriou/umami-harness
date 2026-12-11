@@ -1,0 +1,118 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "last 7 day(s), to 2026-12-11 19:30 UTC",
+      "current": {
+        "start": "2026-12-04T19:30:00.000Z",
+        "end": "2026-12-11T19:30:00.000Z"
+      },
+      "previous": {
+        "start": "2026-11-27T19:29:59.999Z",
+        "end": "2026-12-04T19:29:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade",
+    "metrics": {
+      "visitors": {
+        "current": 37,
+        "previous": 45,
+        "delta": -8,
+        "pct": -17.8
+      },
+      "visits": {
+        "current": 37,
+        "previous": 45,
+        "delta": -8,
+        "pct": -17.8
+      },
+      "views": {
+        "current": 69,
+        "previous": 83,
+        "delta": -14,
+        "pct": -16.9
+      },
+      "bounceRate": {
+        "current": 0.0811,
+        "previous": 0.0889,
+        "delta": -0.01,
+        "pct": -8.8
+      },
+      "avgVisitSeconds": {
+        "current": 71.4,
+        "previous": 69.3,
+        "delta": 2.1,
+        "pct": 3
+      },
+      "viewsPerVisit": {
+        "current": 1.86,
+        "previous": 1.84,
+        "delta": 0.02,
+        "pct": 1.1
+      }
+    },
+    "series": [
+      {
+        "date": "2026-12-05",
+        "views": 9,
+        "visitors": 4
+      },
+      {
+        "date": "2026-12-06",
+        "views": 13,
+        "visitors": 8
+      },
+      {
+        "date": "2026-12-07",
+        "views": 9,
+        "visitors": 4
+      },
+      {
+        "date": "2026-12-08",
+        "views": 12,
+        "visitors": 7
+      },
+      {
+        "date": "2026-12-09",
+        "views": 10,
+        "visitors": 5
+      },
+      {
+        "date": "2026-12-10",
+        "views": 10,
+        "visitors": 6
+      },
+      {
+        "date": "2026-12-11",
+        "views": 6,
+        "visitors": 3
+      }
+    ]
+  },
+  "warnings": []
+}

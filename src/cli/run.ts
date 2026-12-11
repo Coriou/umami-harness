@@ -1,11 +1,128 @@
-import { versionLine } from "../version.js";
+/**
+ * The CLI: parse, connect, run one command, print the answer (text on stdout, or one JSON envelope), map errors to
+ * exit codes. In --json mode stdout is exactly one document and stderr stays empty on success: retry notes and
+ * warnings become fields. Every line printed is scrubbed of the credential's values.
+ */
 
-/** Placeholder until the commands land (P5). */
-export async function runCli(argv: string[], _deps: Record<string, unknown> = {}): Promise<number> {
-  if (argv.length === 1 && argv[0] === "--version") {
-    process.stdout.write(`${versionLine()}\n`);
-    return 0;
+import { scrub } from "../client/http.js";
+import { connect, type Harness } from "../core/harness.js";
+import type { Env } from "../config/load.js";
+import { EXIT_CODES, HarnessError, usageError } from "../errors.js";
+import { versionLine } from "../version.js";
+import { parseArgs, sniff } from "./args.js";
+import type { CommandDef } from "./command.js";
+import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
+import { asHarnessError, errorEnvelope, errorText, successEnvelope, type EnvelopeHead, type Warning } from "./envelope.js";
+import { commandHelp, generalHelp } from "./help.js";
+
+export interface CliDeps {
+  env?: Env;
+  cwd?: string;
+  stdout?: (text: string) => void;
+  stderr?: (text: string) => void;
+  fetch?: typeof fetch;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+  /** Extra commands (onboarding, provisioning) registered by later modules or tests. */
+  commands?: readonly CommandDef[];
+}
+
+const FILTER_FLAGS = ["segment", "referrer", "utm-source"];
+const GLOBAL_VALUES = new Set(["--config", "--website", "--dotenv"]);
+
+/** The command word: the first argument that is neither an option nor a global option's value. */
+export function commandName(argv: readonly string[]): string | null {
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i] as string;
+    if (GLOBAL_VALUES.has(a)) i++;
+    else if (!a.startsWith("-")) return a;
   }
-  process.stderr.write("umami-harness: no commands yet\n");
-  return 2;
+  return null;
+}
+
+export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number> {
+  const out = deps.stdout ?? ((s: string) => void process.stdout.write(`${s}\n`));
+  const err = deps.stderr ?? ((s: string) => void process.stderr.write(`${s}\n`));
+  const env: Env = deps.env ?? {};
+  const now = (deps.now ?? Date.now)();
+  const commands = [...COMMANDS, ...(deps.commands ?? [])];
+  const pre = sniff(argv);
+  const warnings: Warning[] = [];
+  let harness: Harness | null = null;
+  let secrets: string[] = [];
+  const clean = (s: string): string => scrub(s, secrets);
+  const head: EnvelopeHead = { command: null, generatedAt: new Date(now).toISOString(), umami: null, website: null, privacy: null };
+
+  try {
+    const name = commandName(argv);
+    if (pre.version && !pre.help) {
+      if (argv.length !== 1) throw usageError("UNKNOWN_OPTION", "--version takes no command and no other option");
+      out(versionLine());
+      return 0;
+    }
+    if (name === "help" || pre.help) {
+      const topic = name === "help" ? commandName(argv.slice(argv.indexOf("help") + 1)) : name;
+      const c = topic ? commands.find((x) => x.name === topic) : undefined;
+      if (topic && !c) throw usageError("UNKNOWN_COMMAND", `no command "${topic}"`, "umami-harness help lists them");
+      out(c ? commandHelp(c) : generalHelp(commands));
+      return 0;
+    }
+    if (!name) throw usageError("UNKNOWN_COMMAND", "no command given", "umami-harness help lists them");
+    const command = commands.find((c) => c.name === name);
+    if (!command) throw usageError("UNKNOWN_COMMAND", `unknown command "${name}"`, "umami-harness help lists them");
+    head.command = command.name;
+    const at = argv.indexOf(name);
+    const args = parseArgs([...argv.slice(0, at), ...argv.slice(at + 1)], command.name, command.options);
+    if (args.positional.length) throw usageError("UNKNOWN_OPTION", `unexpected argument "${args.positional[0]}" for ${command.name}`, `umami-harness help ${command.name}`);
+
+    const log = (line: string): void => {
+      if (pre.json) warnings.push({ code: line.startsWith("retry") ? "retry" : "note", message: clean(line) });
+      else err(clean(line));
+    };
+    harness = connect({
+      env, log,
+      ...(deps.cwd ? { cwd: deps.cwd } : {}), ...(args.opts.config ? { configPath: args.opts.config } : {}), ...(args.opts.website ? { website: args.opts.website } : {}),
+      ...(args.opts.dotenv ? { dotenvPath: args.opts.dotenv } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.now ? { now: deps.now } : {}), ...(deps.sleep ? { sleep: deps.sleep } : {}),
+    });
+    secrets = harness.secrets();
+    head.umami = { flavor: harness.instance.flavor, baseUrl: harness.instance.baseUrl, version: null };
+    head.website = { key: harness.website.key, id: harness.website.id };
+    head.privacy = harness.privacyFlag(false);
+    if (harness.config.discovered === false && harness.profile !== "strict") {
+      warnings.push({ code: "profile_from_explicit_config", message: `the privacy profile "${harness.profile}" comes from ${harness.config.display}, not the discovered config` });
+    }
+
+    // Before any request: an answer about events restricted to how visitors arrived joins events to acquisition.
+    const filterGiven = FILTER_FLAGS.filter((f) => f in args.opts);
+    if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && harness.profile === "strict") {
+      const opts = filterGiven.map((f) => `--${f}`).join(", ");
+      throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
+    }
+
+    const result = await command.run({ args, harness, now });
+    secrets = harness.secrets(); // a login may have added a token
+    head.umami.version = result.version ?? null;
+    head.privacy = harness.privacyFlag(result.affected ?? false);
+    const allWarnings = [...warnings, ...(result.warnings ?? [])];
+    if (pre.json) {
+      out(clean(JSON.stringify(successEnvelope(head, result.data, allWarnings), null, 2)));
+    } else {
+      const lines = [result.text, ...(result.warnings ?? []).map((w) => `· ${w.message}`)];
+      if (harness.profile !== "strict") {
+        lines.unshift(result.affected
+          ? `! privacy profile "${harness.profile}" (${harness.config.display}): this answer joins events to how visitors arrived`
+          : `· privacy profile "${harness.profile}" is active (${harness.config.display}); this answer does not use it`);
+      }
+      out(clean(lines.join("\n")));
+      for (const w of warnings) if (w.code === "profile_from_explicit_config") err(clean(`warning: ${w.message}`));
+    }
+    return result.exitCode ?? 0;
+  } catch (e) {
+    if (harness) secrets = harness.secrets();
+    const h = asHarnessError(e);
+    const policyRef = harness?.config.config.privacy.policyRef;
+    if (pre.json) out(clean(JSON.stringify(errorEnvelope(head, h, warnings, h.kind === "privacy_guard" ? policyRef : undefined), null, 2)));
+    else err(clean(errorText(h, { policyRef, debug: env.UMAMI_HARNESS_DEBUG === "1" })));
+    return EXIT_CODES[h.kind];
+  }
 }

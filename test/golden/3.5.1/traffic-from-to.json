@@ -1,0 +1,81 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "2026-11-01 → 2026-11-30 (Europe/Paris)",
+      "current": {
+        "start": "2026-10-31T23:00:00.000Z",
+        "end": "2026-11-30T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2026-10-01T22:00:00.000Z",
+        "end": "2026-10-31T22:59:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade",
+    "metrics": {
+      "visitors": {
+        "current": 121,
+        "previous": 46,
+        "delta": 75,
+        "pct": 163
+      },
+      "visits": {
+        "current": 125,
+        "previous": 46,
+        "delta": 79,
+        "pct": 171.7
+      },
+      "views": {
+        "current": 239,
+        "previous": 98,
+        "delta": 141,
+        "pct": 143.9
+      },
+      "bounceRate": {
+        "current": 0.12,
+        "previous": 0.1087,
+        "delta": 0.01,
+        "pct": 10.4
+      },
+      "avgVisitSeconds": {
+        "current": 125.8,
+        "previous": 123.9,
+        "delta": 1.9,
+        "pct": 1.5
+      },
+      "viewsPerVisit": {
+        "current": 1.91,
+        "previous": 2.13,
+        "delta": -0.22,
+        "pct": -10.3
+      }
+    }
+  },
+  "warnings": []
+}

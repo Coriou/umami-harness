@@ -54,3 +54,15 @@ export function memFs(initial: Record<string, string> = {}, o: { existingDirs?: 
     chmodSync: ((p: string, m: number) => void modes.set(p, m)) as never,
   };
 }
+
+/** A fake fetch answering by URL through `answer` (null: unexpected), recording calls. */
+export function routed(answer: (url: URL, init: RequestInit) => { status: number; body?: unknown } | null): { calls: Call[]; fetch: typeof fetch } {
+  const calls: Call[] = [];
+  const fetchImpl = async (url: string | URL, init: RequestInit = {}) => {
+    calls.push({ url: String(url), init: init as Call["init"] });
+    const r = answer(new URL(String(url)), init);
+    if (!r) throw new Error(`unexpected call ${init.method ?? "GET"} ${String(url)}`);
+    return response(r.status, r.body ?? {});
+  };
+  return { calls, fetch: fetchImpl as typeof fetch };
+}

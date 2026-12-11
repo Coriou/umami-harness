@@ -1,0 +1,11 @@
+exit: 0
+--- stdout
+Sources and audience, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+
+UTM sources:
+            visitors  previous  change
+newsletter  14        0         new
+
+· counts = distinct visitors in the period (a visitor can appear under several values); aggregate traffic only, never joined to events
+--- stderr
+
