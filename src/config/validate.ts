@@ -180,10 +180,20 @@ export function configProblems(raw: unknown): { problems: Problem[]; value: unkn
   return { problems, value };
 }
 
+/** Freeze a value and everything it holds: a validated config cannot be changed afterwards (its privacy profile least of all). */
+function deepFreeze<T>(x: T, seen = new WeakSet<object>()): T {
+  if (x && typeof x === "object" && !seen.has(x)) {
+    seen.add(x);
+    Object.freeze(x);
+    for (const v of Object.values(x)) deepFreeze(v, seen);
+  }
+  return x;
+}
+
 /** Validate a parsed config; throws one HarnessError (kind config) listing every problem. */
 export function validateConfig(raw: unknown, file: string = CONFIG_FILE): HarnessConfig {
   const { problems, value } = configProblems(raw);
-  if (!problems.length) return value as HarnessConfig;
+  if (!problems.length) return deepFreeze(value) as HarnessConfig;
   const notAcknowledged = problems.some((x) => x.path === ACK_PATH);
   throw new HarnessError({
     kind: "config",

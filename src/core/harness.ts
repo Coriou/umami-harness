@@ -84,8 +84,6 @@ export interface Harness {
   attribution(o: Common & { conversion: { type: "path" | "event"; value: string }; model?: "first-click" | "last-click" }): Promise<AttributionData>;
   /** The privacy flag of an answer (affected only when it used a capability the profile unlocks). */
   privacyFlag(affected?: boolean): PrivacyFlag;
-  /** The secrets in use (for scrubbing output); never print them. */
-  secrets(): string[];
   /** The credential's user (GET /api/me): throws auth/CREDENTIAL_REFUSED when the credential is refused. */
   whoami(): Promise<{ username: string | null; role: string | null; isAdmin: boolean }>;
 }
@@ -126,7 +124,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     }));
   const now = (): number => (o.now ?? Date.now)();
 
-  const flag = (affected = false): PrivacyFlag => privacyFlagOf(loaded, affected);
+  const flag = (affected = false): PrivacyFlag => ({ profile: profileName, widened: profileName !== "strict", affected, unlocked: [...profile.unlocked], config: loaded.display });
   const enabled = (command: string): void => {
     if (config.privacy.disabledCommands.includes(command)) {
       throw new HarnessError({ kind: "privacy_guard", code: "COMMAND_DISABLED", message: `${command} is disabled by privacy.disabledCommands in ${loaded.display}`, fix: "a refusal is the answer: this project chose not to offer it" });
@@ -176,14 +174,13 @@ export function connect(o: ConnectOptions = {}): Harness {
     return { key: k, funnel: f };
   };
 
-  return Object.freeze({
+  const harness: Harness = Object.freeze({
     website: Object.freeze({ key, id: w.id, hostnames: Object.freeze([...w.hostnames]), timezone: w.timezone }),
     profile: profileName,
     credentialKind: auth.kind,
     instance: Object.freeze({ flavor: cloud ? ("cloud" as const) : ("self-hosted" as const), baseUrl }),
     config: loaded,
     privacyFlag: flag,
-    secrets: () => auth.secrets(),
     async whoami() {
       const me = (await theClient().get("/api/me")) as { user?: { username?: string; role?: string; isAdmin?: boolean } } | null;
       return { username: me?.user?.username ?? null, role: me?.user?.role ?? null, isAdmin: Boolean(me?.user?.isAdmin) };
@@ -310,7 +307,13 @@ export function connect(o: ConnectOptions = {}): Harness {
       return { ...data, privacy: flag(true) };
     },
   } satisfies Harness);
+  SECRETS.set(harness, () => auth.secrets());
+  return harness;
 }
+
+/** The secrets a harness uses, for the CLI's output scrubbing only. Not exported by the package. */
+const SECRETS = new WeakMap<Harness, () => string[]>();
+export const secretsOf = (h: Harness): string[] => SECRETS.get(h)?.() ?? [];
 
 /** The privacy flag of a loaded config (the envelope's `privacy`): affected only when the answer used an unlocked capability. */
 export function privacyFlagOf(loaded: LoadedConfig, affected = false): PrivacyFlag {

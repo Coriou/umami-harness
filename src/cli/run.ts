@@ -7,7 +7,7 @@
 import { scrub } from "../client/http.js";
 import { resolve } from "node:path";
 import { baseUrlOf } from "../client/flavor.js";
-import { connect, privacyFlagOf, type Harness } from "../core/harness.js";
+import { connect, privacyFlagOf, secretsOf, type Harness } from "../core/harness.js";
 import { loadConfig, selectWebsite, type Env } from "../config/load.js";
 import { isCloud, type LoadedConfig } from "../config/types.js";
 import { EXIT_CODES, HarnessError, usageError } from "../errors.js";
@@ -116,7 +116,7 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
         ...(args.opts.dotenv ? { dotenvPath: args.opts.dotenv } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.now ? { now: deps.now } : {}), ...(deps.sleep ? { sleep: deps.sleep } : {}),
       });
       configShown = harness.config;
-      secrets.push(...harness.secrets());
+      secrets.push(...secretsOf(harness));
       head.umami = { flavor: harness.instance.flavor, baseUrl: harness.instance.baseUrl, version: null };
       head.website = { key: harness.website.key, id: harness.website.id };
       head.privacy = harness.privacyFlag(false);
@@ -131,7 +131,7 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
         throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
       }
       result = await command.run({ ...base, harness });
-      secrets.push(...harness.secrets()); // a login may have added a token
+      secrets.push(...secretsOf(harness)); // a login may have added a token
     }
     if (head.umami && result.version !== undefined) head.umami = { ...head.umami, version: result.version ?? null };
     // An event command restricted by how visitors arrived (only a wider profile lets it through) used the unlock.
@@ -162,7 +162,7 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     }
     return result.exitCode ?? 0;
   } catch (e) {
-    if (harness) secrets.push(...harness.secrets());
+    if (harness) secrets.push(...secretsOf(harness));
     let h = asHarnessError(e);
     if (harness && h.code === "WEBSITE_NOT_READABLE" && h.status === 401) h = await disambiguate401(harness, h);
     const policyRef = configShown?.config.privacy.policyRef;
