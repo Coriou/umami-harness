@@ -28,9 +28,19 @@ export interface ResolvedPeriod {
 export type PeriodInput = { days: number } | { from: string; to: string } | ResolvedPeriod;
 
 /** The offset of `tz` from UTC at instant `t`, in ms. */
+const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+const formatterOf = (tz: string): Intl.DateTimeFormat => {
+  let f = FORMATTERS.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    FORMATTERS.set(tz, f);
+  }
+  return f;
+};
+
 export function tzOffsetMs(t: number, tz: string): number {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    formatterOf(tz)
       .formatToParts(new Date(t))
       .map((p) => [p.type, p.value]),
   ) as Record<string, string>;
@@ -111,4 +121,24 @@ export function daysOf({ startAt, endAt }: Range, tz: string): string[] {
     if (days[days.length - 1] !== d) days.push(d);
   }
   return days;
+}
+
+/**
+ * Umami serves day buckets only for ranges of at most 7 calendar months (getAllowedUnits / getMinimumUnit,
+ * src/lib/date.ts at 3.4.0 and 3.5.1); past that it silently substitutes months. A daily series is therefore read
+ * in windows of at most this many local days.
+ */
+export const DAY_SERIES_WINDOW_DAYS = 90;
+
+/** A range split at local midnights into windows of at most `maxDays` local days, in order. */
+export function dayWindows({ startAt, endAt }: Range, tz: string, maxDays: number = DAY_SERIES_WINDOW_DAYS): Range[] {
+  const out: Range[] = [];
+  let from = startAt;
+  while (from <= endAt) {
+    const next = startOfDay(addDays(localDate(from, tz), maxDays), tz);
+    const to = Math.min(endAt, next - 1);
+    out.push({ startAt: from, endAt: to });
+    from = to + 1;
+  }
+  return out;
 }

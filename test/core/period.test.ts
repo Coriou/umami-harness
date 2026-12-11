@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HarnessError } from "../../src/errors.js";
-import { daysOf, isoRange, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs } from "../../src/core/period.js";
+import { DAY_SERIES_WINDOW_DAYS, dayWindows, daysOf, isoRange, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs } from "../../src/core/period.js";
 
 const NOW = Date.parse("2026-12-08T11:00:00Z");
 const DAY = 86_400_000;
@@ -86,5 +86,26 @@ describe("periods", () => {
     expect(periodOf({ from: "2026-12-01", to: "2026-12-02" }, o).days).toBe(2);
     const resolved = resolvePeriod({ days: 5, now: NOW, tz: P });
     expect(periodOf(resolved, o)).toBe(resolved);
+  });
+});
+
+describe("dayWindows: a long daily series is read in windows Umami serves in days", () => {
+  it("splits at local midnights into windows of at most 90 local days, covering the range exactly", () => {
+    const tz = "Europe/Paris";
+    const range = { startAt: startOfDay("2025-01-01", tz), endAt: startOfDay("2026-12-31", tz) - 1 };
+    const w = dayWindows(range, tz);
+    expect(w[0]?.startAt).toBe(range.startAt);
+    expect(w.at(-1)?.endAt).toBe(range.endAt);
+    for (let i = 1; i < w.length; i++) expect(w[i]?.startAt).toBe((w[i - 1]?.endAt ?? 0) + 1);
+    for (const x of w) {
+      expect(localDate(x.startAt, tz) === localDate(x.startAt - 1, tz) && x !== w[0]).toBe(false); // starts at a local midnight
+      expect(daysOf(x, tz).length).toBeLessThanOrEqual(DAY_SERIES_WINDOW_DAYS);
+    }
+    expect(w.length).toBe(Math.ceil(730 / DAY_SERIES_WINDOW_DAYS));
+  });
+
+  it("a short range is one window, unchanged; a --days range keeps its partial first and last days", () => {
+    const r = { startAt: Date.parse("2026-12-04T19:30:00Z"), endAt: Date.parse("2026-12-11T19:30:00Z") };
+    expect(dayWindows(r, "Europe/Paris")).toEqual([r]);
   });
 });

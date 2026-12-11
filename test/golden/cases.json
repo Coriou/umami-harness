@@ -44,6 +44,18 @@
   ]
  },
  {
+  "name": "traffic-by-day-long",
+  "argv": [
+   "traffic",
+   "--by",
+   "day",
+   "--from",
+   "2026-03-01",
+   "--to",
+   "2026-12-10"
+  ]
+ },
+ {
   "name": "traffic-from-to",
   "argv": [
    "traffic",
@@ -296,6 +308,18 @@
    "day",
    "--days",
    "14"
+  ]
+ },
+ {
+  "name": "events-by-day-long",
+  "argv": [
+   "events",
+   "--by",
+   "day",
+   "--from",
+   "2026-03-01",
+   "--to",
+   "2026-12-10"
   ]
  },
  {

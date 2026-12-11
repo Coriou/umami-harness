@@ -45,6 +45,13 @@ describe("connect()", () => {
     expect((await x.segments()).segments.length).toBeGreaterThan(0);
   });
 
+  it("a daily series whose buckets are not days of the window (Umami substituted months) is a contract error, never shown as days", async () => {
+    const key = "GET /api/websites/:id/pageviews?hostname=eq.www.example.com&timezone=Europe/Paris&unit=day [168h..0h]";
+    const lf = labFetch(lab, { override: { [key]: { status: 200, body: { pageviews: [{ x: "2026-10-01 00:00:00", y: 98 }], sessions: [{ x: "2026-10-01 00:00:00", y: 40 }] } } } });
+    const x = connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now, sleep: async () => {} });
+    await expect(x.traffic({ period: { days: 7 }, byDay: true })).rejects.toMatchObject({ kind: "upstream", code: "UMAMI_CONTRACT" });
+  });
+
   it("an event answer restricted by acquisition is refused before any request", async () => {
     const lf = labFetch(lab);
     const x = connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now });

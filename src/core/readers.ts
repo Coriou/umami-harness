@@ -16,7 +16,7 @@ import {
 } from "../report/build.js";
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict, type UmamiVersion } from "../client/detect.js";
-import { daysOf, isoRange, localDate, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
+import { dayWindows, daysOf, isoRange, localDate, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
 import { eqFilter, hostFilter, refusalOf, type Hosts, type Scope } from "./segments.js";
 
 export interface WebsiteContext {
@@ -49,9 +49,29 @@ export async function readTraffic(client: UmamiClient, o: ReadOptions & { byDay?
   const [current, previous, pageviews] = await Promise.all([
     client.website("/stats", { ...period.current, ...h }),
     client.website("/stats", { ...period.previous, ...h }),
-    byDay ? client.website("/pageviews", { ...period.current, ...h, unit: "day", timezone: o.tz }) : null,
+    byDay ? dailyPageviews(client, period.current, h, o.tz) : null,
   ]);
   return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews }), scope);
+}
+
+/** The days a bucket key may name: the local days of the window. Anything else means Umami did not answer in days. */
+function checkDays(keys: Iterable<unknown>, window: Range, tz: string, what: string): void {
+  const days = new Set(daysOf(window, tz));
+  for (const k of keys) {
+    const d = String(k ?? "").slice(0, 10);
+    if (!days.has(d)) throw new HarnessError({ kind: "upstream", code: "UMAMI_CONTRACT", message: `Umami's ${what} answered a bucket "${String(k)}" outside the local days of ${isoRange(window).start} → ${isoRange(window).end}: it did not answer in days` });
+  }
+}
+
+/** /pageviews per local day, read in windows Umami serves at day granularity, then concatenated. */
+async function dailyPageviews(client: UmamiClient, range: Range, h: Record<string, string>, tz: string) {
+  const parts = await Promise.all(dayWindows(range, tz).map(async (w) => {
+    const r = (await client.website("/pageviews", { ...w, ...h, unit: "day", timezone: tz })) as { pageviews?: { x: unknown }[]; sessions?: { x: unknown }[] } | null;
+    checkDays((r?.pageviews ?? []).map((p) => p.x), w, tz, "/pageviews");
+    checkDays((r?.sessions ?? []).map((p) => p.x), w, tz, "/pageviews");
+    return r;
+  }));
+  return { pageviews: parts.flatMap((r) => r?.pageviews ?? []), sessions: parts.flatMap((r) => r?.sessions ?? []) };
 }
 
 export async function readPages(client: UmamiClient, o: ReadOptions & { kind: PageKind; limit: number }) {
@@ -113,7 +133,13 @@ export async function readEvents(client: UmamiClient, o: ReadOptions & { catalog
 export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz: string; page?: string | null }) {
   const { period, hosts, tz, page = null, scope = null } = o;
   const f = filtersOf(hosts, scope);
-  const rows = await client.website("/events/series", { ...period.current, ...f.query, ...(page ? { path: eqFilter(page) } : {}), unit: "day", timezone: tz });
+  const parts = await Promise.all(dayWindows(period.current, tz).map(async (w) => {
+    const r = await client.website("/events/series", { ...w, ...f.query, ...(page ? { path: eqFilter(page) } : {}), unit: "day", timezone: tz });
+    const list = (Array.isArray(r) ? r : []) as { t?: unknown }[];
+    checkDays(list.map((x) => x.t), w, tz, "/events/series");
+    return list;
+  }));
+  const rows = parts.flat();
   return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
 }
 
