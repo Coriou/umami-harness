@@ -1,5 +1,5 @@
 import { HarnessError, usageError } from "../../errors.js";
-import { EVENT_NAME_RE, SITE_PATH_RE } from "../../config/spec.js";
+import { isEventName, PATH_STEP } from "../../privacy/rules.js";
 import { renderEventProperties, renderEventSeries, renderEvents, renderEventsByPage, renderEventValues } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
@@ -19,8 +19,8 @@ export const events = {
     ],
     async run({ args, harness, now }) {
         const o = args.opts;
-        if (o.event !== undefined && !EVENT_NAME_RE.test(o.event))
-            throw usageError("BAD_VALUE", `not an event name: "${o.event}"`);
+        if (o.event !== undefined && !isEventName(o.event))
+            throw usageError("BAD_VALUE", `not an event name: "${o.event}" (1 to 50 characters, no comma, ? or #, nothing personal-looking)`);
         if (args.flags.values && o.event === undefined)
             throw usageError("MISSING_OPTION", "--values needs --event NAME");
         if (o.by !== undefined && o.by !== "day" && o.by !== "page")
@@ -29,8 +29,8 @@ export const events = {
             throw usageError("CONFLICTING_OPTIONS", "--event does not combine with --by or --page");
         if (o.by === "page" && o.page !== undefined)
             throw usageError("CONFLICTING_OPTIONS", "--by page and --page are exclusive");
-        if (o.page !== undefined && !SITE_PATH_RE.test(o.page))
-            throw usageError("BAD_VALUE", `--page takes a site path such as /pricing (got "${o.page}")`);
+        if (o.page !== undefined && !PATH_STEP.test(o.page))
+            throw usageError("BAD_VALUE", `--page takes a site path such as /pricing, without a query string or a comma (got "${o.page}")`);
         if (o.limit !== undefined && o.by !== "page")
             throw usageError("OPTION_NOT_APPLICABLE", "--limit applies to events --by page only");
         const filter = filterArg(args);

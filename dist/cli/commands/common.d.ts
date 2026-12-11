@@ -11,7 +11,7 @@ export declare function periodArg(args: ParsedArgs, h: Harness, now: number, def
 export declare const explicitPeriod: (args: ParsedArgs) => boolean;
 export declare const hostsArg: (args: ParsedArgs) => HostChoice;
 export declare function filterArg(args: ParsedArgs): Filter | undefined;
-export declare const STEP_RE: RegExp;
+export declare const isAnyStep: (v: string) => boolean;
 export declare const isPathStep: (v: string) => boolean;
 export declare const isEventStep: (v: string) => boolean;
 /** Warnings every period answer may carry: the website's dated caveats, and no hostname filter. */

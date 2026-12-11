@@ -5,6 +5,7 @@
  * Intl, a URL's shape, cross-field rules) are `check` functions here or in validate.ts, and are described in
  * docs/configuration.md.
  */
+import { PATH_STEP, isEventName } from "../privacy/rules.js";
 export const CONFIG_FILE = "umami-harness.config.json";
 export const ACKNOWLEDGEMENTS = Object.freeze({
     attribution: "I understand that attribution joins conversions to how visitors arrived, and that this may need consent.",
@@ -34,10 +35,10 @@ export function envNameProblem(v) {
     return null;
 }
 const envName = () => str({ description: "an environment variable name (the value goes in .env)", schemaPattern: /^[A-Za-z_][A-Za-z0-9_]{0,39}$/, check: envNameProblem });
-export const EVENT_NAME_RE = /^[A-Za-z0-9_.:-]{1,50}$/;
 export const HOSTNAME_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/;
-export const SITE_PATH_RE = /^\/[^\s?#]{0,300}$/;
-export const ORDERED_STEP_RE = /^(path:\*?\/[A-Za-z0-9._~\-/*]{0,200}|event:[A-Za-z0-9_.:-]{1,50})$/;
+export const SITE_PATH_RE = /^\/[^\s?#,]{0,300}$/;
+/** An ordered-funnel step: "path:/a" (* allowed) or "event:Any name". */
+export const isOrderedStep = (s) => (s.startsWith("path:") ? PATH_STEP.test(s.slice(5)) : s.startsWith("event:") ? isEventName(s.slice(6)) : false);
 export const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 export const PROPERTY_NAME_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
 /** The instance URL rule: an http(s) origin plus an optional base path; no query, fragment or userinfo. */
@@ -70,8 +71,9 @@ function checkIsoInstant(v) {
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v)) ? null : `not an ISO instant (e.g. "2026-01-01T00:00:00Z"): "${v}"`;
 }
 const reason = str({ minLength: 1, maxLength: 300, description: "why (shown next to the event)" });
-const eventName = str({ pattern: EVENT_NAME_RE, patternDescription: "an event name (letters, digits, _ . : -, at most 50)" });
-const sitePath = str({ pattern: SITE_PATH_RE, patternDescription: "a site path starting with /" });
+const EVENT_NAME_HELP = "an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, nothing personal-looking)";
+const eventName = str({ description: "an event name", schemaPattern: /^[^,?#]{1,50}$/, check: (v) => (isEventName(v) ? null : `not ${EVENT_NAME_HELP}: ${JSON.stringify(v)}`) });
+const sitePath = str({ pattern: SITE_PATH_RE, patternDescription: "a site path starting with / (no space, ?, # or comma)" });
 const catalogue = {
     kind: "oneOf",
     description: "where the project's event catalogue (every event it means to send) is read from",
@@ -90,7 +92,7 @@ const legacyEntry = {
     kind: "oneOf",
     mismatch: 'must be { "prefix", "reason" } or { "name", "reason" }',
     pick: (v) => (v && typeof v === "object" ? ("prefix" in v ? 0 : "name" in v ? 1 : null) : null),
-    options: [obj({ prefix: req(str({ pattern: /^[A-Za-z0-9_.:-]{1,50}$/, patternDescription: "an event-name prefix" })), reason: req(reason) }), obj({ name: req(eventName), reason: req(reason) })],
+    options: [obj({ prefix: req(str({ pattern: /^[^,?#\u0000-\u001f]{1,50}$/, patternDescription: "an event-name prefix" })), reason: req(reason) }), obj({ name: req(eventName), reason: req(reason) })],
 };
 const funnel = obj({
     label: req(str({ minLength: 1, maxLength: 80, description: "shown as the funnel's name" })),
@@ -100,7 +102,7 @@ const funnel = obj({
         side: opt(arr(eventName, { maxItems: 10, description: "events reported next to it" }), []),
     }, "aggregate counts per step (visitors of the pages, then occurrences of each event): never per visitor")),
     ordered: opt(obj({
-        steps: req(arr(str({ pattern: ORDERED_STEP_RE, patternDescription: 'a step "path:/a" (* allowed) or "event:name"' }), { minItems: 2, maxItems: 8 })),
+        steps: req(arr(str({ schemaPattern: /^(path|event):/, check: (v) => (isOrderedStep(v) ? null : `not a step "path:/a" (* allowed) or "event:Name": ${JSON.stringify(v)}`) }), { minItems: 2, maxItems: 8 })),
         windowMinutes: opt(int(1, 10080, "minutes between consecutive steps"), 60),
     }, "Umami's ordered funnel engine: sessions that did each step after the previous one")),
 });

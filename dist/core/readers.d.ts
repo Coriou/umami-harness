@@ -64,7 +64,7 @@ export declare function readEventSeries(client: UmamiClient, o: ReadOptions & {
 }): Promise<import("../report/build.js").EventSeriesData & {
     filter?: FilterInfo;
 }>;
-/** The top pages by views, then the custom events recorded on each (one metrics request per page). */
+/** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */
 export declare function readEventsByPage(client: UmamiClient, o: ReadOptions & {
     limit: number;
 }): Promise<import("../report/build.js").EventsByPageData>;

@@ -25,11 +25,27 @@ export function refusal(rule, code, req, message, profile, fix) {
     });
 }
 const ALL = Object.freeze(["strict", "attribution"]);
-/** A step: a site path (`*` is Umami's wildcard) or a custom event name. Never a query string, never a URL. */
-export const STEP = Object.freeze({ path: /^\*?\/[A-Za-z0-9._~\-/*]{0,200}$/, event: /^[a-z][a-z0-9_]{0,49}$/ });
+/** Umami's event-name column is varchar(50). */
+export const EVENT_NAME_MAX = 50;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+/**
+ * An event name as Umami stores it: 1 to 50 characters, spaces, letter case and punctuation included
+ * ("Signup button", "signup-click"). Refused: control characters, leading or trailing spaces, a comma (Umami reads
+ * `a,b` in a filter as two values, and --steps separates steps with it), `?` or `#` (a query or a fragment), a URL,
+ * a leading `/` (that reads as a path), and anything that looks personal (an e-mail, a phone number, a token).
+ */
+export function isEventName(v) {
+    return v.length >= 1 && v.length <= EVENT_NAME_MAX && v.trim() === v && !v.startsWith("/") && !CONTROL.test(v) && !/[,?#]/.test(v) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) && !looksPersonal(v);
+}
+/**
+ * A site path as a step or a filter: `/`, then RFC 3986 path characters (unreserved, `%XX`, sub-delims except the
+ * comma, `:` and `@`), `*` as Umami's wildcard, at most 200. Never a query string, a fragment or a comma.
+ */
+export const PATH_STEP = /^\*?\/(?:[A-Za-z0-9\-._~!$&'()*+;=:@/]|%[0-9A-Fa-f]{2}){0,200}$/;
+/** A step: a site path or a custom event name. Never a query string, never a URL. */
+export const STEP = Object.freeze({ path: PATH_STEP, event: { test: isEventName } });
 export const isStep = (v) => STEP.path.test(v) || STEP.event.test(v);
 const FUNNEL_OPERATORS = Object.freeze(["eq", "neq", "c", "dnc"]);
-const EVENT_NAME = /^[\w.:-]{1,50}$/;
 const is = (re) => (req) => re.test(req.path);
 const isMetrics = is(/\/metrics(\/expanded)?$/);
 const isSegments = is(/\/websites\/[^/]+\/segments$/);
@@ -131,7 +147,7 @@ export const RULES = Object.freeze([
         check(req, ctx) {
             if (!isEventValues(req))
                 return;
-            if (!req.query.eventName || !EVENT_NAME.test(String(req.query.eventName))) {
+            if (!req.query.eventName || !isEventName(String(req.query.eventName))) {
                 throw refusal("event-values-one-event", "VALUES_NOT_ALLOWED", req, "property values are read for ONE named event only (eventName)", ctx.profile.name);
             }
         },

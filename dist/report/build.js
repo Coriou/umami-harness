@@ -163,10 +163,10 @@ export function buildEventsByPage({ period, hosts, pages }) {
     return {
         period,
         hostnames: hosts,
-        meaning: "per page: pageviews, then custom-event occurrences recorded with that page's URL",
+        meaning: "per page (the top pages by visitors): distinct visitors who viewed it, then custom-event occurrences recorded with that page's URL",
         pages: pages.map((p) => ({
             path: p.path,
-            views: num(p.views),
+            visitors: num(p.visitors),
             events: rowsOf(p.events).map((r) => ({ name: String(r.x), count: num(r.y) })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
         })),
     };

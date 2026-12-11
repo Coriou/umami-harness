@@ -49,10 +49,23 @@ export interface GuardRule {
 export declare const baseOf: (k: string) => string;
 /** A refusal. Never retried, never worked around. */
 export declare function refusal(rule: string, code: string, req: Pick<GuardRequest, "method" | "path">, message: string, profile: ProfileName, fix?: string): HarnessError;
-/** A step: a site path (`*` is Umami's wildcard) or a custom event name. Never a query string, never a URL. */
-export declare const STEP: Readonly<{
-    path: RegExp;
-    event: RegExp;
-}>;
+/** Umami's event-name column is varchar(50). */
+export declare const EVENT_NAME_MAX = 50;
+/**
+ * An event name as Umami stores it: 1 to 50 characters, spaces, letter case and punctuation included
+ * ("Signup button", "signup-click"). Refused: control characters, leading or trailing spaces, a comma (Umami reads
+ * `a,b` in a filter as two values, and --steps separates steps with it), `?` or `#` (a query or a fragment), a URL,
+ * a leading `/` (that reads as a path), and anything that looks personal (an e-mail, a phone number, a token).
+ */
+export declare function isEventName(v: string): boolean;
+/**
+ * A site path as a step or a filter: `/`, then RFC 3986 path characters (unreserved, `%XX`, sub-delims except the
+ * comma, `:` and `@`), `*` as Umami's wildcard, at most 200. Never a query string, a fragment or a comma.
+ */
+export declare const PATH_STEP: RegExp;
+/** A step: a site path or a custom event name. Never a query string, never a URL. */
+export declare const STEP: Readonly<Record<"path" | "event", {
+    test(v: string): boolean;
+}>>;
 export declare const isStep: (v: string) => boolean;
 export declare const RULES: readonly GuardRule[];

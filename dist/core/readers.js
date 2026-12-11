@@ -10,7 +10,7 @@ import { num } from "../report/format.js";
 import { detectVersion, versionVerdict } from "../client/detect.js";
 import { dayWindows, daysOf, isoRange, localDate, startOfDay } from "./period.js";
 import { eqFilter, hostFilter, refusalOf } from "./segments.js";
-export const periodOut = (p) => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous) });
+export const periodOut = (p) => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true } : {}) });
 /** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
 const filtersOf = (hosts, scope) => scope ? { query: scope.query, hosts: scope.hostnames } : { query: hostFilter(hosts), hosts: hosts === "all" || !hosts.length ? "all" : hosts };
 const label = (hosts) => (hosts === "all" || !hosts.length ? "all" : hosts);
@@ -107,14 +107,14 @@ export async function readEventSeries(client, o) {
     const rows = parts.flat();
     return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
 }
-/** The top pages by views, then the custom events recorded on each (one metrics request per page). */
+/** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */
 export async function readEventsByPage(client, o) {
     const { period, hosts, limit } = o;
     const top = (await client.website("/metrics", { ...period.current, ...hostFilter(hosts), type: "path", limit }));
     const pages = [];
     for (const r of (Array.isArray(top) ? top : []).slice(0, limit)) {
         // A withheld path is never sent back as a filter.
-        pages.push({ path: String(r.x), views: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)) });
+        pages.push({ path: String(r.x), visitors: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)) });
     }
     return buildEventsByPage({ period: periodOut(period), hosts: label(hosts), pages });
 }

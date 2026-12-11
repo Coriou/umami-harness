@@ -19,6 +19,8 @@ export interface PeriodOut {
         start: string;
         end: string;
     };
+    /** true when the period ends now, mid-day: both sides cover the same elapsed time. */
+    partial?: true;
 }
 export interface Finding {
     code: string;
@@ -280,9 +282,10 @@ export interface EventsByPageData {
     period: PeriodOut;
     hostnames: HostScope;
     meaning: string;
+    /** visitors: distinct visitors who viewed the page (Umami's /metrics type=path counts visitors, not views). */
     pages: {
         path: string;
-        views: number;
+        visitors: number;
         events: {
             name: string;
             count: number;
@@ -294,7 +297,7 @@ export declare function buildEventsByPage({ period, hosts, pages }: {
     hosts: HostScope;
     pages: {
         path: string;
-        views: unknown;
+        visitors: unknown;
         events: unknown;
     }[];
 }): EventsByPageData;

@@ -31,7 +31,7 @@ export function filterArg(args) {
     };
     return Object.keys(f).length ? f : undefined;
 }
-export const STEP_RE = new RegExp(`${STEP.path.source}|${STEP.event.source}`);
+export const isAnyStep = (v) => STEP.path.test(v) || STEP.event.test(v);
 export const isPathStep = (v) => STEP.path.test(v);
 export const isEventStep = (v) => STEP.event.test(v);
 /** Warnings every period answer may carry: the website's dated caveats, and no hostname filter. */

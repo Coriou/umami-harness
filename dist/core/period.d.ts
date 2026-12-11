@@ -18,6 +18,8 @@ export interface ResolvedPeriod {
     previous: Range;
     label: string;
     days: number;
+    /** The period ends now, in the middle of today: both sides cover the same elapsed time. */
+    partial?: boolean;
 }
 export type PeriodInput = {
     days: number;

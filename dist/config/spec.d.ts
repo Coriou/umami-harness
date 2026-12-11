@@ -74,10 +74,10 @@ export declare const ENV_NAME_MAX = 40;
  * mistake is to paste the key or the password itself there, and the error would print it.
  */
 export declare function envNameProblem(v: string): string | null;
-export declare const EVENT_NAME_RE: RegExp;
 export declare const HOSTNAME_RE: RegExp;
 export declare const SITE_PATH_RE: RegExp;
-export declare const ORDERED_STEP_RE: RegExp;
+/** An ordered-funnel step: "path:/a" (* allowed) or "event:Any name". */
+export declare const isOrderedStep: (s: string) => boolean;
 export declare const IDENTIFIER_RE: RegExp;
 export declare const PROPERTY_NAME_RE: RegExp;
 /** The instance URL rule: an http(s) origin plus an optional base path; no query, fragment or userinfo. */
