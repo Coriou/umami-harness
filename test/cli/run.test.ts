@@ -69,6 +69,30 @@ describe("help and version", () => {
   });
 });
 
+describe("privacy refusals are exit 5 everywhere, before any request (what the skill teaches)", () => {
+  const refused = async (argv: string[], code: string, msg: RegExp) => {
+    const r = await cli([...argv, "--json"]);
+    expect(r.code, argv.join(" ")).toBe(5);
+    expect(r.json().error, argv.join(" ")).toMatchObject({ kind: "privacy_guard", code, exitCode: 5 });
+    expect(String(r.json().error.message)).toMatch(msg);
+    expect(r.urls).toEqual([]);
+    return r;
+  };
+  it("per-visitor commands, too-fine breakdowns, personal-looking values", async () => {
+    for (const c of ["sessions", "visitors", "users", "replays", "heatmaps"]) await refused([c], "PER_VISITOR_REFUSED", /anonymous aggregates only/);
+    for (const by of ["city", "region", "distinctId"]) await refused(["sources", "--by", by], "BREAKDOWN_REFUSED", /never offered/);
+    const e = await refused(["events", "--event", "jane.doe@example.com"], "PERSONAL_VALUE", /--event looks like personal data/);
+    expect(e.out + e.err).not.toContain("jane.doe");
+    await refused(["events", "--page", "/account/jane.doe@example.com/orders"], "PERSONAL_VALUE", /--page/);
+    await refused(["goal", "--event", "+33612345678"], "PERSONAL_VALUE", /--event/);
+    await refused(["journeys", "--start", "/u/jane.doe@example.com"], "PERSONAL_VALUE", /--start/);
+    await refused(["funnel", "--ordered", "--steps", "path:/a,event:jane.doe@example.com"], "PERSONAL_VALUE", /--steps/);
+    // a typo stays a usage error
+    expect((await cli(["sessionz"])).code).toBe(2);
+    expect((await cli(["sources", "--by", "planet"])).code).toBe(2);
+  });
+});
+
 describe("usage checks before any request", () => {
   const usage = async (argv: string[], msg: RegExp) => {
     const r = await cli(argv);
@@ -79,10 +103,8 @@ describe("usage checks before any request", () => {
   it("per command", async () => {
     await usage(["traffic", "--by", "week"], /traffic --by takes only day/);
     await usage(["pages", "--entry", "--exit"], /exclusive/);
-    await usage(["sources", "--by", "region"], /never offered/);
-    await usage(["sources", "--by", "planet"], /not offered; choose one of/);
+    await usage(["sources", "--by", "planet"], /not a breakdown; choose one of/);
     await usage(["events", "--event", "a,b"], /not an event name/);
-    await usage(["events", "--event", "jane.doe@example.com"], /not an event name/);
     await usage(["events", "--page", "/a,b"], /--page takes a site path/);
     await usage(["events", "--values"], /--values needs --event/);
     await usage(["events", "--by", "week"], /day or page/);

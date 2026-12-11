@@ -23,10 +23,12 @@
     "config": "umami-harness.config.json"
   },
   "error": {
-    "kind": "usage",
-    "code": "BAD_VALUE",
-    "message": "sources --by city is not offered (never offered: too fine or identifying); choose one of channel, referrer, utm-source, utm-medium, utm-campaign, country, device, browser, os, language",
-    "exitCode": 2
+    "kind": "privacy_guard",
+    "code": "BREAKDOWN_REFUSED",
+    "message": "sources --by city is never offered: a breakdown that fine singles visitors out",
+    "fix": "this is the answer, not a syntax error; country, device, browser, os and language are offered",
+    "policy": "docs/analytics-policy.md",
+    "exitCode": 5
   },
   "warnings": []
 }

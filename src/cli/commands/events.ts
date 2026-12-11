@@ -3,7 +3,7 @@ import { isEventName, PATH_STEP } from "../../privacy/rules.js";
 import { renderEventProperties, renderEventSeries, renderEvents, renderEventsByPage, renderEventValues } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
 
 export const events: CommandDef = {
   name: "events",
@@ -21,7 +21,9 @@ export const events: CommandDef = {
   ],
   async run({ args, harness, now }) {
     const o = args.opts;
-    if (o.event !== undefined && !isEventName(o.event)) throw usageError("BAD_VALUE", `not an event name: "${o.event}" (1 to 50 characters, no comma, ? or #, nothing personal-looking)`);
+    refusePersonal("--event", o.event);
+    refusePersonal("--page", o.page);
+    if (o.event !== undefined && !isEventName(o.event)) throw usageError("BAD_VALUE", `not an event name: "${o.event}" (1 to 50 characters, no comma, ? or #, not starting with /)`);
     if (args.flags.values && o.event === undefined) throw usageError("MISSING_OPTION", "--values needs --event NAME");
     if (o.by !== undefined && o.by !== "day" && o.by !== "page") throw usageError("BAD_VALUE", "events --by takes day or page");
     if (o.event !== undefined && (o.by !== undefined || o.page !== undefined)) throw usageError("CONFLICTING_OPTIONS", "--event does not combine with --by or --page");

@@ -1,5 +1,7 @@
-exit: 2
+exit: 5
 --- stdout
 
 --- stderr
-umami-harness: usage: sources --by city is not offered (never offered: too fine or identifying); choose one of channel, referrer, utm-source, utm-medium, utm-campaign, country, device, browser, os, language
+umami-harness: privacy_guard: sources --by city is never offered: a breakdown that fine singles visitors out
+  fix: this is the answer, not a syntax error; country, device, browser, os and language are offered
+  policy: docs/analytics-policy.md

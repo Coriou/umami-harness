@@ -2,7 +2,7 @@ import { usageError } from "../../errors.js";
 import { renderJourneys } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, isAnyStep, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, isAnyStep, refusePersonal, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
 
 export const journeys: CommandDef = {
   name: "journeys",
@@ -20,6 +20,7 @@ export const journeys: CommandDef = {
     const o = args.opts;
     for (const k of ["start", "end"] as const) {
       const v = o[k];
+      refusePersonal(`--${k}`, v);
       if (v !== undefined && !isAnyStep(v)) throw usageError("BAD_VALUE", `--${k} takes a site path or an event name (got "${v}")`);
     }
     const steps = intOpt(o, "steps", 4, { min: 2, max: 7 });

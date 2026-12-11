@@ -3,7 +3,7 @@ import { isOrderedStep } from "../../config/spec.js";
 import { renderFunnel, renderOrderedFunnel } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
 
 export const funnel: CommandDef = {
   name: "funnel",
@@ -28,6 +28,7 @@ export const funnel: CommandDef = {
     let steps: string[] | undefined;
     if (o.steps !== undefined) {
       steps = o.steps.split(",").map((s) => s.trim()).filter(Boolean);
+      for (const s of steps) refusePersonal("a --steps step", s.replace(/^(path|event):/, ""));
       const bad = steps.find((s) => !isOrderedStep(s));
       if (bad !== undefined || steps.length < 2 || steps.length > 8) throw usageError("BAD_VALUE", `--steps takes 2 to 8 steps, each path:/a (* allowed) or event:name${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
     }
