@@ -2,7 +2,7 @@
 import { versionLine } from "../version.js";
 import { GLOBAL_OPTIONS } from "./args.js";
 const optionLines = (specs) => {
-    const left = specs.map((s) => `--${s.name}${s.value ? ` ${s.value}` : ""}`);
+    const left = specs.map((s) => `--${s.name}${s.value ? (s.kind === "optional" ? ` [${s.value}]` : ` ${s.value}`) : ""}`);
     const width = Math.max(...left.map((l) => l.length));
     return specs.map((s, i) => `  ${(left[i] ?? "").padEnd(width)}  ${s.help}`);
 };

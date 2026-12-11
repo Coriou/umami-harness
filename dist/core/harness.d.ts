@@ -122,6 +122,8 @@ export interface Harness {
     secrets(): string[];
 }
 export declare function connect(o?: ConnectOptions): Harness;
+/** The privacy flag of a loaded config (the envelope's `privacy`): affected only when the answer used an unlocked capability. */
+export declare function privacyFlagOf(loaded: LoadedConfig, affected?: boolean): PrivacyFlag;
 /** The dated caveats of a website that fall inside a period, for one command. */
 export declare function caveatsFor(w: Pick<WebsiteConfig, "caveats">, command: string, period: {
     current: {

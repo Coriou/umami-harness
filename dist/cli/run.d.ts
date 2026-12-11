@@ -3,8 +3,8 @@
  * exit codes. In --json mode stdout is exactly one document and stderr stays empty on success: retry notes and
  * warnings become fields. Every line printed is scrubbed of the credential's values.
  */
-import type { Env } from "../config/load.js";
-import type { CommandDef } from "./command.js";
+import { type Env } from "../config/load.js";
+import type { CommandDef, Prompt } from "./command.js";
 export interface CliDeps {
     env?: Env;
     cwd?: string;
@@ -13,8 +13,10 @@ export interface CliDeps {
     fetch?: typeof fetch;
     now?: () => number;
     sleep?: (ms: number) => Promise<void>;
-    /** Extra commands (onboarding, provisioning) registered by later modules or tests. */
+    /** Extra commands registered by tests. */
     commands?: readonly CommandDef[];
+    /** Asks a question on a terminal (init). The CLI entry sets it when stdin and stdout are TTYs. */
+    prompt?: Prompt;
 }
 /** The command word: the first argument that is neither an option nor a global option's value. */
 export declare function commandName(argv: readonly string[]): string | null;

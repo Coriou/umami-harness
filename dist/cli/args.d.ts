@@ -2,7 +2,8 @@
  * Argument parsing: `umami-harness <command> [options]`. Options are `--name value` or boolean `--flag`. A repeated
  * option, an unknown option, or an option the command does not take is a usage error naming the command's options.
  */
-export type OptionKind = "boolean" | "value";
+/** boolean: a flag; value: `--name VALUE`; optional: `--name` alone (value "") or `--name VALUE`. */
+export type OptionKind = "boolean" | "value" | "optional";
 export interface OptionSpec {
     name: string;
     kind: OptionKind;

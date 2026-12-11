@@ -4,7 +4,11 @@
  * warnings become fields. Every line printed is scrubbed of the credential's values.
  */
 import { scrub } from "../client/http.js";
-import { connect } from "../core/harness.js";
+import { resolve } from "node:path";
+import { baseUrlOf } from "../client/flavor.js";
+import { connect, privacyFlagOf } from "../core/harness.js";
+import { loadConfig, selectWebsite } from "../config/load.js";
+import { isCloud } from "../config/types.js";
 import { EXIT_CODES, HarnessError, usageError } from "../errors.js";
 import { versionLine } from "../version.js";
 import { parseArgs, sniff } from "./args.js";
@@ -33,7 +37,8 @@ export async function runCli(argv, deps = {}) {
     const pre = sniff(argv);
     const warnings = [];
     let harness = null;
-    let secrets = [];
+    let configShown = null;
+    const secrets = [];
     const clean = (s) => scrub(s, secrets);
     const head = { command: null, generatedAt: new Date(now).toISOString(), umami: null, website: null, privacy: null };
     try {
@@ -60,46 +65,75 @@ export async function runCli(argv, deps = {}) {
         head.command = command.name;
         const at = argv.indexOf(name);
         const args = parseArgs([...argv.slice(0, at), ...argv.slice(at + 1)], command.name, command.options);
-        if (args.positional.length)
-            throw usageError("UNKNOWN_OPTION", `unexpected argument "${args.positional[0]}" for ${command.name}`, `umami-harness help ${command.name}`);
+        if (args.positional.length > (command.maxPositionals ?? 0)) {
+            throw usageError("UNKNOWN_OPTION", `unexpected argument "${args.positional[command.maxPositionals ?? 0]}" for ${command.name}`, `umami-harness help ${command.name}`);
+        }
         const log = (line) => {
             if (pre.json)
                 warnings.push({ code: line.startsWith("retry") ? "retry" : "note", message: clean(line) });
             else
                 err(clean(line));
         };
-        harness = connect({
-            env, log,
-            ...(deps.cwd ? { cwd: deps.cwd } : {}), ...(args.opts.config ? { configPath: args.opts.config } : {}), ...(args.opts.website ? { website: args.opts.website } : {}),
-            ...(args.opts.dotenv ? { dotenvPath: args.opts.dotenv } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.now ? { now: deps.now } : {}), ...(deps.sleep ? { sleep: deps.sleep } : {}),
-        });
-        secrets = harness.secrets();
-        head.umami = { flavor: harness.instance.flavor, baseUrl: harness.instance.baseUrl, version: null };
-        head.website = { key: harness.website.key, id: harness.website.id };
-        head.privacy = harness.privacyFlag(false);
-        if (harness.config.discovered === false && harness.profile !== "strict") {
-            warnings.push({ code: "profile_from_explicit_config", message: `the privacy profile "${harness.profile}" comes from ${harness.config.display}, not the discovered config` });
+        const cwd = resolve(deps.cwd ?? process.cwd());
+        const base = {
+            args, now, env, cwd, json: pre.json, fetch: deps.fetch, sleep: deps.sleep, log, commands,
+            addSecrets: (...values) => void secrets.push(...values.filter((v) => typeof v === "string" && v.length > 0)),
+            prompt: pre.json || args.flags.yes ? undefined : deps.prompt,
+        };
+        let result;
+        if (command.needs === "none") {
+            result = await command.run(base);
+            if (result.head)
+                Object.assign(head, result.head);
         }
-        // Before any request: an answer about events restricted to how visitors arrived joins events to acquisition.
-        const filterGiven = FILTER_FLAGS.filter((f) => f in args.opts);
-        if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && harness.profile === "strict") {
-            const opts = filterGiven.map((f) => `--${f}`).join(", ");
-            throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
+        else if (command.needs === "config") {
+            const loaded = loadConfig({ cwd, ...(args.opts.config ? { configPath: args.opts.config } : {}), env });
+            configShown = loaded;
+            const key = selectWebsite(loaded.config, args.opts.website);
+            const w = loaded.config.websites[key];
+            head.umami = { flavor: isCloud(loaded.config.instance) ? "cloud" : "self-hosted", baseUrl: baseUrlOf(loaded.config.instance), version: null };
+            head.website = w ? { key, id: w.id } : null;
+            head.privacy = privacyFlagOf(loaded, false);
+            result = await command.run({ ...base, loaded });
         }
-        const result = await command.run({ args, harness, now });
-        secrets = harness.secrets(); // a login may have added a token
-        head.umami.version = result.version ?? null;
-        head.privacy = harness.privacyFlag(result.affected ?? false);
+        else {
+            harness = connect({
+                env, log, cwd,
+                ...(args.opts.config ? { configPath: args.opts.config } : {}), ...(args.opts.website ? { website: args.opts.website } : {}),
+                ...(args.opts.dotenv ? { dotenvPath: args.opts.dotenv } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.now ? { now: deps.now } : {}), ...(deps.sleep ? { sleep: deps.sleep } : {}),
+            });
+            configShown = harness.config;
+            secrets.push(...harness.secrets());
+            head.umami = { flavor: harness.instance.flavor, baseUrl: harness.instance.baseUrl, version: null };
+            head.website = { key: harness.website.key, id: harness.website.id };
+            head.privacy = harness.privacyFlag(false);
+            if (harness.config.discovered === false && harness.profile !== "strict") {
+                warnings.push({ code: "profile_from_explicit_config", message: `the privacy profile "${harness.profile}" comes from ${harness.config.display}, not the discovered config` });
+            }
+            // Before any request: an answer about events restricted to how visitors arrived joins events to acquisition.
+            const filterGiven = FILTER_FLAGS.filter((f) => f in args.opts);
+            if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && harness.profile === "strict") {
+                const opts = filterGiven.map((f) => `--${f}`).join(", ");
+                throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
+            }
+            result = await command.run({ ...base, harness });
+            secrets.push(...harness.secrets()); // a login may have added a token
+        }
+        if (head.umami && result.version !== undefined)
+            head.umami = { ...head.umami, version: result.version ?? null };
+        if (harness)
+            head.privacy = harness.privacyFlag(result.affected ?? false);
         const allWarnings = [...warnings, ...(result.warnings ?? [])];
         if (pre.json) {
             out(clean(JSON.stringify(successEnvelope(head, result.data, allWarnings), null, 2)));
         }
         else {
             const lines = [result.text, ...(result.warnings ?? []).map((w) => `· ${w.message}`)];
-            if (harness.profile !== "strict") {
+            const profile = configShown?.config.privacy.profile ?? "strict";
+            if (profile !== "strict" && configShown && command.needs !== "none") {
                 lines.unshift(result.affected
-                    ? `! privacy profile "${harness.profile}" (${harness.config.display}): this answer joins events to how visitors arrived`
-                    : `· privacy profile "${harness.profile}" is active (${harness.config.display}); this answer does not use it`);
+                    ? `! privacy profile "${profile}" (${configShown.display}): this answer joins events to how visitors arrived`
+                    : `· privacy profile "${profile}" is active (${configShown.display}); this answer does not use it`);
             }
             out(clean(lines.join("\n")));
             for (const w of warnings)
@@ -110,9 +144,9 @@ export async function runCli(argv, deps = {}) {
     }
     catch (e) {
         if (harness)
-            secrets = harness.secrets();
+            secrets.push(...harness.secrets());
         const h = asHarnessError(e);
-        const policyRef = harness?.config.config.privacy.policyRef;
+        const policyRef = configShown?.config.privacy.policyRef;
         if (pre.json)
             out(clean(JSON.stringify(errorEnvelope(head, h, warnings, h.kind === "privacy_guard" ? policyRef : undefined), null, 2)));
         else

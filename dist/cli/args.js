@@ -42,6 +42,17 @@ export function parseArgs(argv, command, specs) {
                 throw usageError("BAD_VALUE", `--${name} takes no value`);
             flags[name] = true;
         }
+        else if (spec.kind === "optional") {
+            const next = argv[i + 1];
+            if (eq !== -1)
+                opts[name] = arg.slice(eq + 1);
+            else if (next !== undefined && !next.startsWith("-")) {
+                opts[name] = next;
+                i++;
+            }
+            else
+                opts[name] = "";
+        }
         else {
             const v = eq !== -1 ? arg.slice(eq + 1) : argv[i + 1];
             if (v === undefined || (eq === -1 && v.startsWith("--")))

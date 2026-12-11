@@ -1,2 +1,2 @@
-/** What a CLI command is: its options, whether it needs a config, and how it runs. */
+/** What a CLI command is: its options, what it needs before it runs (a connected harness, the config, or nothing), and how it runs. */
 export {};
