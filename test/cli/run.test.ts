@@ -81,7 +81,9 @@ describe("usage checks before any request", () => {
     await usage(["pages", "--entry", "--exit"], /exclusive/);
     await usage(["sources", "--by", "region"], /never offered/);
     await usage(["sources", "--by", "planet"], /not offered; choose one of/);
-    await usage(["events", "--event", "bad name"], /not an event name/);
+    await usage(["events", "--event", "a,b"], /not an event name/);
+    await usage(["events", "--event", "jane.doe@example.com"], /not an event name/);
+    await usage(["events", "--page", "/a,b"], /--page takes a site path/);
     await usage(["events", "--values"], /--values needs --event/);
     await usage(["events", "--by", "week"], /day or page/);
     await usage(["events", "--event", "a", "--by", "day"], /does not combine/);
@@ -99,7 +101,7 @@ describe("usage checks before any request", () => {
     await usage(["goal", "--path", "nope"], /a site path/);
     await usage(["goal", "--event", "/a"], /an event name/);
     await usage(["journeys", "--steps", "9"], /from 2 to 7/);
-    await usage(["journeys", "--start", "bad step"], /--start takes/);
+    await usage(["journeys", "--start", "bad?step"], /--start takes/);
     await usage(["status", "--fail-on", "warn"], /--fail-on takes attention/);
     await usage(["privacy", "--fail-on", "warn"], /--fail-on takes attention/);
     await usage(["traffic", "--referrer", "not a domain"], /--referrer takes referrer domains/);

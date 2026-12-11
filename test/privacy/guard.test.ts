@@ -229,7 +229,14 @@ describe("the report engines", () => {
   it("goals: one path or one event", () => {
     allowed("GET", site("/goals/stats"), { ...range, type: "path", value: "*/pricing" });
     allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "signup_done" });
-    expect(refused("GET", site("/goals/stats"), { ...range, type: "event", value: "Signup Done" })).toContain("site path or an event name");
+    // Event names as Umami accepts them: spaces, case, punctuation; paths with RFC 3986 characters and %XX.
+    allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "Signup button" });
+    allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "signup-click" });
+    allowed("GET", site("/goals/stats"), { ...range, type: "path", value: "/caf%C3%A9/a+b:c@d" });
+    for (const value of ["a,b", "x?y=1", "jane.doe@example.com", " padded", "x".repeat(51), "a\u0007b"]) {
+      expect(refused("GET", site("/goals/stats"), { ...range, type: "event", value }), value).toContain("site path or an event name");
+    }
+    expect(refused("GET", site("/goals/stats"), { ...range, type: "path", value: "/a,b" })).toContain("site path or an event name");
     expect(refused("GET", site("/goals/stats"), { ...range, type: "path", value: "https://x.example/a" })).toContain("site path or an event name");
     expect(refused("GET", site("/goals/stats"), { ...range, type: "url", value: "/a" })).toContain("type=path|event");
   });
@@ -256,7 +263,8 @@ describe("the report engines", () => {
   it("journeys: 2..7 steps, start/end a path or an event", () => {
     allowed("GET", site("/journeys"), { ...range, steps: 4, startStep: "/", endStep: "signup_done" });
     expect(refused("GET", site("/journeys"), { ...range, steps: 1 })).toContain("2 to 7 steps");
-    expect(refused("GET", site("/journeys"), { ...range, steps: 3, endStep: "a b" })).toContain("endStep");
+    allowed("GET", site("/journeys"), { ...range, steps: 3, endStep: "Signup button" });
+    expect(refused("GET", site("/journeys"), { ...range, steps: 3, endStep: "a?b" })).toContain("endStep");
   });
 });
 
@@ -282,7 +290,7 @@ describe("event property values", () => {
   });
   it("refuses values without one named event", () => {
     expect(refused("GET", values, { ...range, propertyName: "size" })).toContain("ONE named event");
-    expect(refused("GET", values, { ...range, eventName: "a b", propertyName: "size" })).toContain("ONE named event");
+    expect(refused("GET", values, { ...range, eventName: "a,b", propertyName: "size" })).toContain("ONE named event");
   });
   it("refuses values joined to acquisition", () => {
     for (const k of ["referrer", "utmSource", "channel", "referrer1"]) refused("GET", values, { ...range, eventName: "plan_select", propertyName: "source", [k]: "x" });

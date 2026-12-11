@@ -40,7 +40,7 @@ export function filterArg(args: ParsedArgs): Filter | undefined {
   return Object.keys(f).length ? f : undefined;
 }
 
-export const STEP_RE = new RegExp(`${STEP.path.source}|${STEP.event.source}`);
+export const isAnyStep = (v: string): boolean => STEP.path.test(v) || STEP.event.test(v);
 export const isPathStep = (v: string): boolean => STEP.path.test(v);
 export const isEventStep = (v: string): boolean => STEP.event.test(v);
 

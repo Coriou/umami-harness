@@ -210,7 +210,8 @@
                   "properties": {
                     "name": {
                       "type": "string",
-                      "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                      "description": "an event name",
+                      "pattern": "^[^,?#]{1,50}$"
                     },
                     "reason": {
                       "type": "string",
@@ -237,7 +238,7 @@
                       "properties": {
                         "prefix": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                          "pattern": "^[^,?#\\u0000-\\u001f]{1,50}$"
                         },
                         "reason": {
                           "type": "string",
@@ -257,7 +258,8 @@
                       "properties": {
                         "name": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                          "description": "an event name",
+                          "pattern": "^[^,?#]{1,50}$"
                         },
                         "reason": {
                           "type": "string",
@@ -315,7 +317,7 @@
                       "description": "the pages whose visitors are step 1",
                       "items": {
                         "type": "string",
-                        "pattern": "^\\/[^\\s?#]{0,300}$"
+                        "pattern": "^\\/[^\\s?#,]{0,300}$"
                       },
                       "minItems": 1,
                       "maxItems": 10
@@ -325,7 +327,8 @@
                       "description": "events counted after it (occurrences)",
                       "items": {
                         "type": "string",
-                        "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                        "description": "an event name",
+                        "pattern": "^[^,?#]{1,50}$"
                       },
                       "minItems": 1,
                       "maxItems": 10
@@ -335,7 +338,8 @@
                       "description": "events reported next to it",
                       "items": {
                         "type": "string",
-                        "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                        "description": "an event name",
+                        "pattern": "^[^,?#]{1,50}$"
                       },
                       "maxItems": 10,
                       "default": []
@@ -355,7 +359,7 @@
                       "type": "array",
                       "items": {
                         "type": "string",
-                        "pattern": "^(path:\\*?\\/[A-Za-z0-9._~\\-/*]{0,200}|event:[A-Za-z0-9_.:-]{1,50})$"
+                        "pattern": "^(path|event):"
                       },
                       "minItems": 2,
                       "maxItems": 8

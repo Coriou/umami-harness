@@ -1,5 +1,5 @@
 import { usageError } from "../../errors.js";
-import { ORDERED_STEP_RE } from "../../config/spec.js";
+import { isOrderedStep } from "../../config/spec.js";
 import { renderFunnel, renderOrderedFunnel } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
@@ -28,7 +28,7 @@ export const funnel: CommandDef = {
     let steps: string[] | undefined;
     if (o.steps !== undefined) {
       steps = o.steps.split(",").map((s) => s.trim()).filter(Boolean);
-      const bad = steps.find((s) => !ORDERED_STEP_RE.test(s));
+      const bad = steps.find((s) => !isOrderedStep(s));
       if (bad !== undefined || steps.length < 2 || steps.length > 8) throw usageError("BAD_VALUE", `--steps takes 2 to 8 steps, each path:/a (* allowed) or event:name${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
     }
     const windowMinutes = o.window === undefined ? undefined : intOpt(o, "window", 60, { max: 10080 });
