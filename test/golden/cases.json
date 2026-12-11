@@ -1,0 +1,466 @@
+[
+ {
+  "name": "status",
+  "argv": [
+   "status"
+  ]
+ },
+ {
+  "name": "status-fail-on",
+  "argv": [
+   "status",
+   "--fail-on",
+   "attention"
+  ]
+ },
+ {
+  "name": "status-blog",
+  "argv": [
+   "status",
+   "--website",
+   "blog"
+  ]
+ },
+ {
+  "name": "segments",
+  "argv": [
+   "segments"
+  ]
+ },
+ {
+  "name": "traffic",
+  "argv": [
+   "traffic"
+  ]
+ },
+ {
+  "name": "traffic-by-day",
+  "argv": [
+   "traffic",
+   "--by",
+   "day",
+   "--days",
+   "7"
+  ]
+ },
+ {
+  "name": "traffic-from-to",
+  "argv": [
+   "traffic",
+   "--from",
+   "2026-11-01",
+   "--to",
+   "2026-11-30"
+  ]
+ },
+ {
+  "name": "traffic-all-hosts",
+  "argv": [
+   "traffic",
+   "--all-hosts"
+  ]
+ },
+ {
+  "name": "traffic-segment",
+  "argv": [
+   "traffic",
+   "--segment",
+   "France"
+  ]
+ },
+ {
+  "name": "traffic-segment-path",
+  "argv": [
+   "traffic",
+   "--segment",
+   "Pricing readers"
+  ]
+ },
+ {
+  "name": "traffic-referrer",
+  "argv": [
+   "traffic",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "traffic-utm-source",
+  "argv": [
+   "traffic",
+   "--utm-source",
+   "newsletter"
+  ]
+ },
+ {
+  "name": "traffic-segment-distinct-id",
+  "argv": [
+   "traffic",
+   "--segment",
+   "One visitor"
+  ]
+ },
+ {
+  "name": "traffic-segment-session-property",
+  "argv": [
+   "traffic",
+   "--segment",
+   "Paying plans"
+  ]
+ },
+ {
+  "name": "traffic-cohort",
+  "argv": [
+   "traffic",
+   "--segment",
+   "Signed up"
+  ]
+ },
+ {
+  "name": "traffic-segment-unknown",
+  "argv": [
+   "traffic",
+   "--segment",
+   "Nobody"
+  ]
+ },
+ {
+  "name": "traffic-blog",
+  "argv": [
+   "traffic",
+   "--website",
+   "blog"
+  ]
+ },
+ {
+  "name": "pages",
+  "argv": [
+   "pages"
+  ]
+ },
+ {
+  "name": "pages-entry",
+  "argv": [
+   "pages",
+   "--entry"
+  ]
+ },
+ {
+  "name": "pages-exit",
+  "argv": [
+   "pages",
+   "--exit",
+   "--limit",
+   "5"
+  ]
+ },
+ {
+  "name": "pages-referrer",
+  "argv": [
+   "pages",
+   "--referrer",
+   "news.example.org"
+  ]
+ },
+ {
+  "name": "sources",
+  "argv": [
+   "sources"
+  ]
+ },
+ {
+  "name": "sources-by-channel",
+  "argv": [
+   "sources",
+   "--by",
+   "channel"
+  ]
+ },
+ {
+  "name": "sources-by-referrer",
+  "argv": [
+   "sources",
+   "--by",
+   "referrer"
+  ]
+ },
+ {
+  "name": "sources-by-utm-source",
+  "argv": [
+   "sources",
+   "--by",
+   "utm-source"
+  ]
+ },
+ {
+  "name": "sources-by-utm-medium",
+  "argv": [
+   "sources",
+   "--by",
+   "utm-medium"
+  ]
+ },
+ {
+  "name": "sources-by-utm-campaign",
+  "argv": [
+   "sources",
+   "--by",
+   "utm-campaign"
+  ]
+ },
+ {
+  "name": "sources-by-country",
+  "argv": [
+   "sources",
+   "--by",
+   "country"
+  ]
+ },
+ {
+  "name": "sources-by-device",
+  "argv": [
+   "sources",
+   "--by",
+   "device"
+  ]
+ },
+ {
+  "name": "sources-by-browser",
+  "argv": [
+   "sources",
+   "--by",
+   "browser"
+  ]
+ },
+ {
+  "name": "sources-by-os",
+  "argv": [
+   "sources",
+   "--by",
+   "os"
+  ]
+ },
+ {
+  "name": "sources-by-language",
+  "argv": [
+   "sources",
+   "--by",
+   "language"
+  ]
+ },
+ {
+  "name": "sources-by-city",
+  "argv": [
+   "sources",
+   "--by",
+   "city"
+  ]
+ },
+ {
+  "name": "events",
+  "argv": [
+   "events"
+  ]
+ },
+ {
+  "name": "events-event",
+  "argv": [
+   "events",
+   "--event",
+   "signup_done"
+  ]
+ },
+ {
+  "name": "events-values",
+  "argv": [
+   "events",
+   "--event",
+   "signup_done",
+   "--values"
+  ]
+ },
+ {
+  "name": "events-values-utm",
+  "argv": [
+   "events",
+   "--event",
+   "pricing_view",
+   "--values"
+  ]
+ },
+ {
+  "name": "events-by-day",
+  "argv": [
+   "events",
+   "--by",
+   "day",
+   "--days",
+   "14"
+  ]
+ },
+ {
+  "name": "events-by-day-28",
+  "argv": [
+   "events",
+   "--by",
+   "day"
+  ]
+ },
+ {
+  "name": "events-by-page",
+  "argv": [
+   "events",
+   "--by",
+   "page",
+   "--limit",
+   "3"
+  ]
+ },
+ {
+  "name": "events-page",
+  "argv": [
+   "events",
+   "--page",
+   "/pricing"
+  ]
+ },
+ {
+  "name": "events-referrer",
+  "argv": [
+   "events",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "funnel",
+  "argv": [
+   "funnel"
+  ]
+ },
+ {
+  "name": "funnel-ordered",
+  "argv": [
+   "funnel",
+   "--ordered"
+  ]
+ },
+ {
+  "name": "funnel-ordered-window",
+  "argv": [
+   "funnel",
+   "--ordered",
+   "--window",
+   "30"
+  ]
+ },
+ {
+  "name": "funnel-ordered-steps",
+  "argv": [
+   "funnel",
+   "--ordered",
+   "--steps",
+   "path:/,path:/signup,event:signup_done"
+  ]
+ },
+ {
+  "name": "funnel-segment",
+  "argv": [
+   "funnel",
+   "--segment",
+   "France"
+  ]
+ },
+ {
+  "name": "goal-path",
+  "argv": [
+   "goal",
+   "--path",
+   "/pricing"
+  ]
+ },
+ {
+  "name": "goal-event",
+  "argv": [
+   "goal",
+   "--event",
+   "signup_done"
+  ]
+ },
+ {
+  "name": "goal-wildcard",
+  "argv": [
+   "goal",
+   "--path",
+   "/blog/*"
+  ]
+ },
+ {
+  "name": "journeys",
+  "argv": [
+   "journeys"
+  ]
+ },
+ {
+  "name": "journeys-start",
+  "argv": [
+   "journeys",
+   "--steps",
+   "3",
+   "--start",
+   "/pricing"
+  ]
+ },
+ {
+  "name": "journeys-end",
+  "argv": [
+   "journeys",
+   "--end",
+   "signup_done"
+  ]
+ },
+ {
+  "name": "realtime",
+  "argv": [
+   "realtime"
+  ]
+ },
+ {
+  "name": "realtime-segment",
+  "argv": [
+   "realtime",
+   "--segment",
+   "France"
+  ]
+ },
+ {
+  "name": "privacy",
+  "argv": [
+   "privacy"
+  ]
+ },
+ {
+  "name": "privacy-days",
+  "argv": [
+   "privacy",
+   "--days",
+   "7"
+  ]
+ },
+ {
+  "name": "privacy-fail-on",
+  "argv": [
+   "privacy",
+   "--fail-on",
+   "attention"
+  ]
+ },
+ {
+  "name": "usage-unknown-option",
+  "argv": [
+   "traffic",
+   "--city",
+   "Paris"
+  ]
+ }
+]

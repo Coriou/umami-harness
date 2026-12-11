@@ -242,7 +242,9 @@ describe("Umami Cloud", () => {
     const c = createUmamiClient({ baseUrl: BASE, websiteId: W, auth: apiKeyAuth, fetch: fetchImpl, flavor: "cloud", log: () => {} });
     await Promise.all([1, 2, 3, 4].map(() => c.website("/active")));
     expect(maxInFlight).toBe(2);
-    for (let i = 1; i < starts.length; i++) expect((starts[i] ?? 0) - (starts[i - 1] ?? 0)).toBeGreaterThanOrEqual(300);
+    // starts are scheduled on the clock from the first one (a late timer must not let the next start early)
+    const first = starts[0] ?? 0;
+    for (let i = 1; i < starts.length; i++) expect((starts[i] ?? 0) - first).toBeGreaterThanOrEqual(i * 334 - 15);
   });
 
   it("self-hosted runs at most 4 requests in flight", async () => {

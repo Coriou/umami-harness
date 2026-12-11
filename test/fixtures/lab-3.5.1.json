@@ -1,0 +1,3451 @@
+{
+ "version": "3.5.1",
+ "recordedAt": "2026-12-11T19:30:00.000Z",
+ "now": 1797017400000,
+ "responses": {
+  "GET /api/config": {
+   "status": 404,
+   "body": "<!DOCTYPE html><html lang=\"en\" class=\"-T-KAq_className -T-KAq_variable\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><link rel=\"stylesheet\" href=\"/_next/static/chunks/1ef2tp_nvzdd2.css\" data-precedence=\"next\"/><link rel=\"stylesheet\" href=\"/_next/static/chunks/2x5cz7ahnudbr.css\" data-precedence=\"next\"/><link rel=\"stylesheet\" href=\"/_next/static/chunks/3clez7pc5o_sn.css\" data-precedence=\"next\"/><link rel=\"preload\" as=\"script\" fetchPriority=\"low\" href=\"/_next/static/chunks/2-t_cobcapxvx.js\"/><script src=\"/_next/static/chunks/2422wxb3beby1.js\" async=\"\"></script><script src=\"/_next/static/chunks/2uns_w89_n7y_.js\" async=\"\"></script><script src=\"/_next/static/chunks/2-5oi4oq-4g64.js\" async=\"\"></script><script src=\"/_next/static/chunks/turbopack-077hmtqrhcoji.js\" async=\"\"></script><script src=\"/_next/static/chunks/1_mochdq70x7i.js\" async=\"\"></script><script src=\"/_next/static/chunks/1uejnxfjz2wff.js\" async=\"\"></script><script src=\"/_next/static/chunks/3oau6tdr-p4vv.js\" async=\"\"></script><script src=\"/_next/static/chunks/2-ifgfxfk-mze.js\" async=\"\"></script><script src=\"/_next/static/chunks/1q8q_hgxftfr7.js\" async=\"\"></script><meta name=\"robots\" content=\"noindex\"/><title>Umami</title><meta name=\"next-size-adjust\" content=\"\"/><link rel=\"icon\" href=\"/favicon.ico\"/><link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/apple-touch-icon.png\"/><link rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"/favicon-32x32.png\"/><link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/favicon-16x16.png\"/><link rel=\"manifest\" href=\"/site.webmanifest\" crossorigin=\"use-credentials\"/><link rel=\"mask-icon\" href=\"/safari-pinned-tab.svg\" color=\"#5bbad5\"/><meta name=\"msapplication-TileColor\" content=\"#da532c\"/><meta name=\"theme-color\" content=\"#fafafa\" media=\"(prefers-color-scheme: light)\"/><meta name=\"theme-color\" content=\"#2f2f2f\" media=\"(prefers-color-scheme: dark)\"/><meta name=\"robots\" content=\"noindex,nofollow\"/><script src=\"/_next/static/chunks/0cz1d0mv5g_q7.js\" noModule=\"\"></script></head><body><div hidden=\"\"><!--$--><!--/$--></div><!--$--><div class=\"flex justify-center items-center\" style=\"min-height:600px;flex-grow:1\"><h1>Page not found</h1></div><!--$--><!--/$--><div role=\"region\" aria-live=\"polite\" aria-label=\"Notifications\" data-slot=\"toaster\" class=\"flex flex-col gap-2 zen-layer-toast fixed bottom-4 right-4 items-end\"></div><!--/$--><script type=\"application/json\" data-flag-values=\"true\">{}</script><script id=\"_R_\">(globalThis[\"TURBOPACK\"] || (globalThis[\"TURBOPACK\"] = [])).push({\"otherChunks\":[\"static/chunks/2-t_cobcapxvx.js\",\"static/chunks/2422wxb3beby1.js\",\"static/chunks/2uns_w89_n7y_.js\",\"static/chunks/2-5oi4oq-4g64.js\"],\"runtimeModuleIds\":[417811]});</script><script src=\"/_next/static/chunks/2-t_cobcapxvx.js\" async=\"\"></script><script>(self.__next_f=self.__next_f||[]).push([0])</script><script>self.__next_f.push([1,\"1:\\\"$Sreact.fragment\\\"\\n4:\\\"/_next/static/chunks/1_mochdq70x7i.js\\\"\\n5:\\\"/_next/static/chunks/1uejnxfjz2wff.js\\\"\\n6:\\\"/_next/static/chunks/3oau6tdr-p4vv.js\\\"\\n7:\\\"/_next/static/chunks/2-ifgfxfk-mze.js\\\"\\n8:I[328635,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"default\\\"]\\n9:I[127463,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"default\\\"]\\nc:I[607331,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"ClientPageRoot\\\"]\\nd:\\\"/_next/static/chunks/1q8q_hgxftfr7.js\\\"\\ne:I[329306,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\",\\\"$d\\\"],\\\"default\\\"]\\nf:I[3887,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"OutletBoundary\\\"]\\n10:\\\"$Sreact.suspense\\\"\\n12:\\\"ViewportBoundary\\\"\\n13:I[3887,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"$12\\\"]\\n15:\\\"MetadataBoundary\\\"\\n16:I[3887,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"$15\\\"]\\n18:I[762275,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"default\\\",1]\\n:HL[\\\"/_next/static/chunks/1ef2tp_nvzdd2.css\\\",\\\"style\\\"]\\n:HL[\\\"/_next/static/chunks/2x5cz7ahnudbr.css\\\",\\\"style\\\"]\\n:HL[\\\"/_next/static/chunks/3clez7pc5o_sn.css\\\",\\\"style\\\"]\\na:X\\nb:[[\\\"children\\\",{\\\"s\\\":\\\"__PAGE__\\\",\\\"d\\\":{\\\"r\\\":[\\\"$\\\",\\\"$1\\\",\\\"c\\\",{\\\"children\\\":[[\\\"$\\\",\\\"$Lc\\\",null,{\\\"Component\\\":\\\"$e\\\",\\\"serverProvidedParams\\\":{\\\"searchParams\\\":{},\\\"params\\\":{},\\\"promises\\\":null}}],[[\\\"$\\\",\\\"script\\\",\\\"script-0\\\",{\\\"src\\\":\\\"/_next/static/chunks/1q8q_hgxftfr7.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"}]],[\\\"$\\\",\\\"$Lf\\\",null,{\\\"children\\\":[\\\"$\\\",\\\"$10\\\",null,{\\\"name\\\":\\\"Next.MetadataOutlet\\\",\\\"children\\\":\\\"$@11\\\"}]}]]}],\\\"p\\\":false,\\\"v\\\":null}}]]\\n3:[[\\\"children\\\",{\\\"s\\\":\\\"/_not-found\\\",\\\"d\\\":{\\\"r\\\":[\\\"$\\\",\\\"$1\\\",\\\"c\\\",{\\\"children\\\":[null,[\\\"$\\\",\\\"$L8\\\",null,{\\\"parallelRouterKey\\\":\\\"children\\\",\\\"error\\\":\\\"$undefined\\\",\\\"errorStyles\\\":\\\"$undefined\\\",\\\"errorScripts\\\":\\\"$undefined\\\",\\\"template\\\":[\\\"$\\\",\\\"$L9\\\",null,{}],\\\"templateStyles\\\":\\\"$undefined\\\",\\\"templateScripts\\\":\\\"$undefined\\\",\\\"notFound\\\":\\\"$undefined\\\",\\\"forbidden\\\":\\\"$undefined\\\",\\\"unauthorized\\\":\\\"$undefined\\\"}]]}],\\\"p\\\":false,\\\"v\\\":\\\"$a\\\"},\\\"c\\\":\\\"$Qb\\\"}]]\\n0:{\\\"P\\\":null,\\\"c\\\":[\\\"\\\",\\\"api\\\",\\\"config\\\"],\\\"q\\\":\\\"\\\",\\\"i\\\":false,\\\"t\\\":{\\\"t\\\":{\\\"s\\\":\\\"\\\",\\\"h\\\":16,\\\"d\\\":{\\\"r\\\":[\\\"$\\\",\\\"$1\\\",\\\"c\\\",{\\\"children\\\":[[[\\\"$\\\",\\\"link\\\",\\\"0\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/1ef2tp_nvzdd2.css\\\",\\\"precedence\\\":\\\"next\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"link\\\",\\\"1\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/2x5cz7ahnudbr.css\\\",\\\"precedence\\\":\\\"next\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"link\\\",\\\"2\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/3clez7pc5o_sn.css\\\",\\\"precedence\\\":\\\"next\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"script\\\",\\\"script-0\\\",{\\\"src\\\":\\\"/_next/static/chunks/1_mochdq70x7i.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"script\\\",\\\"script-1\\\",{\\\"src\\\":\\\"/_next/static/chunks/1uejnxfjz2wff.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"script\\\",\\\"script-2\\\",{\\\"src\\\":\\\"/_next/static/chunks/3oau6tdr-p4vv.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"script\\\",\\\"script-3\\\",{\\\"src\\\":\\\"/_next/static/chunks/2-ifgfxfk-mze.js\\\",\\\"async\\\":true,\\\"nonce\\\":\\\"$undefined\\\"}]],\\\"$L2\\\"]}],\\\"p\\\":false,\\\"v\\\":null},\\\"c\\\":\\\"$Q3\\\"},\\\"h\\\":{\\\"r\\\":[\\\"$\\\",\\\"$1\\\",\\\"h\\\",{\\\"children\\\":[[\\\"$\\\",\\\"meta\\\",null,{\\\"name\\\":\\\"robots\\\",\\\"content\\\":\\\"noindex\\\"}],[\\\"$\\\",\\\"$L13\\\",null,{\\\"children\\\":\\\"$L14\\\"}],[\\\"$\\\",\\\"$L16\\\",null,{\\\"children\\\":[[\\\"$\\\",\\\"div\\\",null,{\\\"hidden\\\":true,\\\"children\\\":[\\\"$\\\",\\\"$10\\\",null,{\\\"name\\\":\\\"Next.Metadata\\\",\\\"children\\\":\\\"$L17\\\"}]}],null]}],[\\\"$\\\",\\\"meta\\\",null,{\\\"name\\\":\\\"next-size-adjust\\\",\\\"content\\\":\\\"\\\"}]]}],\\\"p\\\":false,\\\"v\\\":null}},\\\"m\\\":\\\"$undefined\\\",\\\"G\\\":[\\\"$18\\\",[[\\\"$\\\",\\\"link\\\",\\\"0\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/1ef2tp_nvzdd2.css\\\",\\\"precedence\\\":\\\"next\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"link\\\",\\\"1\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/2x5cz7ahnudbr.css\\\",\\\"precedence\\\":\\\"next\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"}],[\\\"$\\\",\\\"link\\\",\\\"2\\\",{\\\"rel\\\":\\\"stylesheet\\\",\\\"href\\\":\\\"/_next/static/chunks/3clez7pc5o_sn.css\\\",\\\"precedence\\\":\\\"next\\\",\\\"crossOrigin\\\":\\\"$undefined\\\",\\\"nonce\\\":\\\"$undefined\\\"}]]],\\\"S\\\":false,\\\"r\\\":\\\"$undefined\\\",\\\"s\\\":\\\"$undefined\\\",\\\"a\\\":\\\"$undefined\\\",\\\"l\\\":\\\"$undefined\\\",\\\"p\\\":\\\"$undefined\\\",\\\"d\\\":\\\"$undefined\\\",\\\"b\\\":\\\"HbBgPFihgee1-P3yFuDI6\\\"}\\n19:I[227088,[\\\"$4\\\",\\\"$5\\\",\\\"$6\\\",\\\"$7\\\"],\\\"Providers\\\"]\\na:C\\n2:[\\\"$\\\",\\\"html\\\",null,{\\\"lang\\\":\\\"en\\\",\\\"className\\\":\\\"-T-KAq_className -T-KAq_variable\\\",\\\"children\\\":[[\\\"$\\\",\\\"head\\\",null,{\\\"children\\\":[[\\\"$\\\",\\\"link\\\",null,{\\\"rel\\\":\\\"icon\\\",\\\"href\\\":\\\"/favicon.ico\\\"}],[\\\"$\\\",\\\"link\\\",null,{\\\"rel\\\":\\\"apple-touch-icon\\\",\\\"sizes\\\":\\\"180x180\\\",\\\"href\\\":\\\"/apple-touch-icon.png\\\"}],[\\\"$\\\",\\\"link\\\",null,{\\\"rel\\\":\\\"icon\\\",\\\"type\\\":\\\"image/png\\\",\\\"sizes\\\":\\\"32x32\\\",\\\"href\\\":\\\"/favicon-32x32.png\\\"}],[\\\"$\\\",\\\"link\\\",null,{\\\"rel\\\":\\\"icon\\\",\\\"type\\\":\\\"image/png\\\",\\\"sizes\\\":\\\"16x16\\\",\\\"href\\\":\\\"/favicon-16x16.png\\\"}],[\\\"$\\\",\\\"link\\\",null,{\\\"rel\\\":\\\"manifest\\\",\\\"href\\\":\\\"/site.webmanifest\\\",\\\"crossOrigin\\\":\\\"use-credentials\\\"}],[\\\"$\\\",\\\"link\\\",null,{\\\"rel\\\":\\\"mask-icon\\\",\\\"href\\\":\\\"/safari-pinned-tab.svg\\\",\\\"color\\\":\\\"#5bbad5\\\"}],[\\\"$\\\",\\\"meta\\\",null,{\\\"name\\\":\\\"msapplication-TileColor\\\",\\\"content\\\":\\\"#da532c\\\"}],[\\\"$\\\",\\\"meta\\\",null,{\\\"name\\\":\\\"theme-color\\\",\\\"content\\\":\\\"#fafafa\\\",\\\"media\\\":\\\"(prefers-color-scheme: light)\\\"}],[\\\"$\\\",\\\"meta\\\",null,{\\\"name\\\":\\\"theme-color\\\",\\\"content\\\":\\\"#2f2f2f\\\",\\\"media\\\":\\\"(prefers-color-scheme: dark)\\\"}],[\\\"$\\\",\\\"meta\\\",null,{\\\"name\\\":\\\"robots\\\",\\\"content\\\":\\\"noindex,nofollow\\\"}]]}],[\\\"$\\\",\\\"body\\\",null,{\\\"children\\\":[[\\\"$\\\",\\\"$10\\\",null,{\\\"children\\\":[\\\"$\\\",\\\"$L19\\\",null,{\\\"config\\\":{\\\"cloudMode\\\":false,\\\"faviconUrl\\\":\\\"$undefined\\\",\\\"linksUrl\\\":\\\"$undefined\\\",\\\"pixelsUrl\\\":\\\"$undefined\\\",\\\"privateMode\\\":false,\\\"sessionDeletionEnabled\\\":true,\\\"telemetryDisabled\\\":false,\\\"trackerScriptName\\\":\\\"$undefined\\\",\\\"updatesDisabled\\\":false},\\\"flags\\\":{},\\\"children\\\":[\\\"$\\\",\\\"$L8\\\",null,{\\\"parallelRouterKey\\\":\\\"children\\\",\\\"error\\\":\\\"$undefined\\\",\\\"errorStyles\\\":\\\"$undefined\\\",\\\"errorScripts\\\":\\\"$undefined\\\",\\\"template\\\":[\\\"$\\\",\\\"$L9\\\",null,{}],\\\"templateStyles\\\":\\\"$undefined\\\",\\\"templateScripts\\\":\\\"$undefined\\\",\\\"notFound\\\":[[\\\"$\\\",\\\"$Le\\\",null,{}],[]],\\\"forbidden\\\":\\\"$undefined\\\",\\\"unauthorized\\\":\\\"$undefined\\\"}]}]}],[\\\"$\\\",\\\"script\\\",null,{\\\"type\\\":\\\"application/json\\\",\\\"data-flag-values\\\":true,\\\"dangerouslySetInnerHTML\\\":{\\\"__html\\\":\\\"{}\\\"}}]]}]]}]\\n14:[[\\\"$\\\",\\\"meta\\\",\\\"0\\\",{\\\"charSet\\\":\\\"utf-8\\\"}],[\\\"$\\\",\\\"meta\\\",\\\"1\\\",{\\\"name\\\":\\\"viewport\\\",\\\"content\\\":\\\"width=device-width, initial-scale=1\\\"}]]\\n11:null\\n17:[[\\\"$\\\",\\\"title\\\",\\\"0\\\",{\\\"children\\\":\\\"Umami\\\"}]]\\n\"])</script></body></html>"
+  },
+  "GET /api/heartbeat": {
+   "status": 200,
+   "body": {
+    "ok": true
+   }
+  },
+  "GET /api/me": {
+   "status": 200,
+   "body": {
+    "token": "SENTINEL-ECHOED-BEARER-0123456789",
+    "user": {
+     "id": "2dc8b337-10e9-4a6b-943d-b480bdedd420",
+     "username": "lab-agent",
+     "role": "view-only",
+     "createdAt": "2026-12-11T19:17:54.737Z",
+     "twoFactorRequired": false,
+     "isAdmin": false
+    },
+    "authType": "api-key",
+    "apiKey": {
+     "id": "8ba7294d-aebe-45b8-965c-fbe8d632f1ed",
+     "name": "lab-agent-key"
+    }
+   }
+  },
+  "GET /api/realtime/:id?hostname=www.example.com&timezone=Europe/Paris": {
+   "status": 200,
+   "body": {
+    "countries": {
+     "US": 1,
+     "GB": 1,
+     "JP": 1
+    },
+    "urls": {
+     "/": 3,
+     "/pricing": 3
+    },
+    "referrers": {},
+    "events": [
+     {
+      "__type": "pageview",
+      "sessionId": "d2226edb-8434-57c9-993b-871dcd6c35a8",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:15:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "JP",
+      "urlPath": "/pricing",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "pageview",
+      "sessionId": "d2226edb-8434-57c9-993b-871dcd6c35a8",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:14:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "JP",
+      "urlPath": "/",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "session",
+      "sessionId": "d2226edb-8434-57c9-993b-871dcd6c35a8",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:14:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "JP",
+      "urlPath": "/",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "pageview",
+      "sessionId": "20794e67-6852-50ec-8641-f281bf8004d9",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:12:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "GB",
+      "urlPath": "/pricing",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "pageview",
+      "sessionId": "20794e67-6852-50ec-8641-f281bf8004d9",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:11:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "GB",
+      "urlPath": "/",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "session",
+      "sessionId": "20794e67-6852-50ec-8641-f281bf8004d9",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:11:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "GB",
+      "urlPath": "/",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "pageview",
+      "sessionId": "82c33241-f225-540e-b150-fc815633964a",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:09:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "US",
+      "urlPath": "/pricing",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "pageview",
+      "sessionId": "82c33241-f225-540e-b150-fc815633964a",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:08:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "US",
+      "urlPath": "/",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     },
+     {
+      "__type": "session",
+      "sessionId": "82c33241-f225-540e-b150-fc815633964a",
+      "eventName": null,
+      "createdAt": "2026-12-11T19:08:00.000Z",
+      "browser": "chrome",
+      "os": "Mac OS",
+      "device": "laptop",
+      "country": "US",
+      "urlPath": "/",
+      "referrerDomain": null,
+      "hostname": "www.example.com"
+     }
+    ],
+    "series": {
+     "views": [
+      {
+       "x": "2026-12-11T20:08:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:09:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:11:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:12:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:14:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:15:00Z",
+       "y": 1
+      }
+     ],
+     "visitors": [
+      {
+       "x": "2026-12-11T20:08:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:09:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:11:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:12:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:14:00Z",
+       "y": 1
+      },
+      {
+       "x": "2026-12-11T20:15:00Z",
+       "y": 1
+      }
+     ]
+    },
+    "totals": {
+     "views": 6,
+     "visitors": 6,
+     "events": 0,
+     "countries": 3
+    },
+    "timestamp": 1797017512312
+   }
+  },
+  "GET /api/scripts/telemetry": {
+   "status": 200,
+   "body": "(()=>{const i=document.createElement('img');i.setAttribute('src','https://i.umami.is/a.png?v=3.5.1');i.setAttribute('style','width:0;height:0;position:absolute;pointer-events:none;');document.body.appendChild(i);})();"
+  },
+  "GET /api/websites?includeTeams=1&pageSize=100": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "11111111-2222-4333-8444-555555555555",
+      "name": "Lab Shop",
+      "domain": "www.example.com",
+      "resetAt": null,
+      "userId": null,
+      "teamId": "5e0475d8-52f7-49de-a516-59f65a5223f0",
+      "createdBy": "41e2b680-648e-4b09-bcd7-3e2b10c06264",
+      "createdAt": "2026-12-11T19:17:54.510Z",
+      "updatedAt": "2026-12-11T19:17:55.267Z",
+      "deletedAt": null,
+      "recorderEnabled": true,
+      "replayConfig": {
+       "sampleRate": 0.15,
+       "replayEnabled": true,
+       "heatmapEnabled": true
+      },
+      "shareId": null
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 100,
+    "orderBy": "name"
+   }
+  },
+  "GET /api/websites/:id/active": {
+   "status": 200,
+   "body": {
+    "visitors": 0
+   }
+  },
+  "GET /api/websites/:id/daterange": {
+   "status": 200,
+   "body": {
+    "startDate": "2026-10-07T10:02:00.000Z",
+    "endDate": "2026-12-11T19:15:00.000Z"
+   }
+  },
+  "GET /api/websites/:id/event-data/events [1582h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "eventName": "checkout_done",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 14
+    },
+    {
+     "eventName": "newsletter_subscribe",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 14
+    },
+    {
+     "eventName": "plan_select",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 47
+    },
+    {
+     "eventName": "plan_select",
+     "propertyName": "size",
+     "dataType": 1,
+     "total": 47
+    },
+    {
+     "eventName": "pricing_view",
+     "propertyName": "utm_source",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "share_click",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 7
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "email",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 15
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "source",
+     "dataType": 1,
+     "total": 15
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "userId",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "video_play",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 46
+    }
+   ]
+  },
+  "GET /api/websites/:id/event-data/events [168h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "eventName": "checkout_done",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 3
+    },
+    {
+     "eventName": "newsletter_subscribe",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 3
+    },
+    {
+     "eventName": "plan_select",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 6
+    },
+    {
+     "eventName": "plan_select",
+     "propertyName": "size",
+     "dataType": 1,
+     "total": 6
+    },
+    {
+     "eventName": "pricing_view",
+     "propertyName": "utm_source",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "share_click",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 2
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "email",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 4
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "source",
+     "dataType": 1,
+     "total": 4
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "userId",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "video_play",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 6
+    }
+   ]
+  },
+  "GET /api/websites/:id/event-data/events?hostname=www.example.com [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "eventName": "checkout_done",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 14
+    },
+    {
+     "eventName": "newsletter_subscribe",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 14
+    },
+    {
+     "eventName": "plan_select",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 27
+    },
+    {
+     "eventName": "plan_select",
+     "propertyName": "size",
+     "dataType": 1,
+     "total": 27
+    },
+    {
+     "eventName": "pricing_view",
+     "propertyName": "utm_source",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "share_click",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 7
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "email",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 15
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "source",
+     "dataType": 1,
+     "total": 15
+    },
+    {
+     "eventName": "signup_done",
+     "propertyName": "userId",
+     "dataType": 1,
+     "total": 1
+    },
+    {
+     "eventName": "video_play",
+     "propertyName": "section",
+     "dataType": 1,
+     "total": 27
+    }
+   ]
+  },
+  "GET /api/websites/:id/event-data/values?eventName=signup_done&hostname=www.example.com&propertyName=plan [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "value": "free",
+     "total": 8,
+     "grandTotal": 15
+    },
+    {
+     "value": "pro",
+     "total": 7,
+     "grandTotal": 15
+    }
+   ]
+  },
+  "GET /api/websites/:id/event-data/values?eventName=signup_done&hostname=www.example.com&propertyName=source [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "value": "organic",
+     "total": 9,
+     "grandTotal": 15
+    },
+    {
+     "value": "newsletter",
+     "total": 5,
+     "grandTotal": 15
+    },
+    {
+     "value": "someone@example.com",
+     "total": 1,
+     "grandTotal": 15
+    }
+   ]
+  },
+  "GET /api/websites/:id/events/series?hostname=www.example.com&timezone=Europe/Paris&unit=day [336h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "checkout_done",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 2
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 2
+    },
+    {
+     "x": "share_click",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "mystery_event",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/events/series?hostname=www.example.com&timezone=Europe/Paris&unit=day [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "checkout_done",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-14T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-15T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-15T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-15T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-15T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-16T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-17T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-17T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-17T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-17T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-18T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-19T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-19T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-19T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-19T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-20T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-21T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-11-21T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-21T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-21T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-11-21T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-21T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-22T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-23T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-23T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-23T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-23T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-24T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-25T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-25T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-25T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-25T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-26T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-27T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-11-27T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-27T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-27T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-11-27T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-27T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-28T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-29T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-11-30T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-01T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-02T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-03T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 2
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-04T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-05T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 2
+    },
+    {
+     "x": "share_click",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-06T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-07T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "mystery_event",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-08T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "legacy_banner_click",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "share_click",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-09T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_done",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "checkout_start",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "newsletter_subscribe",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "plan_select",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "pricing_view",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_click",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "signup_done",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    },
+    {
+     "x": "video_play",
+     "t": "2026-12-10T00:00:00Z",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/funnels/stats?hostname=www.example.com&steps=[{\"type\":\"path\",\"value\":\"/\"},{\"type\":\"path\",\"value\":\"/signup\"},{\"type\":\"event\",\"value\":\"signup_done\"}]&window=60 [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "type": "path",
+     "value": "/",
+     "visitors": 92,
+     "previous": 0,
+     "dropped": 0,
+     "dropoff": null,
+     "remaining": 1
+    },
+    {
+     "type": "path",
+     "value": "/signup",
+     "visitors": 27,
+     "previous": 92,
+     "dropped": 65,
+     "dropoff": 0.7065217391304348,
+     "remaining": 0.29347826086956524
+    },
+    {
+     "type": "event",
+     "value": "signup_done",
+     "visitors": 0,
+     "previous": 27,
+     "dropped": 27,
+     "dropoff": 1,
+     "remaining": 0
+    }
+   ]
+  },
+  "GET /api/websites/:id/funnels/stats?hostname=www.example.com&steps=[{\"type\":\"path\",\"value\":\"/pricing\"},{\"type\":\"event\",\"value\":\"plan_select\"},{\"type\":\"path\",\"value\":\"/checkout\"},{\"type\":\"event\",\"value\":\"checkout_start\"}]&window=30 [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "type": "path",
+     "value": "/pricing",
+     "visitors": 57,
+     "previous": 0,
+     "dropped": 0,
+     "dropoff": null,
+     "remaining": 1
+    },
+    {
+     "type": "event",
+     "value": "plan_select",
+     "visitors": 27,
+     "previous": 57,
+     "dropped": 30,
+     "dropoff": 0.5263157894736843,
+     "remaining": 0.47368421052631576
+    },
+    {
+     "type": "path",
+     "value": "/checkout",
+     "visitors": 27,
+     "previous": 27,
+     "dropped": 0,
+     "dropoff": 0,
+     "remaining": 0.47368421052631576
+    },
+    {
+     "type": "event",
+     "value": "checkout_start",
+     "visitors": 27,
+     "previous": 27,
+     "dropped": 0,
+     "dropoff": 0,
+     "remaining": 0.47368421052631576
+    }
+   ]
+  },
+  "GET /api/websites/:id/funnels/stats?hostname=www.example.com&steps=[{\"type\":\"path\",\"value\":\"/pricing\"},{\"type\":\"event\",\"value\":\"plan_select\"},{\"type\":\"path\",\"value\":\"/checkout\"},{\"type\":\"event\",\"value\":\"checkout_start\"}]&window=60 [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "type": "path",
+     "value": "/pricing",
+     "visitors": 57,
+     "previous": 0,
+     "dropped": 0,
+     "dropoff": null,
+     "remaining": 1
+    },
+    {
+     "type": "event",
+     "value": "plan_select",
+     "visitors": 27,
+     "previous": 57,
+     "dropped": 30,
+     "dropoff": 0.5263157894736843,
+     "remaining": 0.47368421052631576
+    },
+    {
+     "type": "path",
+     "value": "/checkout",
+     "visitors": 27,
+     "previous": 27,
+     "dropped": 0,
+     "dropoff": 0,
+     "remaining": 0.47368421052631576
+    },
+    {
+     "type": "event",
+     "value": "checkout_start",
+     "visitors": 27,
+     "previous": 27,
+     "dropped": 0,
+     "dropoff": 0,
+     "remaining": 0.47368421052631576
+    }
+   ]
+  },
+  "GET /api/websites/:id/goals/stats?hostname=www.example.com&type=event&value=signup_done [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "num": 0,
+    "total": 68
+   }
+  },
+  "GET /api/websites/:id/goals/stats?hostname=www.example.com&type=event&value=signup_done [672h..0h]": {
+   "status": 200,
+   "body": {
+    "num": 15,
+    "total": 152
+   }
+  },
+  "GET /api/websites/:id/goals/stats?hostname=www.example.com&type=path&value=/blog/* [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "num": 22,
+    "total": 68
+   }
+  },
+  "GET /api/websites/:id/goals/stats?hostname=www.example.com&type=path&value=/blog/* [672h..0h]": {
+   "status": 200,
+   "body": {
+    "num": 39,
+    "total": 152
+   }
+  },
+  "GET /api/websites/:id/goals/stats?hostname=www.example.com&type=path&value=/pricing [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "num": 38,
+    "total": 68
+   }
+  },
+  "GET /api/websites/:id/goals/stats?hostname=www.example.com&type=path&value=/pricing [672h..0h]": {
+   "status": 200,
+   "body": {
+    "num": 57,
+    "total": 152
+   }
+  },
+  "GET /api/websites/:id/journeys?endStep=signup_done&hostname=www.example.com&steps=4 [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "items": [
+      "signup_done",
+      null,
+      null
+     ],
+     "count": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/journeys?hostname=www.example.com&startStep=/pricing&steps=3 [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "items": [
+      "/pricing",
+      "plan_select",
+      "/checkout",
+      null
+     ],
+     "count": 27
+    }
+   ]
+  },
+  "GET /api/websites/:id/journeys?hostname=www.example.com&steps=4 [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "items": [
+      "/",
+      "/pricing",
+      "pricing_view",
+      "/signup",
+      null
+     ],
+     "count": 27
+    },
+    {
+     "items": [
+      "/",
+      "/blog/hello",
+      "video_play",
+      null,
+      null
+     ],
+     "count": 27
+    },
+    {
+     "items": [
+      "/pricing",
+      "plan_select",
+      "/checkout",
+      "checkout_start",
+      null
+     ],
+     "count": 27
+    },
+    {
+     "items": [
+      "/",
+      "/docs",
+      null,
+      null
+     ],
+     "count": 18
+    },
+    {
+     "items": [
+      "/",
+      "newsletter_subscribe",
+      null,
+      null
+     ],
+     "count": 14
+    },
+    {
+     "items": [
+      "/signup",
+      "signup_click",
+      "signup_done",
+      "checkout_done",
+      null
+     ],
+     "count": 14
+    },
+    {
+     "items": [
+      "/",
+      null,
+      null
+     ],
+     "count": 9
+    },
+    {
+     "items": [
+      "/blog/hello",
+      "share_click",
+      "legacy_banner_click",
+      null,
+      null
+     ],
+     "count": 7
+    },
+    {
+     "items": [
+      "/blog/hello",
+      null,
+      null
+     ],
+     "count": 5
+    },
+    {
+     "items": [
+      "/",
+      "/pricing",
+      null,
+      null
+     ],
+     "count": 3
+    },
+    {
+     "items": [
+      "/account",
+      "signup_click",
+      null,
+      null
+     ],
+     "count": 2
+    },
+    {
+     "items": [
+      "/careers",
+      "/careers/apply",
+      "/legal",
+      null,
+      null
+     ],
+     "count": 2
+    },
+    {
+     "items": [
+      "pricing_view",
+      null,
+      null
+     ],
+     "count": 1
+    },
+    {
+     "items": [
+      "signup_done",
+      null,
+      null
+     ],
+     "count": 1
+    },
+    {
+     "items": [
+      "mystery_event",
+      null,
+      null
+     ],
+     "count": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=3&type=path [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "/",
+     "y": 92
+    },
+    {
+     "x": "/pricing",
+     "y": 57
+    },
+    {
+     "x": "/signup",
+     "y": 41
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&path=/&type=event [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "newsletter_subscribe",
+     "y": 14
+    },
+    {
+     "x": "legacy_banner_click",
+     "y": 7
+    },
+    {
+     "x": "mystery_event",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&path=/pricing&type=event [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "plan_select",
+     "y": 19
+    },
+    {
+     "x": "pricing_view",
+     "y": 19
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&path=/pricing&type=event [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "pricing_view",
+     "y": 28
+    },
+    {
+     "x": "plan_select",
+     "y": 27
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&path=/signup&type=event [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "signup_done",
+     "y": 15
+    },
+    {
+     "x": "signup_click",
+     "y": 14
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=browser [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "chrome",
+     "y": 67
+    },
+    {
+     "x": "ios",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=browser [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "chrome",
+     "y": 122
+    },
+    {
+     "x": "ios",
+     "y": 27
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=channel [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "referral",
+     "y": 40
+    },
+    {
+     "x": "direct",
+     "y": 28
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=channel [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "referral",
+     "y": 71
+    },
+    {
+     "x": "direct",
+     "y": 64
+    },
+    {
+     "x": "email",
+     "y": 14
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=country [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "JP",
+     "y": 20
+    },
+    {
+     "x": "US",
+     "y": 15
+    },
+    {
+     "x": "FR",
+     "y": 13
+    },
+    {
+     "x": "GB",
+     "y": 13
+    },
+    {
+     "x": "DE",
+     "y": 7
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=country [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "GB",
+     "y": 37
+    },
+    {
+     "x": "US",
+     "y": 31
+    },
+    {
+     "x": "JP",
+     "y": 29
+    },
+    {
+     "x": "DE",
+     "y": 27
+    },
+    {
+     "x": "FR",
+     "y": 25
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=device [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "laptop",
+     "y": 67
+    },
+    {
+     "x": "mobile",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=device [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "laptop",
+     "y": 122
+    },
+    {
+     "x": "mobile",
+     "y": 27
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=event [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "plan_select",
+     "y": 19
+    },
+    {
+     "x": "pricing_view",
+     "y": 19
+    },
+    {
+     "x": "video_play",
+     "y": 19
+    },
+    {
+     "x": "checkout_start",
+     "y": 19
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=event [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "pricing_view",
+     "y": 28
+    },
+    {
+     "x": "plan_select",
+     "y": 27
+    },
+    {
+     "x": "video_play",
+     "y": 27
+    },
+    {
+     "x": "checkout_start",
+     "y": 27
+    },
+    {
+     "x": "signup_click",
+     "y": 16
+    },
+    {
+     "x": "signup_done",
+     "y": 15
+    },
+    {
+     "x": "checkout_done",
+     "y": 14
+    },
+    {
+     "x": "newsletter_subscribe",
+     "y": 14
+    },
+    {
+     "x": "legacy_banner_click",
+     "y": 7
+    },
+    {
+     "x": "share_click",
+     "y": 7
+    },
+    {
+     "x": "mystery_event",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=language [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "en",
+     "y": 68
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=language [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "en",
+     "y": 149
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=os [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "Mac OS",
+     "y": 67
+    },
+    {
+     "x": "iOS",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=os [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "Mac OS",
+     "y": 122
+    },
+    {
+     "x": "iOS",
+     "y": 27
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=referrer [1344h..672h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "search.example",
+     "y": 19
+    },
+    {
+     "x": "social.example",
+     "y": 13
+    },
+    {
+     "x": "news.example.org",
+     "y": 8
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=referrer [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "search.example",
+     "y": 34
+    },
+    {
+     "x": "news.example.org",
+     "y": 21
+    },
+    {
+     "x": "social.example",
+     "y": 16
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=utmCampaign [1344h..672h]": {
+   "status": 200,
+   "body": []
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=utmCampaign [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "winter",
+     "y": 14
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=utmMedium [1344h..672h]": {
+   "status": 200,
+   "body": []
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=utmMedium [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "email",
+     "y": 14
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=utmSource [1344h..672h]": {
+   "status": 200,
+   "body": []
+  },
+  "GET /api/websites/:id/metrics?hostname=www.example.com&limit=500&type=utmSource [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "newsletter",
+     "y": 14
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?limit=10000&type=distinctId [1582h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "lab-identified-1",
+     "y": 1
+    },
+    {
+     "x": "lab-identified-2",
+     "y": 1
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?limit=10000&type=distinctId [168h..0h]": {
+   "status": 200,
+   "body": []
+  },
+  "GET /api/websites/:id/metrics?limit=500&type=hostname [1582h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "www.example.com",
+     "y": 228
+    },
+    {
+     "x": "localhost",
+     "y": 3
+    },
+    {
+     "x": "preview.example.net",
+     "y": 3
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics?limit=500&type=hostname [168h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "x": "www.example.com",
+     "y": 37
+    },
+    {
+     "x": "localhost",
+     "y": 3
+    },
+    {
+     "x": "preview.example.net",
+     "y": 3
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics/expanded?hostname=www.example.com&limit=20&referrer=eq.news.example.org&type=path [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "name": "/",
+     "pageviews": "16",
+     "visitors": 16,
+     "visits": 16,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/pricing",
+     "pageviews": "5",
+     "visitors": 5,
+     "visits": 5,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics/expanded?hostname=www.example.com&limit=20&type=entry [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "name": "/",
+     "pageviews": "98",
+     "visitors": 92,
+     "visits": 98,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/pricing",
+     "pageviews": "27",
+     "visitors": 27,
+     "visits": 27,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/signup",
+     "pageviews": "14",
+     "visitors": 14,
+     "visits": 14,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/blog/hello",
+     "pageviews": "12",
+     "visitors": 12,
+     "visits": 12,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/account",
+     "pageviews": "2",
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/careers",
+     "pageviews": "2",
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics/expanded?hostname=www.example.com&limit=20&type=path [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "name": "/",
+     "pageviews": "98",
+     "visitors": 92,
+     "visits": 98,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/pricing",
+     "pageviews": "57",
+     "visitors": 57,
+     "visits": 57,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/signup",
+     "pageviews": "41",
+     "visitors": 41,
+     "visits": 41,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/blog/hello",
+     "pageviews": "39",
+     "visitors": 39,
+     "visits": 39,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/checkout",
+     "pageviews": "27",
+     "visitors": 27,
+     "visits": 27,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/docs",
+     "pageviews": "18",
+     "visitors": 12,
+     "visits": 18,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/careers",
+     "pageviews": "2",
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/legal",
+     "pageviews": "2",
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/careers/apply",
+     "pageviews": "2",
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/account",
+     "pageviews": "2",
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics/expanded?hostname=www.example.com&limit=5&type=exit [672h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "name": "/signup",
+     "pageviews": "41",
+     "visitors": 41,
+     "visits": 41,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/blog/hello",
+     "pageviews": "39",
+     "visitors": 39,
+     "visits": 39,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/checkout",
+     "pageviews": "27",
+     "visitors": 27,
+     "visits": 27,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/",
+     "pageviews": "23",
+     "visitors": 23,
+     "visits": 23,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/docs",
+     "pageviews": "18",
+     "visitors": 12,
+     "visits": 18,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   ]
+  },
+  "GET /api/websites/:id/pageviews?hostname=www.example.com&timezone=Europe/Paris&unit=day [168h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": [
+     {
+      "x": "2026-12-05T00:00:00Z",
+      "y": 9
+     },
+     {
+      "x": "2026-12-06T00:00:00Z",
+      "y": 13
+     },
+     {
+      "x": "2026-12-07T00:00:00Z",
+      "y": 9
+     },
+     {
+      "x": "2026-12-08T00:00:00Z",
+      "y": 12
+     },
+     {
+      "x": "2026-12-09T00:00:00Z",
+      "y": 10
+     },
+     {
+      "x": "2026-12-10T00:00:00Z",
+      "y": 10
+     },
+     {
+      "x": "2026-12-11T00:00:00Z",
+      "y": 6
+     }
+    ],
+    "sessions": [
+     {
+      "x": "2026-12-05T00:00:00Z",
+      "y": 4
+     },
+     {
+      "x": "2026-12-06T00:00:00Z",
+      "y": 8
+     },
+     {
+      "x": "2026-12-07T00:00:00Z",
+      "y": 4
+     },
+     {
+      "x": "2026-12-08T00:00:00Z",
+      "y": 7
+     },
+     {
+      "x": "2026-12-09T00:00:00Z",
+      "y": 5
+     },
+     {
+      "x": "2026-12-10T00:00:00Z",
+      "y": 6
+     },
+     {
+      "x": "2026-12-11T00:00:00Z",
+      "y": 3
+     }
+    ]
+   }
+  },
+  "GET /api/websites/:id/recorder": {
+   "status": 200,
+   "body": {
+    "enabled": true,
+    "replayEnabled": true,
+    "heatmapEnabled": true,
+    "sampleRate": 0.15,
+    "heatmapSampleRate": 0.15,
+    "maskLevel": "moderate",
+    "maxDuration": 300000,
+    "blockSelector": ""
+   }
+  },
+  "GET /api/websites/:id/segments?type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "9c0b36f6-f4a8-4394-b486-704d36af1b10",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "cohort",
+      "name": "Signed up",
+      "parameters": {
+       "action": {
+        "type": "event",
+        "value": "signup_done"
+       },
+       "filters": [],
+       "dateRange": "30day"
+      },
+      "createdAt": "2026-12-11T19:17:55.616Z",
+      "updatedAt": "2026-12-11T19:17:55.616Z"
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 20
+   }
+  },
+  "GET /api/websites/:id/segments?type=segment": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "48717e1f-26c4-455e-a04e-8c21b0a401a0",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "Pricing readers",
+      "parameters": {
+       "match": "all",
+       "filters": [
+        {
+         "name": "path",
+         "value": "/pricing",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:17:55.318Z",
+      "updatedAt": "2026-12-11T19:17:55.318Z"
+     },
+     {
+      "id": "56e3067a-e244-4564-9f9e-ad9fdcfa3072",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "Paying plans",
+      "parameters": {
+       "filters": [],
+       "sessionPropertyFilters": [
+        {
+         "value": "pro",
+         "dataType": 1,
+         "operator": "eq",
+         "propertyName": "plan"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:17:55.569Z",
+      "updatedAt": "2026-12-11T19:17:55.569Z"
+     },
+     {
+      "id": "5781e67f-4415-47b6-b586-d6d659a4d654",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "France",
+      "parameters": {
+       "filters": [
+        {
+         "name": "country",
+         "value": "FR",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:17:55.391Z",
+      "updatedAt": "2026-12-11T19:17:55.391Z"
+     },
+     {
+      "id": "5960981b-aee9-4ee5-addc-1ec6155fefd1",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "From the search engine",
+      "parameters": {
+       "filters": [
+        {
+         "name": "referrer",
+         "value": "search.example",
+         "operator": "c"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:17:55.440Z",
+      "updatedAt": "2026-12-11T19:17:55.440Z"
+     },
+     {
+      "id": "7ad1663d-0745-4e81-9aa0-9c85d007744e",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "One visitor",
+      "parameters": {
+       "filters": [
+        {
+         "name": "distinctId",
+         "value": "lab-identified-1",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:17:55.518Z",
+      "updatedAt": "2026-12-11T19:17:55.518Z"
+     }
+    ],
+    "count": 5,
+    "page": 1,
+    "pageSize": 20
+   }
+  },
+  "GET /api/websites/:id/session-data/properties [1582h..0h]": {
+   "status": 200,
+   "body": [
+    {
+     "propertyName": "company",
+     "dataType": 1,
+     "total": 2
+    },
+    {
+     "propertyName": "plan",
+     "dataType": 1,
+     "total": 2
+    }
+   ]
+  },
+  "GET /api/websites/:id/session-data/properties [168h..0h]": {
+   "status": 200,
+   "body": []
+  },
+  "GET /api/websites/:id/stats [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 144,
+    "visitors": 68,
+    "visits": 68,
+    "bounces": 11,
+    "totaltime": 9120,
+    "comparison": {
+     "pageviews": 23,
+     "visitors": 11,
+     "visits": 11,
+     "bounces": 0,
+     "totaltime": 900
+    }
+   }
+  },
+  "GET /api/websites/:id/stats [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 300,
+    "visitors": 155,
+    "visits": 161,
+    "bounces": 14,
+    "totaltime": 19140,
+    "comparison": {
+     "pageviews": 144,
+     "visitors": 68,
+     "visits": 68,
+     "bounces": 11,
+     "totaltime": 9120
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?country=eq.FR&hostname=www.example.com [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 26,
+    "visitors": 13,
+    "visits": 13,
+    "bounces": 3,
+    "totaltime": 1560,
+    "comparison": {
+     "pageviews": 2,
+     "visitors": 1,
+     "visits": 1,
+     "bounces": 0,
+     "totaltime": 60
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?country=eq.FR&hostname=www.example.com [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 44,
+    "visitors": 25,
+    "visits": 25,
+    "bounces": 2,
+    "totaltime": 2880,
+    "comparison": {
+     "pageviews": 26,
+     "visitors": 13,
+     "visits": 13,
+     "bounces": 3,
+     "totaltime": 1560
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 144,
+    "visitors": 68,
+    "visits": 68,
+    "bounces": 11,
+    "totaltime": 9120,
+    "comparison": {
+     "pageviews": 23,
+     "visitors": 11,
+     "visits": 11,
+     "bounces": 0,
+     "totaltime": 900
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [168h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 69,
+    "visitors": 37,
+    "visits": 37,
+    "bounces": 3,
+    "totaltime": 4320,
+    "comparison": {
+     "pageviews": 83,
+     "visitors": 45,
+     "visits": 45,
+     "bounces": 4,
+     "totaltime": 5280
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [1702h..981h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 98,
+    "visitors": 46,
+    "visits": 46,
+    "bounces": 5,
+    "totaltime": 5700,
+    "comparison": {
+     "pageviews": 0,
+     "visitors": 0,
+     "visits": 0,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [24h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 6,
+    "visitors": 3,
+    "visits": 3,
+    "bounces": 0,
+    "totaltime": 180,
+    "comparison": {
+     "pageviews": 10,
+     "visitors": 6,
+     "visits": 6,
+     "bounces": 1,
+     "totaltime": 720
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [336h..168h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 83,
+    "visitors": 45,
+    "visits": 45,
+    "bounces": 4,
+    "totaltime": 5280,
+    "comparison": {
+     "pageviews": 73,
+     "visitors": 39,
+     "visits": 39,
+     "bounces": 3,
+     "totaltime": 4800
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 288,
+    "visitors": 149,
+    "visits": 155,
+    "bounces": 14,
+    "totaltime": 18780,
+    "comparison": {
+     "pageviews": 144,
+     "visitors": 68,
+     "visits": 68,
+     "bounces": 11,
+     "totaltime": 9120
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com [981h..261h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 239,
+    "visitors": 121,
+    "visits": 125,
+    "bounces": 15,
+    "totaltime": 15720,
+    "comparison": {
+     "pageviews": 98,
+     "visitors": 46,
+     "visits": 46,
+     "bounces": 5,
+     "totaltime": 5700
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&path=/pricing [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 38,
+    "visitors": 38,
+    "visits": 38,
+    "bounces": 0,
+    "totaltime": 2280,
+    "comparison": {
+     "pageviews": 2,
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 120
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&path=/pricing [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 57,
+    "visitors": 57,
+    "visits": 57,
+    "bounces": 3,
+    "totaltime": 3240,
+    "comparison": {
+     "pageviews": 38,
+     "visitors": 38,
+     "visits": 38,
+     "bounces": 0,
+     "totaltime": 2280
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&path=eq./pricing [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 38,
+    "visitors": 38,
+    "visits": 38,
+    "bounces": 0,
+    "totaltime": 2280,
+    "comparison": {
+     "pageviews": 2,
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 0,
+     "totaltime": 120
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&path=eq./pricing [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 57,
+    "visitors": 57,
+    "visits": 57,
+    "bounces": 3,
+    "totaltime": 3240,
+    "comparison": {
+     "pageviews": 38,
+     "visitors": 38,
+     "visits": 38,
+     "bounces": 0,
+     "totaltime": 2280
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&referrer=eq.search.example [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 19,
+    "visitors": 19,
+    "visits": 19,
+    "bounces": 19,
+    "totaltime": 0,
+    "comparison": {
+     "pageviews": 2,
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 2,
+     "totaltime": 0
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&referrer=eq.search.example [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 34,
+    "visitors": 34,
+    "visits": 34,
+    "bounces": 34,
+    "totaltime": 0,
+    "comparison": {
+     "pageviews": 19,
+     "visitors": 19,
+     "visits": 19,
+     "bounces": 19,
+     "totaltime": 0
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&utmSource=eq.newsletter [1344h..672h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 0,
+    "visitors": 0,
+    "visits": 0,
+    "bounces": 0,
+    "totaltime": 0,
+    "comparison": {
+     "pageviews": 0,
+     "visitors": 0,
+     "visits": 0,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   }
+  },
+  "GET /api/websites/:id/stats?hostname=www.example.com&utmSource=eq.newsletter [672h..0h]": {
+   "status": 200,
+   "body": {
+    "pageviews": 14,
+    "visitors": 14,
+    "visits": 14,
+    "bounces": 14,
+    "totaltime": 0,
+    "comparison": {
+     "pageviews": 0,
+     "visitors": 0,
+     "visits": 0,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   }
+  },
+  "GET /api/websites/22222222-3333-4444-8555-666666666666/daterange": {
+   "status": 401,
+   "body": {
+    "error": {
+     "message": "Unauthorized",
+     "code": "unauthorized",
+     "status": 401
+    }
+   }
+  },
+  "GET /api/websites/22222222-3333-4444-8555-666666666666/stats?hostname=blog.example.org [1344h..672h]": {
+   "status": 401,
+   "body": {
+    "error": {
+     "message": "Unauthorized",
+     "code": "unauthorized",
+     "status": 401
+    }
+   }
+  },
+  "GET /api/websites/22222222-3333-4444-8555-666666666666/stats?hostname=blog.example.org [24h..0h]": {
+   "status": 401,
+   "body": {
+    "error": {
+     "message": "Unauthorized",
+     "code": "unauthorized",
+     "status": 401
+    }
+   }
+  },
+  "GET /api/websites/22222222-3333-4444-8555-666666666666/stats?hostname=blog.example.org [672h..0h]": {
+   "status": 401,
+   "body": {
+    "error": {
+     "message": "Unauthorized",
+     "code": "unauthorized",
+     "status": 401
+    }
+   }
+  }
+ }
+}

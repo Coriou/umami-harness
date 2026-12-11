@@ -16,7 +16,7 @@ export default tseslint.config(
   },
   {
     files: ["scripts/**/*.mjs"],
-    languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly", fetch: "readonly", setTimeout: "readonly" } },
+    languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly", fetch: "readonly", setTimeout: "readonly", URLSearchParams: "readonly", Response: "readonly", AbortSignal: "readonly" } },
     rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^_" }], "no-undef": "error" },
   },
 );

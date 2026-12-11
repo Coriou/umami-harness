@@ -1,0 +1,32 @@
+# A disposable Umami lab: Postgres 15 + Umami ${UMAMI_VERSION}. Synthetic data only; never point it at real traffic.
+#   UMAMI_VERSION=3.4.1 UMAMI_LAB_PORT=3401 docker compose -p umami-lab-341 -f scripts/lab/compose.yml up -d --wait
+#   docker compose -p umami-lab-341 -f scripts/lab/compose.yml down -v
+name: umami-lab
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: lab-only-db-password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  umami:
+    image: ghcr.io/umami-software/umami:${UMAMI_VERSION:-3.5.1}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://umami:lab-only-db-password@db:5432/umami
+      APP_SECRET: lab-only-app-secret-not-a-real-one
+      DISABLE_TELEMETRY: ${UMAMI_DISABLE_TELEMETRY:-}  # empty = telemetry on (any non-empty value disables it, "0" included)
+    ports:
+      - "127.0.0.1:${UMAMI_LAB_PORT:-3401}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/heartbeat >/dev/null 2>&1 || curl -fsS http://127.0.0.1:3000/api/heartbeat >/dev/null"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
