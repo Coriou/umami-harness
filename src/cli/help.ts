@@ -25,8 +25,7 @@ export function generalHelp(commands: readonly CommandDef[]): string {
     "PERIOD = --days N | --from YYYY-MM-DD --to YYYY-MM-DD    FILTER = --segment NAME|ID --referrer D[,D] --utm-source V[,V]",
     "",
     "global options:",
-    ...optionLines(GLOBAL_OPTIONS),
-    "  --version  print the version",
+    ...optionLines([...GLOBAL_OPTIONS, { name: "version", kind: "boolean", help: "print the version" }]),
     "",
     "Exit codes: 0 ok, 1 internal, 2 usage, 3 config, 4 auth, 5 privacy_guard, 6 upstream, 7 network, 10 findings.",
   ].join("\n");

@@ -87,8 +87,12 @@ describe("privacy refusals are exit 5 everywhere, before any request (what the s
     await refused(["goal", "--event", "+33612345678"], "PERSONAL_VALUE", /--event/);
     await refused(["journeys", "--start", "/u/jane.doe@example.com"], "PERSONAL_VALUE", /--start/);
     await refused(["funnel", "--ordered", "--steps", "path:/a,event:jane.doe@example.com"], "PERSONAL_VALUE", /--steps/);
-    // a typo stays a usage error
+    // a typo stays a usage error, with a suggestion when one command is close
     expect((await cli(["sessionz"])).code).toBe(2);
+    const typo = await cli(["trafic"]);
+    expect(typo.code).toBe(2);
+    expect(typo.err).toContain('unknown command "trafic"; did you mean "traffic"?');
+    expect((await cli(["zzzzzz"])).err).not.toContain("did you mean");
     expect((await cli(["sources", "--by", "planet"])).code).toBe(2);
   });
 });
