@@ -19,8 +19,10 @@ export function createLimiter({ concurrency, perSecond, now = Date.now, sleep = 
   const interval = perSecond ? Math.ceil(1000 / perSecond) : 0;
   let nextStart = 0;
   const acquire = async (): Promise<void> => {
+    // A woken waiter inherits the releasing task's slot (release does not free it), so a caller arriving in between
+    // cannot slip in and run concurrency + 1 at once.
     if (active >= concurrency) await new Promise<void>((r) => queue.push(r));
-    active++;
+    else active++;
     if (interval) {
       const t = now();
       const at = Math.max(t, nextStart);
@@ -29,8 +31,9 @@ export function createLimiter({ concurrency, perSecond, now = Date.now, sleep = 
     }
   };
   const release = (): void => {
-    active--;
-    queue.shift()?.();
+    const next = queue.shift();
+    if (next) next();
+    else active--;
   };
   return async (task) => {
     await acquire();
