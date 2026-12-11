@@ -285,6 +285,16 @@ describe("doctor", () => {
     expect(r.all).not.toContain(KEY);
   });
 
+  it("a dotenv file holding the key and not git-ignored fails dotenv.ignored (NOT READY), with the line to add", async () => {
+    config();
+    write(".env", `UMAMI_API_KEY=${KEY}\n`);
+    execFileSync("git", ["-C", dir, "init", "-q"]);
+    const r = await cli(["doctor", "--json", "--offline"]);
+    expect(check(r.json().data, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining("not covered by a .gitignore"), fix: expect.stringContaining('add ".env" to') });
+    expect(r.code).toBe(10);
+    expect(r.all).not.toContain(KEY);
+  });
+
   it("instance.tls warns on plain http to another host (the key crosses the network in clear), not on https or loopback", async () => {
     const env = { UMAMI_API_KEY: KEY };
     const tls = async (url: string) => {
