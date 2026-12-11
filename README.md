@@ -119,7 +119,7 @@ npm run --silent umami -- doctor
 ✓ dotenv.ignored: .env is git-ignored
 - token_cache.location: no password login
 - catalogue.readable [example]: no event catalogue configured (events cannot list never-fired events)
-✓ instance.tls: http to this machine (loopback)
+✓ instance.tls: plain http, but to this machine (loopback)
 ✓ instance.reachable: http://127.0.0.1:3451 answers
 ✓ instance.is_umami: the heartbeat is Umami's ({"ok":true})
 ✓ instance.version: Umami 3.5.1 (exact; tested: 3.4.0, 3.4.1, 3.5.1)
