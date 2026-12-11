@@ -15,7 +15,7 @@ const code = (file: string): string => readFileSync(file, "utf8").replace(/\/\*[
 const SOURCES = files(SRC).map((f) => ({ file: relative(SRC, f), code: code(f) }));
 const offenders = (re: RegExp, allowed: readonly string[]): string[] => SOURCES.filter((s) => re.test(s.code) && !allowed.includes(s.file)).map((s) => s.file);
 
-export const NETWORK = /\bfetch(Impl)?\s*\(|globalThis\.fetch|node:(http|https|net|tls|dgram)\b|\bXMLHttpRequest\b|\bWebSocket\b/;
+export const NETWORK = /\bfetch(Impl)?\s*\(|globalThis\.fetch|["'`](node:)?(http|https|http2|net|tls|dgram|undici)["'`]|\bXMLHttpRequest\b|\bWebSocket\b/;
 export const ENV = /\bprocess\.env\b|\bprocess\[["']env["']\]/;
 
 describe("single exits", () => {
@@ -37,6 +37,9 @@ describe("single exits", () => {
     expect(NETWORK.test("await fetch(url)")).toBe(true);
     expect(NETWORK.test("const r = await fetchImpl(url, {})")).toBe(true);
     expect(NETWORK.test('import { request } from "node:https"')).toBe(true);
+    for (const spec of ['"http"', "'https'", '"net"', '"undici"', '"node:http2"', '"tls"']) expect(NETWORK.test(`import x from ${spec}`), spec).toBe(true);
+    expect(NETWORK.test('await import("node:http")')).toBe(true);
+    expect(NETWORK.test('const scheme = "https:"; const u = "http://x"')).toBe(false);
     expect(NETWORK.test("const x = fetchy")).toBe(false);
     expect(ENV.test("const e = process.env.X")).toBe(true);
     expect(ENV.test('process["env"]')).toBe(true);
