@@ -75,5 +75,7 @@ describe("a secret in the wrong place is never printed", () => {
     expect(scrub("a cloud key api_0123456789abcdefXY here")).toBe("a cloud key [redacted] here");
     // Not key-shaped: kept.
     expect(scrub("GET /api/me/api-keys and umami_harness and api_key")).toBe("GET /api/me/api-keys and umami_harness and api_key");
+    expect(scrub("/docs/api_authentication_guide and /docs/api_reference_for_webhooks")).toBe("/docs/api_authentication_guide and /docs/api_reference_for_webhooks");
+    expect(scrub(`key api_${"AbCdEfGhIjKlMnOpQrStUvWxYz"} here`)).toBe("key [redacted] here");
   });
 });
