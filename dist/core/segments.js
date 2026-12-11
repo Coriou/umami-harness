@@ -130,8 +130,15 @@ export function encodeFilters(filters) {
     }
     return q;
 }
+/**
+ * A filter value as Umami reads it: always with an operator prefix. Umami parses every filter value with
+ * `^(eq|neq|s|ns|c|dnc|re|nre|t|f|gt|lt|gte|lte|bf|af)\.(.*)$`, so a bare value that happens to start with one of
+ * those labels (`c.example.com`, `s.example.com`, `re.example.org`) would be read as an operator and its rest as
+ * the value: silently wrong numbers, or an HTTP 500. `eq.a,b` reads as "is a or b".
+ */
+export const eqFilter = (values) => `eq.${typeof values === "string" ? values : values.join(",")}`;
 /** The hostname filter parameter for a list of hostnames (none for "all" or an empty list). */
-export const hostFilter = (hosts) => (hosts === "all" || !hosts.length ? {} : { hostname: hosts.join(",") });
+export const hostFilter = (hosts) => (hosts === "all" || !hosts.length ? {} : { hostname: eqFilter(hosts) });
 /** The filter parameters for a traffic request (dates excluded), and how to label it. */
 export function buildScope({ segment = null, direct = [], hosts }) {
     let segFilters = segment ? segment.parameters.filters.map((f) => ({ name: f.name, operator: f.operator, value: f.value })) : [];

@@ -8,7 +8,7 @@ import { BREAKDOWNS, SOURCE_DEFAULT, buildAttribution, buildBreakdown, buildEven
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict } from "../client/detect.js";
 import { daysOf, isoRange, localDate, startOfDay } from "./period.js";
-import { hostFilter, refusalOf } from "./segments.js";
+import { eqFilter, hostFilter, refusalOf } from "./segments.js";
 export const periodOut = (p) => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous) });
 /** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
 const filtersOf = (hosts, scope) => scope ? { query: scope.query, hosts: scope.hostnames } : { query: hostFilter(hosts), hosts: hosts === "all" || !hosts.length ? "all" : hosts };
@@ -67,7 +67,7 @@ export async function readSegmentList(client) {
 export async function readSegments(client, profile) {
     return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });
 }
-const eventCounts = (client, range, hosts, page = null, scope = null) => client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: page } : {}), type: "event", limit: 500 });
+const eventCounts = (client, range, hosts, page = null, scope = null) => client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: 500 });
 export async function readEvents(client, o) {
     const { period, hosts, page = null, scope = null } = o;
     const [current, previous] = await Promise.all([eventCounts(client, period.current, hosts, page, scope), eventCounts(client, period.previous, hosts, page, scope)]);
@@ -78,7 +78,7 @@ export async function readEvents(client, o) {
 export async function readEventSeries(client, o) {
     const { period, hosts, tz, page = null, scope = null } = o;
     const f = filtersOf(hosts, scope);
-    const rows = await client.website("/events/series", { ...period.current, ...f.query, ...(page ? { path: page } : {}), unit: "day", timezone: tz });
+    const rows = await client.website("/events/series", { ...period.current, ...f.query, ...(page ? { path: eqFilter(page) } : {}), unit: "day", timezone: tz });
     return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
 }
 /** The top pages by views, then the custom events recorded on each (one metrics request per page). */
@@ -120,7 +120,7 @@ export async function readFunnel(client, o) {
     const { period, hosts, funnel, scope = null } = o;
     const f = filtersOf(hosts, scope);
     const side = async (range) => {
-        const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...f.query, path: funnel.pages.join(",") }), eventCounts(client, range, hosts, null, scope)]);
+        const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...f.query, path: eqFilter(funnel.pages) }), eventCounts(client, range, hosts, null, scope)]);
         const rows = (Array.isArray(events) ? events : []);
         return { pageVisitors: num(stats?.visitors), events: new Map(rows.map((r) => [String(r.x), num(r.y)])) };
     };

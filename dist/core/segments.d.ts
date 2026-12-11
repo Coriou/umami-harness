@@ -66,6 +66,13 @@ export interface Scope {
         applied: string;
     };
 }
+/**
+ * A filter value as Umami reads it: always with an operator prefix. Umami parses every filter value with
+ * `^(eq|neq|s|ns|c|dnc|re|nre|t|f|gt|lt|gte|lte|bf|af)\.(.*)$`, so a bare value that happens to start with one of
+ * those labels (`c.example.com`, `s.example.com`, `re.example.org`) would be read as an operator and its rest as
+ * the value: silently wrong numbers, or an HTTP 500. `eq.a,b` reads as "is a or b".
+ */
+export declare const eqFilter: (values: readonly string[] | string) => string;
 /** The hostname filter parameter for a list of hostnames (none for "all" or an empty list). */
 export declare const hostFilter: (hosts: Hosts) => Record<string, string>;
 /** The filter parameters for a traffic request (dates excluded), and how to label it. */
