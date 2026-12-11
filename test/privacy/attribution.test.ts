@@ -87,12 +87,12 @@ describe("renderers show a withheld count as <N", () => {
   const period = { label: "last 7 day(s)", current: { start: "a", end: "b" }, previous: { start: "c", end: "d" } };
   const suppressed = { minCount: 5, withheld: 1, note: "" };
   it("events, series, goal, ordered funnel, journeys", () => {
-    const e = { period, hostnames: "all", meaning: "m", catalogue: "none", events: [{ name: "a", status: "unknown", current: null, previous: 9, delta: null, pct: null }, { name: "z", status: "unknown", current: 0, previous: 0, delta: 0, pct: null }], neverFired: [], uncatalogued: { known: [{ name: "k", count: null, reason: "r" }], legacy: [], unknown: [{ name: "a", count: null, reason: "r" }] }, suppressed } as unknown as EventsData;
+    const e = { period, hostnames: "all", meaning: "m", catalogue: "json", events: [{ name: "a", status: "unknown", current: null, previous: 9, delta: null, pct: null }, { name: "z", status: "unknown", current: 0, previous: 0, delta: 0, pct: null }], neverFired: [], uncatalogued: { known: [{ name: "k", count: null, reason: "r" }], legacy: [], unknown: [{ name: "a", count: null, reason: "r" }] }, suppressed } as unknown as EventsData;
     const t = renderEvents(e);
     expect(t).toMatch(/a\s+<5\s+9\s+-/);
     expect(t).not.toMatch(/^z /m);
-    expect(t).toContain("a (<5)");
     expect(t).toContain("k (<5)");
+    expect(t).toContain("a (<5)");
     const days = Array.from({ length: 21 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
     const s = { period, hostnames: "all", meaning: "m", days, events: [{ name: "a", total: 40, firstDay: null, lastDay: null, counts: days.map((_, i) => (i === 3 ? null : 2)) }], suppressed } as unknown as EventSeriesData;
     expect(renderEventSeries(s)).toMatch(/a\s+40\s+12\+\s+14\s+14/);

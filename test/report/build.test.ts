@@ -104,7 +104,8 @@ describe("events", () => {
     const text = renderEvents(e);
     expect(text).toContain("Never fired: not checked (no event catalogue is configured");
     expect(text).not.toContain("!");
-    expect(text).toMatch(/^mystery\s+2\s+0\s+new\s+uncatalogued$/m);
+    expect(text).toMatch(/^mystery\s+2\s+0\s+new$/m);
+    expect(text).not.toContain("uncatalogued");
     expect(renderEvents({ ...e, events: [] })).toContain("no events");
   });
 

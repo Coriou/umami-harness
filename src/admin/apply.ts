@@ -4,6 +4,7 @@
  * output can carry it.
  */
 
+import { relative } from "node:path";
 import { HarnessError } from "../errors.js";
 import { SELF_HOSTED_KEY } from "../client/auth.js";
 import { keyPrefix, randomPassword, writeEnvValue } from "./dotenv-write.js";
@@ -95,7 +96,8 @@ export async function applyPlan(o: {
     o.addSecrets(plain);
     const written = writeEnvValue(o.envFile, o.keyVar, plain);
     key = { prefix: keyPrefix(plain), name: o.keyName, envFile: written.path, envAction: written.action, mode: octal(written.mode), previousMode: written.previousMode === null ? null : octal(written.previousMode), otherKeys: keys.length };
-    log(`done: key "${o.keyName}" (${key.prefix}…) created and ${written.action} as ${o.keyVar} in ${written.path}`);
+    const shown = relative(process.cwd(), written.path) || written.path;
+    log(`done: key "${o.keyName}" (${key.prefix}…) created; ${o.keyVar} ${{ created: "written to", replaced: "replaced in", appended: "added to" }[written.action]} ${shown.startsWith("..") ? written.path : shown} (${written.action === "created" ? "a new file, " : ""}mode 0600)`);
     if (keys.length) log(`note: ${names.agentUsername} already had ${keys.length} other key(s) (${keys.map((k) => `${k.name ?? "?"} ${k.keyPrefix ?? ""}…`).join(", ")}): they work until revoked in the Umami UI`);
   }
   return { key };
