@@ -145,7 +145,8 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
   // credential.present, credential.format
   const names = config.credentials;
   const creds = credentialEnv(loaded, { env: o.env, ...(o.dotenvPath ? { dotenvPath: o.dotenvPath, cwd: o.cwd } : {}) });
-  o.addSecrets?.(...Object.values(creds.values).map((v) => v.value));
+  // Every credential value is scrubbed from the output except the username, which is not a secret (status prints it).
+  o.addSecrets?.(...Object.entries(creds.values).filter(([n]) => n !== config.credentials.usernameEnv).map(([, v]) => v.value));
   const where = (name: string): string => (creds.values[name]?.source === "environment" ? "the environment" : creds.dotenvFile ? relative(o.cwd, creds.dotenvFile) || creds.dotenvFile : ".env");
   let auth: ClientAuth | null = null;
   const present = [names.apiKeyEnv, ...(cloud ? [] : [names.usernameEnv, names.passwordEnv])].filter((n) => creds.values[n]);

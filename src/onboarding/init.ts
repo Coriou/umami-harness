@@ -153,7 +153,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   }
   const pseudo: LoadedConfig = { config: validateConfig({ version: 1, instance, websites: { site: { id: o.websiteId && UUID_RE.test(o.websiteId) ? o.websiteId : PLACEHOLDER_ID } } }, CONFIG_FILE), file: configFile, root, display: show(configFile), discovered: true };
   const creds = credentialEnv(pseudo, { env: o.env });
-  o.addSecrets(...Object.values(creds.values).map((v) => v.value));
+  o.addSecrets(...Object.entries(creds.values).filter(([n]) => n !== pseudo.config.credentials.usernameEnv).map(([, v]) => v.value)); // not the username
   let key = o.key;
   if (key) credentialSource = "flag";
   else if (creds.values[KEY_VAR]) {

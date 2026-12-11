@@ -58,6 +58,7 @@ function stub(o: StubOptions = {}) {
       if (o.me === 401) return { status: 401, body: { error: "Unauthorized" } };
       return { status: 200, body: { user: o.me ?? { username: "agent", role: "view-only", isAdmin: false } } };
     }
+    if (p === "/api/auth/login") return { status: 200, body: { token: "tok-SECRET-0123456789", user: { username: "agent" } } };
     if (p === "/api/websites") {
       if (o.websites === 401) return { status: 401, body: { error: "Unauthorized" } };
       if (o.websites === 500) return { status: 500, body: { error: "boom" } };
@@ -398,6 +399,10 @@ describe("doctor", () => {
     expect(pw.text).toContain("✓ credential.format: username + password");
     expect(pw.text).toContain("✓ token_cache.location:");
     expect(pw.all).not.toContain("pw-SECRET");
+    // The username is not a secret: doctor names it, like status does.
+    const live = await cli(["doctor"], { env: { UMAMI_USERNAME: "agent", UMAMI_PASSWORD: "pw-SECRET" }, fetch: stub().fetch });
+    expect(live.text).toContain('credential.works: the credential is accepted: user "agent"');
+    expect(live.all).not.toMatch(/pw-SECRET|tok-SECRET/);
     write("umami-harness.config.json", JSON.stringify({ version: 1, instance: { cloud: true }, websites: { shop: { id: SITE } } }));
     const cloudFetch = routed((u) => {
       if (u.pathname === "/v1/me") return { status: 200, body: { user: { username: "me", role: "user" } } };
