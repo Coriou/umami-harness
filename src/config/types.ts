@@ -3,7 +3,6 @@ import type { ProfileName } from "../privacy/profiles.js";
 export type CatalogueSource =
   | { kind: "none" }
   | { kind: "json"; path: string }
-  | { kind: "module"; path: string; export: string }
   | { kind: "ts-object"; path: string; export: string };
 
 export interface FunnelConfig {

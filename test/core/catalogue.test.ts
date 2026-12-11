@@ -68,12 +68,16 @@ describe("readCatalogue: every source kind", () => {
     expect((await readCatalogue({ kind: "json", path: "b.json" }, dir)).names).toEqual(["c"]);
   });
 
-  it("module: a string array or an object of strings, flattened in source order", async () => {
+  it("a .mjs or .js catalogue is read statically, never imported: its code does not run", async () => {
     mkdirSync(join(dir, "m"), { recursive: true });
-    writeFileSync(join(dir, "m", "list.mjs"), 'export const EVENTS = ["a", "b"];');
-    writeFileSync(join(dir, "m", "obj.ts"), 'export const EVENTS = { g: { x: "g_x", y: "g_y" }, z: "z" } as const;\nexport const ALL: string[] = [];\n');
-    expect((await readCatalogue({ kind: "module", path: "m/list.mjs", export: "EVENTS" }, dir)).names).toEqual(["a", "b"]);
-    expect((await readCatalogue({ kind: "module", path: "m/obj.ts", export: "EVENTS" }, dir)).names).toEqual(["g_x", "g_y", "z"]);
+    writeFileSync(join(dir, "m", "events.mjs"), 'globalThis.__catalogueRan = true;\nexport const EVENTS = {\n  g: { x: "g_x", y: "g_y" },\n  z: "z",\n};\n');
+    expect((await readCatalogue({ kind: "ts-object", path: "m/events.mjs", export: "EVENTS" }, dir)).names).toEqual(["g_x", "g_y", "z"]);
+    expect((globalThis as { __catalogueRan?: boolean }).__catalogueRan).toBeUndefined();
+  });
+
+  it('kind "module" does not exist: a config never runs project code', async () => {
+    await expect(readCatalogue({ kind: "module", path: "m/events.mjs", export: "EVENTS" } as never, dir)).rejects.toMatchObject({ code: "CATALOGUE_UNREADABLE" });
+    expect((globalThis as { __catalogueRan?: boolean }).__catalogueRan).toBeUndefined();
   });
 
   it("ts-object from a file", async () => {
@@ -93,14 +97,10 @@ describe("readCatalogue: every source kind", () => {
     writeFileSync(join(dir, "bad.json"), '{"x": 1}');
     writeFileSync(join(dir, "dup.json"), '["a","b","a"]');
     writeFileSync(join(dir, "num.json"), "[1]");
-    writeFileSync(join(dir, "alias.mjs"), 'import "@/nowhere";\nexport const EVENTS = ["a"];');
-    writeFileSync(join(dir, "noexp.mjs"), "export const OTHER = [];");
     expect((await unreadable(readCatalogue({ kind: "json", path: "bad.json" }, dir))).fix).toContain('["a","b"]');
     expect((await unreadable(readCatalogue({ kind: "json", path: "dup.json" }, dir))).message).toContain('lists "a" more than once');
     await unreadable(readCatalogue({ kind: "json", path: "num.json" }, dir));
     await unreadable(readCatalogue({ kind: "json", path: "missing.json" }, dir));
-    expect((await unreadable(readCatalogue({ kind: "module", path: "alias.mjs", export: "EVENTS" }, dir))).fix).toBe('the module must load on its own (no path aliases); use kind "ts-object" or "json"');
-    expect((await unreadable(readCatalogue({ kind: "module", path: "noexp.mjs", export: "EVENTS" }, dir))).message).toContain('exports no "EVENTS"');
     expect((await unreadable(readCatalogue({ kind: "ts-object", path: "missing.ts", export: "EVENTS" }, dir))).fix).toContain("plain object of string literals");
   });
 

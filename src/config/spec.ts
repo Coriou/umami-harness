@@ -81,15 +81,14 @@ const sitePath = str({ pattern: SITE_PATH_RE, patternDescription: "a site path s
 const catalogue: Spec = {
   kind: "oneOf",
   description: "where the project's event catalogue (every event it means to send) is read from",
-  mismatch: 'must be { "kind": "none" }, { "kind": "json", "path" }, { "kind": "module", "path", "export" } or { "kind": "ts-object", "path", "export" }',
+  mismatch: 'must be { "kind": "none" }, { "kind": "json", "path" } or { "kind": "ts-object", "path", "export" } (a config never runs project code)',
   pick: (v) => {
     const k = v && typeof v === "object" ? (v as { kind?: unknown }).kind : undefined;
-    return k === "none" ? 0 : k === "json" ? 1 : k === "module" ? 2 : k === "ts-object" ? 3 : null;
+    return k === "none" ? 0 : k === "json" ? 1 : k === "ts-object" ? 2 : null;
   },
   options: [
     obj({ kind: req({ kind: "const", value: "none" }) }, "no catalogue: no never-fired list"),
     obj({ kind: req({ kind: "const", value: "json" }), path: req(str({ pattern: /\.json$/i, patternDescription: "a .json file", description: "relative to the project root" })) }, 'a JSON file holding ["a","b"] or { "events": ["a","b"] }'),
-    obj({ kind: req({ kind: "const", value: "module" }), path: req(str({ pattern: /\.(m?js|m?ts)$/i, patternDescription: "a .js, .mjs, .ts or .mts file" })), export: req(str({ pattern: IDENTIFIER_RE, patternDescription: "an identifier" })) }, "a module imported as is (no path aliases); the export is a string array or an object of strings"),
     obj({ kind: req({ kind: "const", value: "ts-object" }), path: req(str({ pattern: /\.(tsx?|m?js)$/i, patternDescription: "a .ts, .tsx, .js or .mjs file" })), export: req(str({ pattern: IDENTIFIER_RE, patternDescription: "an identifier" })) }, "read statically: export const <export> = { … } of string literals, nested up to 3 levels"),
   ],
 };

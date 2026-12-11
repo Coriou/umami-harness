@@ -174,29 +174,6 @@
                   },
                   {
                     "type": "object",
-                    "description": "a module imported as is (no path aliases); the export is a string array or an object of strings",
-                    "properties": {
-                      "kind": {
-                        "const": "module"
-                      },
-                      "path": {
-                        "type": "string",
-                        "pattern": "\\.(m?js|m?ts)$"
-                      },
-                      "export": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
-                      }
-                    },
-                    "required": [
-                      "kind",
-                      "path",
-                      "export"
-                    ],
-                    "additionalProperties": false
-                  },
-                  {
-                    "type": "object",
                     "description": "read statically: export const <export> = { … } of string literals, nested up to 3 levels",
                     "properties": {
                       "kind": {

@@ -20,7 +20,8 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
   answers, small-count suppression (`privacy.minCount`), enabled only in the config with an exact acknowledgement
   sentence and flagged in every output.
 - A per-project config (`umami-harness.config.json`, JSON Schema in `schema/`): several websites, production
-  hostnames, timezone, an event catalogue (JSON or a TS/JS object), declared known and legacy events, value
+  hostnames, timezone, an event catalogue (a JSON file, or a TS/JS object read statically: a config never runs
+  project code), declared known and legacy events, value
   properties, funnels, dated caveats, fix hints.
 - Onboarding: `init` (detects the tracker tag, writes the config, stores a key in `.env`, adds an npm script,
   installs the agent skill), `doctor` (17 checks with fixes), `install-skill` (Claude Code, `.agents/skills`, an
@@ -40,6 +41,8 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
 - `retention`, `performance`, `utm/metrics`, `breakdown` and revenue reads.
 - Any write to Umami except `provision`.
 - Per-visitor reads, under any profile.
+- A catalogue loaded by importing a project module (it would run project code with the credential in the
+  process): use a JSON file or a statically read TS/JS object.
 - Umami older than 3.4.0.
 - ClickHouse-specific behaviour (same API, untested).
 
