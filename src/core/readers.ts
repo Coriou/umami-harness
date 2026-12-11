@@ -359,7 +359,7 @@ export async function readEventPropertyNames(client: UmamiClient, range: Range, 
   return { rows: [...merged.values()], capped, requests };
 }
 
-export async function readPrivacy(client: UmamiClient, o: { period: ResolvedPeriod | null; now: number; website: WebsiteContext; names: NameFamilies; fixHint?: string }) {
+export async function readPrivacy(client: UmamiClient, o: { period: ResolvedPeriod | null; now: number; website: WebsiteContext; names: NameFamilies; fixHint?: string; trackerHint?: string }) {
   const window = await privacyWindow(client, { period: o.period, now: o.now, tz: o.website.timezone, defaultDays: o.website.defaultDays });
   const range = window.range;
   const [identified, sessionProperties, eventData, recorder, hostnames] = await Promise.all([
@@ -379,7 +379,7 @@ export async function readPrivacy(client: UmamiClient, o: { period: ResolvedPeri
   return buildPrivacy({
     period: { scope: window.scope, label: window.label, current: isoRange(range) },
     identified, sessionProperties, eventProperties: eventData.rows, recorder, hostnames, productionHostnames: o.website.hostnames, incomplete,
-    isIdentifierLike: o.names.isIdentifierLike, isAcquisitionLike: o.names.isAcquisitionLike, ...(o.fixHint ? { fixHint: o.fixHint } : {}),
+    isIdentifierLike: o.names.isIdentifierLike, isAcquisitionLike: o.names.isAcquisitionLike, ...(o.fixHint ? { fixHint: o.fixHint } : {}), ...(o.trackerHint ? { trackerHint: o.trackerHint } : {}),
   });
 }
 

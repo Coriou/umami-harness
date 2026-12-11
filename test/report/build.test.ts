@@ -199,7 +199,7 @@ describe("privacy", () => {
 
   it("each family is its own finding; acquisition never double-counts an identifier; the project hint is appended", () => {
     const p = buildPrivacy({
-      ...base, fixHint: "see our policy",
+      ...base, fixHint: "see our policy", trackerHint: "see the tag",
       identified: { count: 10000, capped: true }, sessionProperties: [{ propertyName: "plan", total: 2 }],
       eventProperties: [{ eventName: "e", propertyName: "email", total: 1 }, { eventName: "e", propertyName: "utm_source", total: 2 }, { eventName: "e", propertyName: "source", total: 3 }],
       recorder: { enabled: true, replayEnabled: true, heatmapEnabled: false }, hostnames: [{ x: "localhost", y: 2 }],
@@ -207,7 +207,9 @@ describe("privacy", () => {
     expect(p.findings.map((f) => f.code)).toEqual(["identified_sessions", "session_properties", "identifier_event_properties", "acquisition_event_properties", "recorder_enabled", "non_production_hostnames"]);
     expect(p.findings[0]?.message).toMatch(/^at least 10000/);
     expect(p.checks.acquisitionEventProperties).toEqual([{ event: "e", name: "utm_source", count: 2 }]);
-    expect(p.findings.every((f) => f.suggestion?.endsWith("see our policy"))).toBe(true);
+    // The hostnames finding is about the tracker tag: it carries the tracker hint, every other one the privacy hint.
+    expect(p.findings.filter((f) => f.code !== "non_production_hostnames").every((f) => f.suggestion?.endsWith("see our policy"))).toBe(true);
+    expect(p.findings.find((f) => f.code === "non_production_hostnames")?.suggestion).toMatch(/data-domains=.*; see the tag$/);
     expect(renderPrivacy(p)).toContain("5 need attention");
   });
 

@@ -93,7 +93,7 @@
         "code": "non_production_hostnames",
         "severity": "info",
         "message": "non-production hostnames send to this website: localhost (3 visitors), preview.example.net (3 visitors)",
-        "suggestion": "set data-domains=\"www.example.com\" on the tracker script so only production hostnames send; see the lab's privacy notes"
+        "suggestion": "set data-domains=\"www.example.com\" on the tracker script so only production hostnames send"
       }
     ]
   },

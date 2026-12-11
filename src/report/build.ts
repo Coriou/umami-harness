@@ -653,9 +653,12 @@ export function buildPrivacy(o: {
   incomplete?: string[];
   isIdentifierLike?: NameMatcher;
   isAcquisitionLike?: NameMatcher;
+  /** The project's privacy hint (fixHints.privacy), appended to the findings about stored data. */
   fixHint?: string;
+  /** The project's tracker hint (fixHints.tracker), appended to the finding about the tracker tag. */
+  trackerHint?: string;
 }): PrivacyData {
-  const { identified, incomplete = [], isIdentifierLike = defaultIdentifier, isAcquisitionLike = defaultAcquisition, fixHint } = o;
+  const { identified, incomplete = [], isIdentifierLike = defaultIdentifier, isAcquisitionLike = defaultAcquisition, fixHint, trackerHint } = o;
   const findings: Finding[] = [];
   const sessionProperties = (Array.isArray(o.sessionProperties) ? o.sessionProperties : []) as { propertyName?: unknown; total?: unknown }[];
   const hint = (s: string): string => withHint(s, fixHint);
@@ -684,7 +687,7 @@ export function buildPrivacy(o: {
   const production = new Set(o.productionHostnames);
   const foreign = production.size ? rowsOf(o.hostnames).filter((h) => h.x && !production.has(String(h.x))) : [];
   if (foreign.length) {
-    findings.push({ code: "non_production_hostnames", severity: "info", message: `non-production hostnames send to this website: ${foreign.map((h) => `${String(h.x)} (${num(h.y)} visitors)`).join(", ")}`, suggestion: hint(`set data-domains="${[...production].join(",")}" on the tracker script so only production hostnames send`) });
+    findings.push({ code: "non_production_hostnames", severity: "info", message: `non-production hostnames send to this website: ${foreign.map((h) => `${String(h.x)} (${num(h.y)} visitors)`).join(", ")}`, suggestion: withHint(`set data-domains="${[...production].join(",")}" on the tracker script so only production hostnames send`, trackerHint) });
   }
   return {
     period: o.period,

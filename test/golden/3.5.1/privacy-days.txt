@@ -9,6 +9,6 @@ Privacy checks, last 7 day(s), to 2026-12-11 19:30 UTC (narrowed by the period; 
 ! session replay / heatmaps are ENABLED on the website (replay on, heatmaps on): one script tag away from recording visitors
     fix: disable recording on the website in Umami (website settings; umami-harness provision agent --recorder-off does it); see the lab's privacy notes
 · non-production hostnames send to this website: localhost (3 visitors), preview.example.net (3 visitors)
-    fix: set data-domains="www.example.com" on the tracker script so only production hostnames send; see the lab's privacy notes
+    fix: set data-domains="www.example.com" on the tracker script so only production hostnames send
 --- stderr
 
