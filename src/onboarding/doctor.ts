@@ -77,6 +77,7 @@ function ignoreRegex(pattern: string): RegExp {
  * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here.
  */
 function gitCheckIgnore(file: string, top: string): boolean | null {
+  if (!existsSync(join(top, ".git"))) return null; // not a checkout: nothing for git to say
   try {
     const r = spawnSync("git", ["check-ignore", "-q", "--no-index", "--", relative(top, file).split(sep).join("/")], { cwd: top, stdio: "ignore", timeout: 5000, windowsHide: true });
     if (r.error) return null;

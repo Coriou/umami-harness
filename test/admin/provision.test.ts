@@ -374,6 +374,9 @@ describe("provision: errors and usage", () => {
 });
 
 describe("provision agent --apply: the dotenv file must be git-ignored", () => {
+  // git check-ignore must not read this machine's global or system ignore files.
+  process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+  process.env.GIT_CONFIG_NOSYSTEM = "1";
   const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { stdio: "pipe" });
 
   it("refuses a dotenv file that is not git-ignored (DOTENV_NOT_IGNORED, nothing written); --force writes anyway", async () => {
