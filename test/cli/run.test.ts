@@ -348,3 +348,14 @@ describe("a widened profile from an explicit config (--config / UMAMI_HARNESS_CO
     expect((await cli(["traffic", "--json"])).json().warnings).not.toContainEqual(expect.objectContaining({ code: "profile_from_explicit_config" }));
   });
 });
+
+describe("the public run()", () => {
+  it("ignores extra commands (a test hook of runCli, not part of the public surface)", async () => {
+    const { run } = await import("../../src/cli/main.js");
+    const lines: string[] = [];
+    const boom = { name: "boom", summary: "", synopsis: "", options: [], run: async () => ({ data: null, text: "ran" }) };
+    const code = await run(["boom"], { env: {}, cwd: PROJECT, stdout: (s) => void lines.push(s), stderr: (s) => void lines.push(s), ...({ commands: [boom] } as object) });
+    expect(code).toBe(2);
+    expect(lines.join("\n")).toContain('unknown command "boom"');
+  });
+});

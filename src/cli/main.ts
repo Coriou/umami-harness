@@ -16,10 +16,16 @@ export interface CliIo {
 
 export { nodeTooOld };
 
+/** What a caller of `run` may pass: the environment, the streams, fetch and the clock. Never extra commands. */
+export type RunDeps = Omit<CliDeps, "commands">;
+
 /** Run the CLI with `argv` (without the node and script paths) and return the exit code. */
-export async function run(argv: string[], deps: CliDeps = {}): Promise<number> {
+export async function run(argv: string[], deps: RunDeps = {}): Promise<number> {
   const { runCli } = await import("./run.js");
-  return runCli(argv, deps);
+  // `commands` is a test hook of runCli, not part of the public surface: dropped even when passed untyped.
+  const { commands: _testOnly, ...safe } = deps as CliDeps;
+  void _testOnly;
+  return runCli(argv, safe);
 }
 
 /** A question on the terminal (stderr, so stdout stays the answer); the fallback when the answer is empty. */
