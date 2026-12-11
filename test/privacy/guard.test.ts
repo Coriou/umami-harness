@@ -352,7 +352,7 @@ describe("sanitizeResponse", () => {
 
   it("keeps event-data property names and counts, never a value; websites without share ids; login without partial tokens", () => {
     expect(sanitizeResponse(site("/event-data/events"), [{ eventName: "e", propertyName: "p", dataType: 1, propertyValue: "secret@x", total: 2 }])).toEqual([{ eventName: "e", propertyName: "p", dataType: 1, total: 2 }]);
-    expect(sanitizeResponse("/api/websites", { data: [{ id: "a", name: "n", shareId: "abc", replayConfig: {} }], count: 1 })).toEqual({ data: [{ id: "a", name: "n" }], count: 1 });
+    expect(sanitizeResponse("/api/websites", { data: [{ id: "a", name: "n", shareId: "abc", replayConfig: {}, userId: "owner-id" }], count: 1 })).toEqual({ data: [{ id: "a", name: "n" }], count: 1 });
     expect(sanitizeResponse("/api/websites", { data: [null], count: 1 })).toEqual({ data: [null], count: 1 });
     expect(sanitizeResponse("/api/websites", { data: {} })).toEqual({ data: null, count: null });
     expect(sanitizeResponse("/api/auth/login", { requiresTwoFactor: true, partialToken: "pt" })).toEqual({ requiresTwoFactor: true });
