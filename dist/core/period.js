@@ -13,8 +13,17 @@ import { usageError } from "../errors.js";
 import { MAX_DAYS } from "../privacy/profiles.js";
 const DAY = 86_400_000;
 /** The offset of `tz` from UTC at instant `t`, in ms. */
+const FORMATTERS = new Map();
+const formatterOf = (tz) => {
+    let f = FORMATTERS.get(tz);
+    if (!f) {
+        f = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        FORMATTERS.set(tz, f);
+    }
+    return f;
+};
 export function tzOffsetMs(t, tz) {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    const parts = Object.fromEntries(formatterOf(tz)
         .formatToParts(new Date(t))
         .map((p) => [p.type, p.value]));
     const wall = Date.UTC(+(parts.year ?? 0), +(parts.month ?? 1) - 1, +(parts.day ?? 1), +(parts.hour ?? 0), +(parts.minute ?? 0), +(parts.second ?? 0));
@@ -97,4 +106,22 @@ export function daysOf({ startAt, endAt }, tz) {
             days.push(d);
     }
     return days;
+}
+/**
+ * Umami serves day buckets only for ranges of at most 7 calendar months (getAllowedUnits / getMinimumUnit,
+ * src/lib/date.ts at 3.4.0 and 3.5.1); past that it silently substitutes months. A daily series is therefore read
+ * in windows of at most this many local days.
+ */
+export const DAY_SERIES_WINDOW_DAYS = 90;
+/** A range split at local midnights into windows of at most `maxDays` local days, in order. */
+export function dayWindows({ startAt, endAt }, tz, maxDays = DAY_SERIES_WINDOW_DAYS) {
+    const out = [];
+    let from = startAt;
+    while (from <= endAt) {
+        const next = startOfDay(addDays(localDate(from, tz), maxDays), tz);
+        const to = Math.min(endAt, next - 1);
+        out.push({ startAt: from, endAt: to });
+        from = to + 1;
+    }
+    return out;
 }

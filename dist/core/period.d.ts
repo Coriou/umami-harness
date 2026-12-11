@@ -25,7 +25,6 @@ export type PeriodInput = {
     from: string;
     to: string;
 } | ResolvedPeriod;
-/** The offset of `tz` from UTC at instant `t`, in ms. */
 export declare function tzOffsetMs(t: number, tz: string): number;
 /** The instant of 00:00 local time on calendar day `ymd` (YYYY-MM-DD) in `tz`. */
 export declare function startOfDay(ymd: string, tz: string): number;
@@ -58,3 +57,11 @@ export declare const isoRange: (r: Range) => {
 };
 /** Every local day of a range, in order. */
 export declare function daysOf({ startAt, endAt }: Range, tz: string): string[];
+/**
+ * Umami serves day buckets only for ranges of at most 7 calendar months (getAllowedUnits / getMinimumUnit,
+ * src/lib/date.ts at 3.4.0 and 3.5.1); past that it silently substitutes months. A daily series is therefore read
+ * in windows of at most this many local days.
+ */
+export declare const DAY_SERIES_WINDOW_DAYS = 90;
+/** A range split at local midnights into windows of at most `maxDays` local days, in order. */
+export declare function dayWindows({ startAt, endAt }: Range, tz: string, maxDays?: number): Range[];
