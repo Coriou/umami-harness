@@ -134,7 +134,7 @@ export function parseTsObjectCatalogue(source, name, file = "catalogue") {
         throw fail(file, `${name} is empty`);
     const byLine = countEntriesByLine(source, name);
     if (byLine !== names.length) {
-        throw fail(file, `parsed ${names.length} event names but an independent line count finds ${byLine ?? `no ${name} block closed by a "}" at the start of a line`} "key: name" entries in ${name}: a comment or a layout the reader does not understand (an entry after a block comment opened mid-line?); fix the layout or use kind "module" or "json" rather than trust a subset`);
+        throw fail(file, `parsed ${names.length} event names but an independent line count finds ${byLine ?? `no ${name} block closed by a "}" at the start of a line`} "key: name" entries in ${name}: a comment or a layout the reader does not understand (an entry after a block comment opened mid-line?); fix the layout or use kind "json" rather than trust a subset`);
     }
     return names;
 }

@@ -51,7 +51,7 @@ export function connect(o = {}) {
         ...(o.fetch ? { fetch: o.fetch } : {}), ...(o.sleep ? { sleep: o.sleep } : {}), ...(o.now ? { now: o.now } : {}),
     }));
     const now = () => (o.now ?? Date.now)();
-    const flag = (affected = false) => privacyFlagOf(loaded, affected);
+    const flag = (affected = false) => ({ profile: profileName, widened: profileName !== "strict", affected, unlocked: [...profile.unlocked], config: loaded.display });
     const enabled = (command) => {
         if (config.privacy.disabledCommands.includes(command)) {
             throw new HarnessError({ kind: "privacy_guard", code: "COMMAND_DISABLED", message: `${command} is disabled by privacy.disabledCommands in ${loaded.display}`, fix: "a refusal is the answer: this project chose not to offer it" });
@@ -107,14 +107,13 @@ export function connect(o = {}) {
             throw usageError("UNKNOWN_FUNNEL", `no funnel "${k}" for website "${key}" (funnels: ${keys.join(", ") || "none"})`, `add it under websites.${key}.funnels in ${loaded.display}`);
         return { key: k, funnel: f };
     };
-    return Object.freeze({
+    const harness = Object.freeze({
         website: Object.freeze({ key, id: w.id, hostnames: Object.freeze([...w.hostnames]), timezone: w.timezone }),
         profile: profileName,
         credentialKind: auth.kind,
         instance: Object.freeze({ flavor: cloud ? "cloud" : "self-hosted", baseUrl }),
         config: loaded,
         privacyFlag: flag,
-        secrets: () => auth.secrets(),
         async whoami() {
             const me = (await theClient().get("/api/me"));
             return { username: me?.user?.username ?? null, role: me?.user?.role ?? null, isAdmin: Boolean(me?.user?.isAdmin) };
@@ -243,7 +242,12 @@ export function connect(o = {}) {
             return { ...data, privacy: flag(true) };
         },
     });
+    SECRETS.set(harness, () => auth.secrets());
+    return harness;
 }
+/** The secrets a harness uses, for the CLI's output scrubbing only. Not exported by the package. */
+const SECRETS = new WeakMap();
+export const secretsOf = (h) => SECRETS.get(h)?.() ?? [];
 /** The privacy flag of a loaded config (the envelope's `privacy`): affected only when the answer used an unlocked capability. */
 export function privacyFlagOf(loaded, affected = false) {
     const name = loaded.config.privacy.profile;

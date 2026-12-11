@@ -5,10 +5,6 @@ export type CatalogueSource = {
     kind: "json";
     path: string;
 } | {
-    kind: "module";
-    path: string;
-    export: string;
-} | {
     kind: "ts-object";
     path: string;
     export: string;

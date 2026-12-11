@@ -126,8 +126,6 @@ export interface Harness {
     }): Promise<AttributionData>;
     /** The privacy flag of an answer (affected only when it used a capability the profile unlocks). */
     privacyFlag(affected?: boolean): PrivacyFlag;
-    /** The secrets in use (for scrubbing output); never print them. */
-    secrets(): string[];
     /** The credential's user (GET /api/me): throws auth/CREDENTIAL_REFUSED when the credential is refused. */
     whoami(): Promise<{
         username: string | null;
@@ -136,6 +134,7 @@ export interface Harness {
     }>;
 }
 export declare function connect(o?: ConnectOptions): Harness;
+export declare const secretsOf: (h: Harness) => string[];
 /** The privacy flag of a loaded config (the envelope's `privacy`): affected only when the answer used an unlocked capability. */
 export declare function privacyFlagOf(loaded: LoadedConfig, affected?: boolean): PrivacyFlag;
 /** The dated caveats of a website that fall inside a period, for one command. */

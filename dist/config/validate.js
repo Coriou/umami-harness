@@ -194,11 +194,21 @@ export function configProblems(raw) {
         crossChecks(value, problems);
     return { problems, value };
 }
+/** Freeze a value and everything it holds: a validated config cannot be changed afterwards (its privacy profile least of all). */
+function deepFreeze(x, seen = new WeakSet()) {
+    if (x && typeof x === "object" && !seen.has(x)) {
+        seen.add(x);
+        Object.freeze(x);
+        for (const v of Object.values(x))
+            deepFreeze(v, seen);
+    }
+    return x;
+}
 /** Validate a parsed config; throws one HarnessError (kind config) listing every problem. */
 export function validateConfig(raw, file = CONFIG_FILE) {
     const { problems, value } = configProblems(raw);
     if (!problems.length)
-        return value;
+        return deepFreeze(value);
     const notAcknowledged = problems.some((x) => x.path === ACK_PATH);
     throw new HarnessError({
         kind: "config",
