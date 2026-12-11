@@ -290,3 +290,28 @@ describe("malformed or odd Umami answers, through the real client", () => {
     expect(r.json().umami).toMatchObject({ version: { value: "unknown" } });
   });
 });
+
+describe("a widened profile from an explicit config (--config / UMAMI_HARNESS_CONFIG) is called out", () => {
+  const ATTRIBUTION = join(import.meta.dirname, "..", "fixtures", "project-attribution", "umami-harness.config.json");
+  const STRICT = join(PROJECT, "umami-harness.config.json");
+
+  it("with --config: a warning on stderr (text) and in warnings[] (JSON)", async () => {
+    const text = await cli(["traffic", "--config", ATTRIBUTION]);
+    expect(text.code).toBe(0);
+    expect(text.err).toContain('warning: the privacy profile "attribution" comes from');
+    const json = await cli(["traffic", "--config", ATTRIBUTION, "--json"]);
+    expect(json.json().warnings).toContainEqual(expect.objectContaining({ code: "profile_from_explicit_config" }));
+    expect(json.err).toBe("");
+  });
+
+  it("with UMAMI_HARNESS_CONFIG: the same", async () => {
+    const env = { UMAMI_API_KEY: KEY, UMAMI_HARNESS_CONFIG: ATTRIBUTION };
+    expect((await cli(["traffic"], { deps: { env } })).err).toContain('warning: the privacy profile "attribution" comes from');
+    expect((await cli(["traffic", "--json"], { deps: { env } })).json().warnings).toContainEqual(expect.objectContaining({ code: "profile_from_explicit_config" }));
+  });
+
+  it("a strict explicit config, or the discovered one: no warning", async () => {
+    expect((await cli(["traffic", "--config", STRICT])).err).toBe("");
+    expect((await cli(["traffic", "--json"])).json().warnings).not.toContainEqual(expect.objectContaining({ code: "profile_from_explicit_config" }));
+  });
+});
