@@ -5,7 +5,7 @@
  */
 import { createAuth } from "../client/auth.js";
 import { baseUrlOf } from "../client/flavor.js";
-import { createUmamiClient } from "../client/http.js";
+import { createUmamiClient, isCleartextRemote } from "../client/http.js";
 import { credentialEnv, loadConfig, processEnv, selectWebsite, tokenCacheFor } from "../config/load.js";
 import { isCloud } from "../config/types.js";
 import { validateConfig } from "../config/validate.js";
@@ -139,16 +139,20 @@ export function connect(o = {}) {
         async status() {
             enabled("status");
             const data = await readStatus(theClient(), { now: now(), credentialKind: auth.kind, website: site, configuredIds: Object.values(config.websites).map((x) => x.id), fixHints: w.fixHints });
-            if (profile.name === "strict")
-                return data;
-            return {
-                ...data,
-                findings: [...data.findings, {
-                        code: "privacy_profile_widened", severity: "attention",
-                        message: `the "${profile.name}" privacy profile is active (${loaded.display}): it unlocks ${profile.unlocked.join(", ")}; answers that use it are flagged and their small counts withheld`,
-                        suggestion: 'keep it only if the site\'s consent covers it; "privacy": { "profile": "strict" } turns it off',
-                    }],
-            };
+            const extra = [];
+            if (isCleartextRemote(baseUrl))
+                extra.push({
+                    code: "instance_cleartext", severity: "attention",
+                    message: `instance.url is plain http:// to another host (${baseUrl}): the ${auth.kind === "password" ? "password and token" : "API key"} cross the network unencrypted`,
+                    suggestion: "serve Umami over https:// and change instance.url",
+                });
+            if (profile.name !== "strict")
+                extra.push({
+                    code: "privacy_profile_widened", severity: "attention",
+                    message: `the "${profile.name}" privacy profile is active (${loaded.display}): it unlocks ${profile.unlocked.join(", ")}; answers that use it are flagged and their small counts withheld`,
+                    suggestion: 'keep it only if the site\'s consent covers it; "privacy": { "profile": "strict" } turns it off',
+                });
+            return extra.length ? { ...data, findings: [...data.findings, ...extra] } : data;
         },
         async segments() {
             enabled("segments");

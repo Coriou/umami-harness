@@ -8,7 +8,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { createAuth } from "../client/auth.js";
 import { detectVersion, versionVerdict } from "../client/detect.js";
 import { baseUrlOf, urlPath } from "../client/flavor.js";
-import { createUmamiClient } from "../client/http.js";
+import { createUmamiClient, isCleartextRemote } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor } from "../config/load.js";
 import { gitTop, isGitTracked } from "../config/paths.js";
 import { isCloud } from "../config/types.js";
@@ -101,7 +101,7 @@ export async function runDoctor(o) {
         add(file ? { id: "config.valid", status: "fail", message: e.message, ...(e.fix ? { fix: e.fix } : {}) } : { id: "config.valid", status: "skip", message: "no config" });
     }
     if (!loaded) {
-        for (const id of ["privacy.profile", "credential.present", "credential.format", "dotenv.ignored", "token_cache.location", "catalogue.readable", "instance.reachable", "instance.is_umami", "instance.version", "credential.works", "credential.least_privilege", "website.readable", "website.hostnames", "data.arriving"])
+        for (const id of ["privacy.profile", "credential.present", "credential.format", "dotenv.ignored", "token_cache.location", "catalogue.readable", "instance.tls", "instance.reachable", "instance.is_umami", "instance.version", "credential.works", "credential.least_privilege", "website.readable", "website.hostnames", "data.arriving"])
             skip(id, "needs a valid config");
         return { data: summarise(null, checks), loaded: null, version: null };
     }
@@ -181,6 +181,13 @@ export async function runDoctor(o) {
             add({ id: "catalogue.readable", status: "fail", website: key, message: firstLine(e), fix: e instanceof HarnessError && e.fix ? e.fix : `check websites.${key}.events.catalogue in ${loaded.display}` });
         }
     }
+    // instance.tls
+    if (cloud)
+        skip("instance.tls", "Umami Cloud");
+    else if (isCleartextRemote(baseUrl))
+        add({ id: "instance.tls", status: "warn", message: `${baseUrl} is plain http:// to another host: the credential crosses the network unencrypted`, fix: "serve Umami over https:// and change instance.url" });
+    else
+        add({ id: "instance.tls", status: "pass", message: baseUrl.startsWith("https:") ? "https" : "http to this machine (loopback)" });
     const remote = ["instance.reachable", "instance.is_umami", "instance.version", "credential.works", "credential.least_privilege", "website.readable", "website.hostnames", "data.arriving"];
     if (o.offline) {
         for (const id of remote)

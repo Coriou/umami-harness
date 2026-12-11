@@ -179,7 +179,7 @@ export function sanitizeResponse(path, body, o = {}) {
         const b = isObj(body) ? body : {};
         const data = b.data ?? [];
         // A `data` that is not a list stays null (status reports the listing unreadable), never a TypeError here.
-        return { data: Array.isArray(data) ? data.map((w) => (isObj(w) ? pick(w, ["id", "name", "domain", "teamId", "userId", "createdAt"]) : null)) : null, count: b.count ?? null };
+        return { data: Array.isArray(data) ? data.map((w) => (isObj(w) ? pick(w, ["id", "name", "domain", "teamId", "createdAt"]) : null)) : null, count: b.count ?? null };
     }
     if (/^\/api\/websites\/[^/]+\/segments$/.test(path)) {
         const b = isObj(body) ? body : {};

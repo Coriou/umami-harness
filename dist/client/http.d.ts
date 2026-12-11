@@ -11,6 +11,11 @@
 import { type NameFamilies } from "../privacy/names.js";
 import { type Profile } from "../privacy/profiles.js";
 import { type Flavor } from "./flavor.js";
+/**
+ * True when credentials would cross the network in clear: an `http:` URL to a host that is not this machine
+ * (localhost, *.localhost, 127.0.0.0/8, ::1).
+ */
+export declare function isCleartextRemote(url: string): boolean;
 export declare const MAX_TRIES = 4;
 /** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
 export declare const MAX_TRIES_500 = 2;
