@@ -52,7 +52,9 @@ Review every golden diff: it is a change to what users see.
   to a (local) Umami.
 - **Fixtures only from the synthetic lab.** Never record from a real instance; `record.mjs` refuses any host but
   localhost.
-- **Generic content.** Nothing about a particular site, company or person: `pnpm check:generic` greps for it.
+- **Generic content.** Nothing about a particular site, company or person: `pnpm check:generic` checks for it. Its
+  denylist is stored as salted SHA-256 digests, never as text; to add a term, run
+  `node scripts/check-generic.mjs --hash "the term"` locally and paste the printed entry (never the term).
 - **Docs generated from code stay generated.** `docs/privacy.md`'s tables come from the rules (`UPDATE_DOCS=1 pnpm
   vitest run test/docs.test.ts`).
 - **Conventional commits** (`feat:`, `fix:`, `docs:`, `ci:`, `build:`, `test:`, `refactor:`), and no AI attribution
