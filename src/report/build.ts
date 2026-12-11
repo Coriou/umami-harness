@@ -9,7 +9,7 @@ import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIde
 import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
 import type { Refusal } from "../core/segments.js";
 import { change, num, ratio, round, type Change } from "./format.js";
-import { SUPPORTED_UMAMI } from "../version.js";
+import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
 import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
 
 export type HostScope = readonly string[] | string;
@@ -523,13 +523,16 @@ const PROVISION_CHECK = "`umami-harness provision check` is the proof (it tries 
  * 3.5.x lists every team the user belongs to.
  */
 export const VISIBILITY_LOWER_BOUND = `Umami's website listing is a lower bound: 3.4.x lists a team's websites only to its owners and managers, so a view-only membership of another team is invisible (3.5.x lists them all); least privilege is NOT established by this listing: ${PROVISION_CHECK}`;
+/** The listing proves it (the doctor's credential.least_privilege rule): Umami 3.5+, complete, nothing beyond the configured websites, a view-only user. */
+export const VISIBILITY_COMPLETE = "Umami 3.5+ lists every website a user can read, this listing is complete, and it holds no website beyond the configured ones: least privilege is established for websites (`umami-harness provision check` also proves it)";
 export const VISIBILITY_UNKNOWN = `this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; ${PROVISION_CHECK}`;
 export const VISIBILITY_UNREADABLE = `the configured website is not readable with this credential, so its absence from /api/websites says nothing about the version; how many websites the credential can read is UNKNOWN; ${PROVISION_CHECK}`;
 
 export interface StatusData {
   instance: { baseUrl: string; flavor: string; heartbeat: boolean; version: { value: string; source: string } | null };
   credential: { kind: string; username: string | null; role: string | null; isAdmin: boolean; authType: string | null };
-  websites: { atLeast: number; listed: boolean; configured: number; note: string };
+  /** leastPrivilege: true only when the listing proves it (see VISIBILITY_COMPLETE); false means "not established". */
+  websites: { atLeast: number; listed: boolean; configured: number; leastPrivilege: boolean; note: string };
   website: { key: string; id: string; readable: boolean; firstEvent: string | null; lastEvent: string | null; hoursSinceLastEvent: number | null; productionViewsLast24h: number | null };
   findings: Finding[];
 }
@@ -594,6 +597,10 @@ export function buildStatus(o: StatusInput): StatusData {
   if (!listed && readable && !malformed) {
     findings.push({ code: "website_not_listed", severity: "info", message: `website ${websiteId} is not in /api/websites for this user: ${VISIBILITY_UNKNOWN}` });
   }
+  // The doctor's rule: on 3.5+ (an exact version) a complete listing of a view-only user's websites is the truth.
+  const v = o.version?.value ?? "";
+  const leastPrivilege = role === "view-only" && !me?.user?.isAdmin && listed && readable && !malformed && total === rows.length && !others.length
+    && /^\d+\.\d+\.\d+$/.test(v) && compareVersions(v, "3.5.0") >= 0;
   const daterange = o.daterange as { startDate?: string; endDate?: string } | null;
   const last = daterange?.endDate ?? null;
   const lastMs = last ? Date.parse(last) : NaN;
@@ -617,7 +624,7 @@ export function buildStatus(o: StatusInput): StatusData {
   return {
     instance: { baseUrl, flavor: o.flavor, heartbeat, version: o.version ?? null },
     credential: { kind: credentialKind, username: me?.user?.username ?? null, role, isAdmin: !!me?.user?.isAdmin, authType: me?.authType ?? null },
-    websites: { atLeast, listed, configured: configured.size, note: malformed ? `the listing could not be read; ${PROVISION_CHECK}` : !readable ? VISIBILITY_UNREADABLE : listed ? VISIBILITY_LOWER_BOUND : VISIBILITY_UNKNOWN },
+    websites: { atLeast, listed, configured: configured.size, leastPrivilege, note: malformed ? `the listing could not be read; ${PROVISION_CHECK}` : !readable ? VISIBILITY_UNREADABLE : leastPrivilege ? VISIBILITY_COMPLETE : listed ? VISIBILITY_LOWER_BOUND : VISIBILITY_UNKNOWN },
     website: { key: o.websiteKey, id: websiteId, readable, firstEvent: daterange?.startDate ?? null, lastEvent: last, hoursSinceLastEvent: hoursSinceLast, productionViewsLast24h: views24h },
     findings,
   };

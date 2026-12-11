@@ -49,6 +49,7 @@
       "atLeast": 1,
       "listed": false,
       "configured": 2,
+      "leastPrivilege": false,
       "note": "this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)"
     },
     "website": {

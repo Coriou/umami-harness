@@ -49,7 +49,8 @@
       "atLeast": 1,
       "listed": true,
       "configured": 2,
-      "note": "Umami's website listing is a lower bound: 3.4.x lists a team's websites only to its owners and managers, so a view-only membership of another team is invisible (3.5.x lists them all); least privilege is NOT established by this listing: `umami-harness provision check` is the proof (it tries every website)"
+      "leastPrivilege": true,
+      "note": "Umami 3.5+ lists every website a user can read, this listing is complete, and it holds no website beyond the configured ones: least privilege is established for websites (`umami-harness provision check` also proves it)"
     },
     "website": {
       "key": "shop",

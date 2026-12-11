@@ -46,6 +46,7 @@
       "atLeast": 1,
       "listed": false,
       "configured": 2,
+      "leastPrivilege": false,
       "note": "the configured website is not readable with this credential, so its absence from /api/websites says nothing about the version; how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)"
     },
     "website": {

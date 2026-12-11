@@ -141,6 +141,20 @@ const codes = (o: Partial<StatusInput> = {}) => buildStatus(statusInput(o)).find
 describe("status", () => {
   it("least privilege and fresh data: no finding", () => expect(codes()).toEqual([]));
 
+  it("least privilege is established only by doctor's rule: an exact 3.5+ version, a complete listing, nothing extra, view-only", () => {
+    const lp = (o: Partial<StatusInput>) => buildStatus(statusInput({ version: { value: "3.5.1", source: "telemetry" }, ...o })).websites.leastPrivilege;
+    expect(lp({})).toBe(true);
+    expect(renderStatus(buildStatus(statusInput({ version: { value: "3.5.1", source: "telemetry" } })))).toContain("least privilege established for websites");
+    expect(lp({ version: { value: "3.4.1", source: "telemetry" } })).toBe(false);
+    expect(lp({ version: { value: ">=3.5.0", source: "probe" } })).toBe(false);
+    expect(lp({ version: null })).toBe(false);
+    expect(lp({ websites: { data: [{ id: "W" }], count: 3 } })).toBe(false);
+    expect(lp({ websites: { data: [{ id: "W" }, { id: "X" }], count: 2 } })).toBe(false);
+    expect(lp({ me: { user: { username: "u", role: "user" } } })).toBe(false);
+    expect(lp({ websiteError: { status: 401, message: "no" } })).toBe(false);
+    expect(renderStatus(buildStatus(statusInput({ version: { value: "3.4.1", source: "telemetry" } })))).toContain("least privilege NOT established");
+  });
+
   it("admin, non-view-only, websites beyond the configured ones", () => {
     expect(codes({ me: { user: { username: "admin", role: "admin", isAdmin: true } } })).toEqual(["credential_admin"]);
     expect(codes({ me: { user: { username: "u", role: "user" } } })).toEqual(["credential_not_view_only"]);

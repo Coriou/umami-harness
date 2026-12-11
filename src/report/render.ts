@@ -173,8 +173,9 @@ export function renderRealtime(r: RealtimeData): string {
 export const renderFindings = (findings: readonly Finding[], { infoFixes = false } = {}): string[] =>
   findings.flatMap((f) => [`${f.severity === "attention" ? "!" : "·"} ${f.message}`, ...((f.severity === "attention" || infoFixes) && f.suggestion ? [`    fix: ${f.suggestion}`] : [])]);
 
-/** "sees at least N website(s)" or "sees UNKNOWN website(s) (…)": never an exact count, never least privilege from the listing. */
+/** "sees at least N website(s)" or "sees UNKNOWN website(s) (…)"; least privilege only when the listing proves it (doctor's rule). */
 export function visibilityText(websites: StatusData["websites"]): string {
+  if (websites.leastPrivilege) return `sees ${websites.atLeast} website(s), none beyond the configured ones (a complete listing on Umami 3.5+): least privilege established for websites`;
   const how = websites.listed ? `at least ${websites.atLeast} website(s)` : `UNKNOWN website(s) (at least ${websites.atLeast})`;
   return `sees ${how}; least privilege NOT established by this listing: run \`umami-harness provision check\``;
 }
