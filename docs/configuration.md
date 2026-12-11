@@ -44,7 +44,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 | `instance` | required | `{ "url": "https://umami.example.com" }` for a self-hosted instance: its `http(s)` origin plus an optional base path (no query, no fragment, no credentials). Or `{ "cloud": true, "region": "eu" \| "us" }` for Umami Cloud (`region` optional). |
 | `credentials` | `{}` | The **names** of the environment variables holding the credential, never values: `apiKeyEnv` (`UMAMI_API_KEY`), `usernameEnv` (`UMAMI_USERNAME`), `passwordEnv` (`UMAMI_PASSWORD`). |
 | `dotenv` | `".env"` | The dotenv file credentials may come from, relative to the project root, or `false` for the environment only. |
-| `defaultWebsite` | the first | The website key used without `--website`. |
+| `defaultWebsite` | the only website | The website key used without `--website`. Required when `websites` has more than one entry. |
 | `websites` | required | One or more websites, by a key you choose (lower case letters, digits and `-`, up to 40). |
 | `privacy` | `{}` | The privacy profile and narrowing options (below). |
 | `provision` | `{}` | Names used by `provision agent` (below). Self-hosted only. |
