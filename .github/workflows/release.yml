@@ -1,6 +1,10 @@
 name: Release
-# Pushing a tag vX.Y.Z publishes the GitHub release: the tarball (what `npx --package=<url>` runs) and its SHA256SUMS.
-# Nothing is published to npm.
+# Pushing a tag vX.Y.Z publishes the GitHub release: the tarball (what installs and `npx --package=<url>` run), its
+# SHA256SUMS and a build provenance attestation. Nothing is published to npm.
+#
+# Three jobs, so the write token never meets the toolchain: `build` (read-only) installs, checks and packs; `attest`
+# signs the tarball's provenance; `publish` (contents: write) installs nothing and runs no project code. Every action
+# is pinned to a commit SHA.
 on:
   push:
     tags: ["v*.*.*"]
@@ -9,14 +13,16 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -32,12 +38,14 @@ jobs:
       - name: dist/ is committed and up to date
         run: pnpm check:dist
       - name: Pack
-        run: pnpm pack --pack-destination "$RUNNER_TEMP"
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          pnpm pack --pack-destination "$RUNNER_TEMP/release"
       - name: The tarball's dist/ is the committed dist/
         run: |
           V="${GITHUB_REF_NAME#v}"
           mkdir "$RUNNER_TEMP/unpacked"
-          tar -xzf "$RUNNER_TEMP/umami-harness-$V.tgz" -C "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP/release/umami-harness-$V.tgz" -C "$RUNNER_TEMP/unpacked"
           diff -r dist "$RUNNER_TEMP/unpacked/package/dist"
           test -f "$RUNNER_TEMP/unpacked/package/assets/skill/SKILL.md"
           test -f "$RUNNER_TEMP/unpacked/package/schema/config.schema.json"
@@ -45,11 +53,11 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           cd "$RUNNER_TEMP"
-          npx --yes --package="file:$RUNNER_TEMP/umami-harness-$V.tgz" -- umami-harness --version | grep -q "umami-harness $V"
+          npx --yes --package="file:$RUNNER_TEMP/release/umami-harness-$V.tgz" -- umami-harness --version | grep -q "umami-harness $V"
       - name: Release notes and checksums
         run: |
           V="${GITHUB_REF_NAME#v}"
-          cd "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/release"
           sha256sum "umami-harness-$V.tgz" > SHA256SUMS
           TESTED=$(node -p 'require(process.argv[1]).SUPPORTED_UMAMI.tested.join(", ")' "$GITHUB_WORKSPACE/dist/version.js")
           {
@@ -57,11 +65,49 @@ jobs:
             echo
             awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' "$GITHUB_WORKSPACE/CHANGELOG.md"
             echo
-            echo "Run it: \`npx --yes --package=https://github.com/${GITHUB_REPOSITORY}/releases/download/v$V/umami-harness-$V.tgz -- umami-harness init\`"
+            echo "Install it: \`npm i -D https://github.com/${GITHUB_REPOSITORY}/releases/download/v$V/umami-harness-$V.tgz\`"
+            echo
+            echo "Verify it: \`gh attestation verify umami-harness-$V.tgz --repo ${GITHUB_REPOSITORY}\`"
           } > notes.md
-      - name: Publish the release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  attest:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/umami-harness-*.tgz
+
+  publish:
+    needs: attest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Publish the release (no checkout, no install, no project code)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" --title "umami-harness $V" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/umami-harness-$V.tgz" "$RUNNER_TEMP/SHA256SUMS"
+          cd release
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "umami-harness $V" --notes-file notes.md "umami-harness-$V.tgz" SHA256SUMS

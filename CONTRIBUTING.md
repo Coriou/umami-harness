@@ -69,6 +69,8 @@ when the newest Umami breaks the integration suite.
    section `## [X.Y.Z] - YYYY-MM-DD` (a test keeps them in step).
 2. `pnpm check && pnpm build`, commit, push, and wait for CI and Integration to pass.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`. `release.yml` checks everything again, packs, compares the tarball's
-   `dist/` with git's, and publishes the GitHub release with the tarball and `SHA256SUMS`.
+   `dist/` with git's (a read-only job), attests the tarball's build provenance, and publishes the GitHub release with
+   the tarball and `SHA256SUMS` (a job that installs and runs nothing). Actions are pinned to commit SHAs: update a
+   pin with its version comment. Attestations need the repository to be public (or GitHub Enterprise Cloud).
 
 There is no registry publish: the release tarball is the distribution.
