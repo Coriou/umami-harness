@@ -8,4 +8,8 @@ export { PROFILES } from "./privacy/profiles.js";
 export type { Profile, ProfileName, Endpoint } from "./privacy/profiles.js";
 export { isIdentifierLike, isAcquisitionLike } from "./privacy/names.js";
 export { looksPersonal, WITHHELD } from "./privacy/personal.js";
+export { loadConfig, credentialEnv, selectWebsite } from "./config/load.js";
+export { validateConfig } from "./config/validate.js";
+export type { HarnessConfig, LoadedConfig, WebsiteConfig, CatalogueSource } from "./config/types.js";
+export { readCatalogue, parseTsObjectCatalogue } from "./core/catalogue/index.js";
 export { run, main } from "./cli/main.js";

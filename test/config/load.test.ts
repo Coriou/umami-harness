@@ -1,0 +1,213 @@
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { HarnessError } from "../../src/errors.js";
+import { parseDotenv, readDotenv } from "../../src/config/dotenv.js";
+import { credentialEnv, findConfig, loadConfig, selectWebsite, tokenCacheFor } from "../../src/config/load.js";
+import { displayPath, gitTop, isInside, protectedRoots, realish, repositoryRoots, tokenCachePath } from "../../src/config/paths.js";
+
+const SITE = "11111111-2222-4333-8444-555555555555";
+const CONFIG = (extra: object = {}) => JSON.stringify({ version: 1, instance: { url: "https://umami.example.com" }, websites: { site: { id: SITE } }, ...extra });
+
+let dir: string;
+beforeEach(() => {
+  dir = realish(mkdtempSync(join(tmpdir(), "umami-harness-load-")));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const thrown = (f: () => unknown): HarnessError => {
+  try {
+    f();
+  } catch (e) {
+    expect(e).toBeInstanceOf(HarnessError);
+    return e as HarnessError;
+  }
+  throw new Error("no error");
+};
+
+describe("discovery", () => {
+  it("walks up from cwd to the nearest config; the project root is the file's directory", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG());
+    mkdirSync(join(dir, "a", "b"), { recursive: true });
+    const l = loadConfig({ cwd: join(dir, "a", "b"), env: {} });
+    expect(l.file).toBe(join(dir, "umami-harness.config.json"));
+    expect(l.root).toBe(dir);
+    expect(l.discovered).toBe(true);
+    expect(l.display).toBe(join(dir, "umami-harness.config.json"));
+    expect(loadConfig({ cwd: dir, env: {} }).display).toBe("umami-harness.config.json");
+  });
+
+  it("stops at the first directory holding .git (inclusive)", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG());
+    mkdirSync(join(dir, "repo", ".git"), { recursive: true });
+    mkdirSync(join(dir, "repo", "src"));
+    const e = thrown(() => findConfig({ cwd: join(dir, "repo", "src"), env: {} }));
+    expect(e.code).toBe("CONFIG_NOT_FOUND");
+    expect(e.message).toBe(`no umami-harness.config.json in ${join(dir, "repo", "src")} or its parents up to ${join(dir, "repo")}`);
+    expect(e.fix).toBe('run "umami-harness init" in your project root');
+  });
+
+  it("--config, then UMAMI_HARNESS_CONFIG, win over discovery; a missing file says which", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG());
+    writeFileSync(join(dir, "lab.json"), CONFIG({ dotenv: false }));
+    expect(findConfig({ cwd: dir, configPath: "lab.json", env: { UMAMI_HARNESS_CONFIG: "nope.json" } })).toEqual({ file: join(dir, "lab.json"), discovered: false });
+    expect(findConfig({ cwd: dir, env: { UMAMI_HARNESS_CONFIG: join(dir, "lab.json") } }).file).toBe(join(dir, "lab.json"));
+    expect(thrown(() => findConfig({ cwd: dir, configPath: "x.json", env: {} })).message).toContain("(--config)");
+    expect(thrown(() => findConfig({ cwd: dir, env: { UMAMI_HARNESS_CONFIG: "x.json" } })).message).toContain("(UMAMI_HARNESS_CONFIG)");
+    expect(loadConfig({ cwd: dir, configPath: "lab.json", env: {} }).discovered).toBe(false);
+  });
+
+  it("an invalid file is a config error naming the file", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), "{ nope");
+    expect(thrown(() => loadConfig({ cwd: dir, env: {} })).message).toMatch(/^umami-harness\.config\.json:1:3 is not valid JSON/);
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ zzz: 1 }));
+    expect(thrown(() => loadConfig({ cwd: dir, env: {} })).code).toBe("CONFIG_INVALID");
+  });
+
+  it("selects the website: --website, else defaultWebsite, else the only one", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG());
+    const { config } = loadConfig({ cwd: dir, env: {} });
+    expect(selectWebsite(config)).toBe("site");
+    expect(selectWebsite(config, "site")).toBe("site");
+    expect(thrown(() => selectWebsite(config, "blog"))).toMatchObject({ code: "WEBSITE_UNKNOWN", message: 'no website "blog" in the config (websites: site)' });
+    expect(selectWebsite({ ...config, defaultWebsite: "b", websites: { ...config.websites, b: config.websites.site! } })).toBe("b");
+  });
+});
+
+describe("dotenv", () => {
+  it("parses KEY=VALUE, export, quotes, comments; the first occurrence wins; no interpolation", () => {
+    expect(parseDotenv([
+      "# a comment", "", "A=1", "export B = two words  # trailing comment", "C=\"quoted # not a comment\"", "D='single'", "A=again",
+      "E=$A", "F=", "not a line", "G=x#y", "\uFEFFH=1",
+    ].join("\n"))).toEqual({ A: "1", B: "two words", C: "quoted # not a comment", D: "single", E: "$A", F: "", G: "x#y", H: "1" });
+    expect(parseDotenv("\uFEFFH=1\r\nI=2")).toEqual({ H: "1", I: "2" });
+  });
+
+  it("a missing file is null, not an error", () => {
+    expect(readDotenv(join(dir, "nope"))).toBeNull();
+    writeFileSync(join(dir, ".env"), "K=v");
+    expect(readDotenv(join(dir, ".env"))).toEqual({ K: "v" });
+  });
+
+  it("credentialEnv: the environment wins, then the dotenv file; only the named variables; where each came from", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ credentials: { apiKeyEnv: "MY_KEY" } }));
+    writeFileSync(join(dir, ".env"), "MY_KEY=from-file\nUMAMI_USERNAME=u\nOTHER_SECRET=never-read\n");
+    const l = loadConfig({ cwd: dir, env: {} });
+    const c = credentialEnv(l, { env: { UMAMI_PASSWORD: "p" } });
+    expect(c.values).toEqual({ MY_KEY: { value: "from-file", source: ".env" }, UMAMI_USERNAME: { value: "u", source: ".env" }, UMAMI_PASSWORD: { value: "p", source: "environment" } });
+    expect(c).toMatchObject({ dotenvFile: join(dir, ".env"), dotenvFound: true });
+    expect(JSON.stringify(c)).not.toContain("never-read");
+    expect(credentialEnv(l, { env: { MY_KEY: "from-env" } }).values.MY_KEY).toEqual({ value: "from-env", source: "environment" });
+    writeFileSync(join(dir, "other.env"), "MY_KEY=other\n");
+    expect(credentialEnv(l, { env: {}, dotenvPath: "other.env", cwd: dir }).values.MY_KEY?.value).toBe("other");
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ credentials: { apiKeyEnv: "MY_KEY" }, dotenv: false }));
+    expect(credentialEnv(loadConfig({ cwd: dir, env: {} }), { env: {} })).toEqual({ values: {}, dotenvFile: null, dotenvFound: false });
+  });
+});
+
+describe("where the token cache may live", () => {
+  it("defaults: UMAMI_HARNESS_TOKEN_CACHE, else XDG_CACHE_HOME, else ~/.cache (Windows: LOCALAPPDATA)", () => {
+    expect(tokenCachePath({ UMAMI_HARNESS_TOKEN_CACHE: "~/t.json" }, { home: "/h" })).toEqual({ path: "/h/t.json", fromEnv: true });
+    expect(tokenCachePath({ XDG_CACHE_HOME: "/x" }, { home: "/h" })).toEqual({ path: "/x/umami-harness/tokens.json", fromEnv: false });
+    expect(tokenCachePath({}, { home: "/h", platform: "linux" })).toEqual({ path: "/h/.cache/umami-harness/tokens.json", fromEnv: false });
+    expect(tokenCachePath({ LOCALAPPDATA: "C:\\L" }, { home: "/h", platform: "win32" }).path).toContain("umami-harness");
+  });
+
+  const project = () => {
+    const root = join(dir, "proj");
+    mkdirSync(join(root, ".git"), { recursive: true });
+    writeFileSync(join(root, "umami-harness.config.json"), CONFIG());
+    return loadConfig({ cwd: root, env: {} });
+  };
+  const refusedAt = (p: string, l = project()) => {
+    const e = thrown(() => tokenCacheFor(l, { UMAMI_HARNESS_TOKEN_CACHE: p }));
+    expect(e.code).toBe("TOKEN_CACHE_IN_PROJECT");
+    expect(e.fix).toContain("unset UMAMI_HARNESS_TOKEN_CACHE");
+  };
+
+  it("refuses a cache inside the project (a config error naming the variable), accepts one outside", () => {
+    const l = project();
+    refusedAt(join(l.root, "t.json"), l);
+    refusedAt(join(l.root, ".cache", "t.json"), l);
+    refusedAt(`${l.root}/src/../x.json`, l);
+    expect(tokenCacheFor(l, { UMAMI_HARNESS_TOKEN_CACHE: join(dir, "elsewhere", "t.json") })).toBe(join(dir, "elsewhere", "t.json"));
+  });
+
+  it("refuses an XDG cache inside the project too (fix: set the variable elsewhere)", () => {
+    const l = project();
+    const e = thrown(() => tokenCacheFor(l, { XDG_CACHE_HOME: join(l.root, "cache") }));
+    expect(e.code).toBe("TOKEN_CACHE_IN_PROJECT");
+    expect(e.fix).toContain("set UMAMI_HARNESS_TOKEN_CACHE to a path outside the project");
+  });
+
+  it("the project root in another letter case (a case-insensitive volume)", () => {
+    const l = project();
+    const swapped = l.root.replace(/[a-z]/gi, (c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()));
+    if (!existsSync(swapped)) return; // a case-sensitive filesystem
+    refusedAt(join(swapped, "t.json"), l);
+  });
+
+  it("a symlinked directory pointing into the project", () => {
+    const l = project();
+    symlinkSync(l.root, join(dir, "into-repo"));
+    refusedAt(join(dir, "into-repo", "t.json"), l);
+    refusedAt(join(dir, "into-repo", "absent", "t.json"), l);
+  });
+
+  it("the main checkout and every other worktree of the same repository (a worktree's .git is a file)", () => {
+    const main = join(dir, "main");
+    for (const [name, rel] of [["a", "wt-a"], ["b", "far/wt-b"]] as const) {
+      const gitdir = join(main, ".git", "worktrees", name);
+      mkdirSync(gitdir, { recursive: true });
+      mkdirSync(join(dir, rel), { recursive: true });
+      writeFileSync(join(gitdir, "commondir"), "../..\n");
+      writeFileSync(join(gitdir, "gitdir"), `${join(dir, rel, ".git")}\n`);
+      writeFileSync(join(dir, rel, ".git"), `gitdir: ${gitdir}\n`);
+    }
+    writeFileSync(join(dir, "wt-a", "umami-harness.config.json"), CONFIG());
+    const fromA = loadConfig({ cwd: join(dir, "wt-a"), env: {} });
+    refusedAt(join(main, "t.json"), fromA);
+    refusedAt(join(main, "src", "t.json"), fromA);
+    refusedAt(join(dir, "far", "wt-b", "t.json"), fromA);
+    expect(tokenCacheFor(fromA, { UMAMI_HARNESS_TOKEN_CACHE: join(dir, "far", "t.json") })).toBe(join(dir, "far", "t.json"));
+    expect(repositoryRoots(main).sort()).toEqual([main, join(dir, "wt-a"), join(dir, "far", "wt-b")].sort());
+    // a relative gitdir, and a .git file that cannot be read as one: the root itself is still in
+    writeFileSync(join(dir, "wt-a", ".git"), "gitdir: ../main/.git/worktrees/a\n");
+    expect(repositoryRoots(join(dir, "wt-a"))).toContain(main);
+    writeFileSync(join(dir, "wt-a", ".git"), "garbage");
+    expect(repositoryRoots(join(dir, "wt-a"))).toEqual([join(dir, "wt-a")]);
+    // a gitdir without commondir under …/worktrees/<name>
+    rmSync(join(main, ".git", "worktrees", "a", "commondir"));
+    writeFileSync(join(dir, "wt-a", ".git"), `gitdir: ${join(main, ".git", "worktrees", "a")}\n`);
+    expect(repositoryRoots(join(dir, "wt-a"))).toContain(main);
+  });
+
+  it("a project in a subdirectory of a repository protects the whole repository", () => {
+    mkdirSync(join(dir, "repo", ".git"), { recursive: true });
+    mkdirSync(join(dir, "repo", "apps", "web"), { recursive: true });
+    expect(protectedRoots(join(dir, "repo", "apps", "web")).sort()).toEqual([join(dir, "repo"), join(dir, "repo", "apps", "web")].sort());
+    expect(gitTop(join(dir, "repo", "apps"))).toBe(join(dir, "repo"));
+    expect(gitTop("/")).toBeNull();
+  });
+
+  it("helpers", () => {
+    expect(isInside(dir, join(dir, "a"))).toBe(true);
+    expect(isInside(join(dir, "a"), dir)).toBe(false);
+    expect(displayPath(join(dir, "x"), dir)).toBe("x");
+    expect(displayPath("/elsewhere/x", dir)).toBe("/elsewhere/x");
+    expect(realish(join(dir, "no", "such"))).toBe(join(dir, "no", "such"));
+    expect(resolve(realish("relative-x"))).toContain("relative-x");
+  });
+});
+
+describe("an unreadable config file", () => {
+  it("is a config error", () => {
+    if (process.getuid?.() === 0) return; // root reads anything
+    const f = join(dir, "umami-harness.config.json");
+    writeFileSync(f, CONFIG());
+    chmodSync(f, 0o000);
+    expect(thrown(() => loadConfig({ cwd: dir, env: {} })).message).toMatch(/cannot read umami-harness\.config\.json \(EACCES\)/);
+    chmodSync(f, 0o600);
+  });
+});

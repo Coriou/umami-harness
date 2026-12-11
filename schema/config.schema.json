@@ -1,0 +1,610 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json",
+  "title": "umami-harness configuration",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "the JSON Schema URL (editors use it)"
+    },
+    "version": {
+      "const": 1,
+      "description": "the config format version"
+    },
+    "instance": {
+      "description": "the Umami instance",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "a self-hosted instance",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "the instance's http(s) origin plus an optional base path"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Umami Cloud (api.umami.is)",
+          "properties": {
+            "cloud": {
+              "const": true
+            },
+            "region": {
+              "type": "string",
+              "enum": [
+                "eu",
+                "us"
+              ]
+            }
+          },
+          "required": [
+            "cloud"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "credentials": {
+      "type": "object",
+      "description": "names of environment variables, never values",
+      "properties": {
+        "apiKeyEnv": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "default": "UMAMI_API_KEY"
+        },
+        "usernameEnv": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "default": "UMAMI_USERNAME"
+        },
+        "passwordEnv": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "default": "UMAMI_PASSWORD"
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "dotenv": {
+      "description": "the dotenv file credentials may come from (relative to the project root), or false",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        {
+          "const": false
+        }
+      ],
+      "default": ".env"
+    },
+    "defaultWebsite": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "websites": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "hostnames": {
+            "type": "array",
+            "description": "the hostnames whose traffic counts; [] = no hostname filter",
+            "items": {
+              "type": "string",
+              "pattern": "^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\\d{1,5})?$"
+            },
+            "maxItems": 50,
+            "uniqueItems": true,
+            "default": []
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone for calendar days",
+            "default": "UTC"
+          },
+          "defaultDays": {
+            "type": "integer",
+            "description": "the default period, in days",
+            "minimum": 1,
+            "maximum": 730,
+            "default": 28
+          },
+          "staleHours": {
+            "type": "integer",
+            "description": "no data for this long needs a look",
+            "minimum": 1,
+            "maximum": 720,
+            "default": 24
+          },
+          "events": {
+            "type": "object",
+            "properties": {
+              "catalogue": {
+                "description": "where the project's event catalogue (every event it means to send) is read from",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "description": "no catalogue: no never-fired list",
+                    "properties": {
+                      "kind": {
+                        "const": "none"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "a JSON file holding [\"a\",\"b\"] or { \"events\": [\"a\",\"b\"] }",
+                    "properties": {
+                      "kind": {
+                        "const": "json"
+                      },
+                      "path": {
+                        "type": "string",
+                        "description": "relative to the project root",
+                        "pattern": "\\.json$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "a module imported as is (no path aliases); the export is a string array or an object of strings",
+                    "properties": {
+                      "kind": {
+                        "const": "module"
+                      },
+                      "path": {
+                        "type": "string",
+                        "pattern": "\\.(m?js|m?ts)$"
+                      },
+                      "export": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path",
+                      "export"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "description": "read statically: export const <export> = { … } of string literals, nested up to 3 levels",
+                    "properties": {
+                      "kind": {
+                        "const": "ts-object"
+                      },
+                      "path": {
+                        "type": "string",
+                        "pattern": "\\.(tsx?|m?js)$"
+                      },
+                      "export": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "path",
+                      "export"
+                    ],
+                    "additionalProperties": false
+                  }
+                ],
+                "default": {
+                  "kind": "none"
+                }
+              },
+              "known": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "why (shown next to the event)",
+                      "minLength": 1,
+                      "maxLength": 300
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 500,
+                "default": []
+              },
+              "legacy": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "prefix": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "description": "why (shown next to the event)",
+                          "minLength": 1,
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "prefix",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "description": "why (shown next to the event)",
+                          "minLength": 1,
+                          "maxLength": 300
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "maxItems": 500,
+                "default": []
+              },
+              "valueProperties": {
+                "type": "array",
+                "description": "event properties whose aggregated VALUES may be read",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,100}$"
+                },
+                "maxItems": 200,
+                "uniqueItems": true,
+                "default": []
+              }
+            },
+            "additionalProperties": false,
+            "default": {}
+          },
+          "funnels": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "shown as the funnel's name",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "aggregate": {
+                  "type": "object",
+                  "description": "aggregate counts per step (visitors of the pages, then occurrences of each event): never per visitor",
+                  "properties": {
+                    "pages": {
+                      "type": "array",
+                      "description": "the pages whose visitors are step 1",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\/[^\\s?#]{0,300}$"
+                      },
+                      "minItems": 1,
+                      "maxItems": 10
+                    },
+                    "steps": {
+                      "type": "array",
+                      "description": "events counted after it (occurrences)",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                      },
+                      "minItems": 1,
+                      "maxItems": 10
+                    },
+                    "side": {
+                      "type": "array",
+                      "description": "events reported next to it",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_.:-]{1,50}$"
+                      },
+                      "maxItems": 10,
+                      "default": []
+                    }
+                  },
+                  "required": [
+                    "pages",
+                    "steps"
+                  ],
+                  "additionalProperties": false
+                },
+                "ordered": {
+                  "type": "object",
+                  "description": "Umami's ordered funnel engine: sessions that did each step after the previous one",
+                  "properties": {
+                    "steps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^(path:\\*?\\/[A-Za-z0-9._~\\-/*]{0,200}|event:[A-Za-z0-9_.:-]{1,50})$"
+                      },
+                      "minItems": 2,
+                      "maxItems": 8
+                    },
+                    "windowMinutes": {
+                      "type": "integer",
+                      "description": "minutes between consecutive steps",
+                      "minimum": 1,
+                      "maximum": 10080,
+                      "default": 60
+                    }
+                  },
+                  "required": [
+                    "steps"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "maxProperties": 20,
+            "default": {}
+          },
+          "defaultFunnel": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "caveats": {
+            "type": "array",
+            "description": "dated notes printed under answers whose period contains `at`",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "commands": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "status",
+                      "segments",
+                      "traffic",
+                      "pages",
+                      "sources",
+                      "events",
+                      "funnel",
+                      "goal",
+                      "journeys",
+                      "realtime",
+                      "privacy",
+                      "attribution"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "at",
+                "commands",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50,
+            "default": []
+          },
+          "fixHints": {
+            "type": "object",
+            "description": "project text appended to fix lines",
+            "properties": {
+              "tracker": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "events": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "privacy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "additionalProperties": false,
+            "default": {}
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "minProperties": 1,
+      "maxProperties": 20
+    },
+    "privacy": {
+      "type": "object",
+      "description": "the privacy profile (strict by default) and narrowing options",
+      "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "strict",
+            "attribution"
+          ],
+          "default": "strict"
+        },
+        "acknowledge": {
+          "type": "string",
+          "description": "required, exact sentence, when profile is not strict"
+        },
+        "journeyMinVisits": {
+          "type": "integer",
+          "description": "may only be raised",
+          "minimum": 5,
+          "maximum": 1000,
+          "default": 5
+        },
+        "minCount": {
+          "type": "integer",
+          "description": "attribution only; may only be raised",
+          "minimum": 5,
+          "maximum": 1000
+        },
+        "disabledCommands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "status",
+              "segments",
+              "traffic",
+              "pages",
+              "sources",
+              "events",
+              "funnel",
+              "goal",
+              "journeys",
+              "realtime",
+              "privacy",
+              "attribution"
+            ]
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "extraIdentifierNames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$"
+          },
+          "maxItems": 200,
+          "uniqueItems": true,
+          "default": []
+        },
+        "extraAcquisitionNames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]{1,100}$"
+          },
+          "maxItems": 200,
+          "uniqueItems": true,
+          "default": []
+        },
+        "policyRef": {
+          "type": "string",
+          "description": "printed in every privacy_guard message",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "provision": {
+      "type": "object",
+      "description": "self-hosted only: names used by provision agent",
+      "properties": {
+        "agentUsername": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.@-]{1,60}$",
+          "default": "umami-harness-agent"
+        },
+        "teamName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "keyNamePrefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]{1,40}$",
+          "default": "umami-harness-"
+        },
+        "adminUsername": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "default": "admin"
+        },
+        "adminPasswordFileEnv": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "default": "UMAMI_ADMIN_PASSWORD_FILE"
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    }
+  },
+  "required": [
+    "version",
+    "instance",
+    "websites"
+  ],
+  "additionalProperties": false
+}

@@ -32,5 +32,7 @@ jobs:
       - run: pnpm test:coverage
       - name: dist/ is committed and up to date
         run: pnpm check:dist
+      - name: schema/ is generated from the source
+        run: pnpm gen:schema && git diff --exit-code -- schema
       - name: Generic-content guard
         run: pnpm check:generic
