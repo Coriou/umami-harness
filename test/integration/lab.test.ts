@@ -141,6 +141,9 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(ed.events.find((x) => x.name === "pricing_view")?.total).toBe(29);
     const td = (await cli(["traffic", "--by", "day", ...period, "--json"], { env })).json().data as { series: { views: number }[] };
     expect(td.series.reduce((a, d) => a + d.views, 0)).toBe(289);
+    // events --event NAME leads with the occurrence count (16 fired, whatever data they carried).
+    const ev = await cli(["events", "--event", "signup_click", ...period], { env });
+    expect(ev.stdout.split("\n")[1]).toBe("signup_click: 16 occurrences in the period, 0 in the previous one");
   });
 
   it("a long --by day series is daily, not month totals labelled as days", async () => {

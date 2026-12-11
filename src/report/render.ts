@@ -2,7 +2,7 @@
 
 import { describeFilter } from "../core/segments.js";
 import type {
-  AttributionData, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FilterInfo, Finding, FunnelData, FunnelStep, GoalData,
+  AttributionData, EventPropertiesData, EventSeriesData, Occurrences, EventsByPageData, EventsData, EventValuesData, FilterInfo, Finding, FunnelData, FunnelStep, GoalData,
   JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData, TrafficMetrics,
 } from "./build.js";
 import { PAGE_KINDS, TRAFFIC_MEANING, withHint } from "./build.js";
@@ -65,10 +65,16 @@ export function renderEvents(e: EventsData, o: { fixHint?: string } = {}): strin
   return out.join("\n");
 }
 
+/** "signup_click: 16 occurrences in the period, 0 in the previous one": first, so "no data" never reads as "did not fire". */
+const occurrencesLine = (event: string, o: Occurrences): string =>
+  o.current === null ? `${event}: occurrences unknown (more than 500 event names in the period)` : `${event}: ${o.current} occurrence${o.current === 1 ? "" : "s"} in the period, ${o.previous ?? "?"} in the previous one`;
+const noData = (o: Occurrences): string => (o.current === 0 ? "none: the event did not fire in the period" : "none: the event fired without data");
+
 export function renderEventProperties(p: EventPropertiesData): string {
   return [
     `Properties of ${p.event}, ${p.period.label} (${hostsLabel(p.hostnames)})`,
-    p.properties.length ? table([["property", "type", "count"], ...p.properties.map((x) => [x.name, x.type, String(x.count)])]) : "none (the event carries no data, or did not fire)",
+    occurrencesLine(p.event, p.occurrences),
+    p.properties.length ? table([["property", "type", "count"], ...p.properties.map((x) => [x.name, x.type, String(x.count)])]) : noData(p.occurrences),
     `· ${p.meaning}`,
   ].join("\n");
 }
@@ -103,8 +109,8 @@ export function renderEventsByPage(r: EventsByPageData): string {
 }
 
 export function renderEventValues(r: EventValuesData): string {
-  const out = [`Property values of ${r.event}, ${r.period.label} (${hostsLabel(r.hostnames)})`];
-  if (!r.properties.length) out.push("none (the event carries no data, or did not fire)");
+  const out = [`Property values of ${r.event}, ${r.period.label} (${hostsLabel(r.hostnames)})`, occurrencesLine(r.event, r.occurrences)];
+  if (!r.properties.length) out.push(noData(r.occurrences));
   for (const p of r.properties) {
     out.push("", `${p.name}  (${p.count} sent)`);
     if (p.values) out.push(p.values.length ? table(p.values.map((v) => [`  ${v.value}`, String(v.count)])) : "  no values");

@@ -38,7 +38,11 @@
       "www.example.com"
     ],
     "event": "signup_done",
-    "meaning": "property names and how many times each was sent; values are never read",
+    "occurrences": {
+      "current": 15,
+      "previous": 0
+    },
+    "meaning": "occurrences = times the event fired; property names and how many times each was sent; values are never read",
     "properties": [
       {
         "name": "plan",

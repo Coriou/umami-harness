@@ -139,7 +139,7 @@ describe("transport", () => {
     expect(e2.fix).toContain("umami-harness doctor");
     const e3 = await err(client(scripted([{ status: 404, body: { error: { message: "Not found", code: "not-found", status: 404 } } }]).fetch).website("/daterange"));
     expect(e3).toMatchObject({ code: "WEBSITE_NOT_READABLE" });
-    expect(e3.fix).toContain("make it a member of the team that owns the website");
+    expect(e3.fix).toContain("if it belongs to the admin user, transfer it to one");
     const e4 = await err(client(scripted([{ status: 400, body: { error: "Bad request" } }]).fetch).get("/api/me"));
     expect(e4).toMatchObject({ kind: "upstream", code: "UMAMI_ERROR", status: 400 });
     expect(e4.message).toBe("GET /api/me → HTTP 400: Bad request");

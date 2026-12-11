@@ -135,8 +135,9 @@ export async function readSegments(client: UmamiClient, profile: Profile) {
   return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });
 }
 
+const EVENT_METRICS_LIMIT = 500;
 const eventCounts = (client: UmamiClient, range: Range, hosts: Hosts, page: string | null = null, scope: Scope | null = null) =>
-  client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: 500 });
+  client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: EVENT_METRICS_LIMIT });
 
 export async function readEvents(client: UmamiClient, o: ReadOptions & { catalogue: readonly string[] | null; catalogueKind: string; rules: EventRules; page?: string | null }) {
   const { period, hosts, page = null, scope = null } = o;
@@ -174,8 +175,21 @@ export async function readEventsByPage(client: UmamiClient, o: ReadOptions & { l
 /** One event's property names: /event-data/events is read WITHOUT `event` (with it, Umami answers values) and narrowed here. */
 export async function readEventProperties(client: UmamiClient, o: ReadOptions & { event: string }) {
   const { period, hosts, event } = o;
-  const rows = await client.website("/event-data/events", { ...period.current, ...hostFilter(hosts) });
-  return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows });
+  // The occurrence counts first, so "no data" can never be read as "did not fire".
+  const [rows, current, previous] = await Promise.all([
+    client.website("/event-data/events", { ...period.current, ...hostFilter(hosts) }),
+    eventCounts(client, period.current, hosts),
+    eventCounts(client, period.previous, hosts),
+  ]);
+  return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows, occurrences: { current: occurrencesOf(current, event), previous: occurrencesOf(previous, event) } });
+}
+
+/** One event's count in a /metrics?type=event answer: 0 when absent from a complete list, null when the list may be cut. */
+function occurrencesOf(rows: unknown, event: string): number | null {
+  const list = (Array.isArray(rows) ? rows : []) as { x?: unknown; y?: unknown }[];
+  const hit = list.find((r) => r.x === event);
+  if (hit) return Number(hit.y) || 0;
+  return list.length >= EVENT_METRICS_LIMIT ? null : 0;
 }
 
 /**
@@ -192,7 +206,7 @@ export async function readEventValues(client: UmamiClient, o: ReadOptions & { ev
     else if (!o.valueProperties.includes(p.name)) properties.push({ ...p, withheld: "not on the project's list (events.valueProperties in umami-harness.config.json)" });
     else properties.push({ ...p, values: await client.website("/event-data/values", { ...period.current, ...hostFilter(hosts), eventName: event, propertyName: p.name }) });
   }
-  return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties });
+  return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties, occurrences: names.occurrences });
 }
 
 export async function readFunnel(client: UmamiClient, o: ReadOptions & { funnel: AggregateFunnel }) {

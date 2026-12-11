@@ -38,6 +38,10 @@
       "www.example.com"
     ],
     "event": "pricing_view",
+    "occurrences": {
+      "current": 28,
+      "previous": 19
+    },
     "meaning": "per property: how many times each value was sent (top 100, aggregate); values of properties off the allow-list are withheld",
     "properties": [
       {

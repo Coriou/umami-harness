@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  TRAFFIC_MEANING, buildBreakdown, buildEventValues, buildEvents, buildPages, buildPrivacy, buildRealtime, buildStatus, buildTraffic, classifyUncatalogued,
+  TRAFFIC_MEANING, buildBreakdown, buildEventProperties, buildEventValues, buildEvents, buildPages, buildPrivacy, buildRealtime, buildStatus, buildTraffic, classifyUncatalogued,
   dailySeries, trafficMetrics, withHint, type StatusInput,
 } from "../../src/report/build.js";
 import { change, fmtDelta, fmtDuration, fmtPct, fmtPoints, hostsLabel, num, table } from "../../src/report/format.js";
-import { renderEvents, renderPrivacy, renderRealtime, renderStatus, renderTraffic } from "../../src/report/render.js";
+import { renderEventProperties, renderEvents, renderPrivacy, renderRealtime, renderStatus, renderTraffic } from "../../src/report/render.js";
 
 const period = { label: "last 28 day(s)", current: { start: "a", end: "b" }, previous: { start: "c", end: "d" } };
 const RULES = { known: [{ name: "share_click", reason: "shared button" }], legacy: [{ prefix: "old_", reason: "retired" }, { name: "gone", reason: "renamed" }] };
@@ -110,9 +110,19 @@ describe("events", () => {
   });
 
   it("values: the counts of a withheld property, never values", () => {
-    expect(buildEventValues({ period, hosts: "all", event: "e", properties: [{ name: "a", count: 2, values: [{ value: "x", total: "2" }] }, { name: "b", count: 1, withheld: "why" }, { name: "c", count: 1 }] }).properties).toEqual([
+    expect(buildEventValues({ period, hosts: "all", event: "e", occurrences: { current: 2, previous: 0 }, properties: [{ name: "a", count: 2, values: [{ value: "x", total: "2" }] }, { name: "b", count: 1, withheld: "why" }, { name: "c", count: 1 }] }).properties).toEqual([
       { name: "a", count: 2, values: [{ value: "x", count: 2 }] }, { name: "b", count: 1, withheld: "why" }, { name: "c", count: 1, withheld: "withheld" },
     ]);
+  });
+});
+
+describe("events --event NAME", () => {
+  it("prints the occurrence count first, so no data never reads as did not fire", () => {
+    const at = (current: number | null) => renderEventProperties(buildEventProperties({ period, hosts: "all", event: "signup_click", rows: [], occurrences: { current, previous: 0 } }));
+    expect(at(16).split("\n")[1]).toBe("signup_click: 16 occurrences in the period, 0 in the previous one");
+    expect(at(16)).toContain("none: the event fired without data");
+    expect(at(0)).toContain("none: the event did not fire in the period");
+    expect(at(null)).toContain("occurrences unknown");
   });
 });
 

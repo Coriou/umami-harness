@@ -38,6 +38,10 @@
       "www.example.com"
     ],
     "event": "signup_done",
+    "occurrences": {
+      "current": 15,
+      "previous": 0
+    },
     "meaning": "per property: how many times each value was sent (top 100, aggregate); values of properties off the allow-list are withheld",
     "properties": [
       {

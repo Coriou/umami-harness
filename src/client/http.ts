@@ -30,6 +30,9 @@ export function isCleartextRemote(url: string): boolean {
   return !(h === "localhost" || h.endsWith(".localhost") || /^127(?:\.\d{1,3}){3}$/.test(h) || h === "::1");
 }
 
+/** How a view-only user gets to read a website (Umami: a website owned by a user, not a team, is readable by that user only). */
+const OWNERSHIP_FIX = "a view-only user reads only the websites of its teams: the website must belong to a team (if it belongs to the admin user, transfer it to one) with the key's user as a member; umami-harness provision agent does both";
+
 export const MAX_TRIES = 4;
 /** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
 export const MAX_TRIES_500 = 2;
@@ -219,8 +222,8 @@ export function createUmamiClient(o: ClientOptions): UmamiClient {
       return fail({
         kind: "auth", code: "WEBSITE_NOT_READABLE", method, path, what, status, tries,
         fix: status === 401
-          ? `Umami answers 401 both for a refused credential and for a user who cannot view website ${websiteId}: "umami-harness status" tells which; the key's user must belong to the team that owns the website (umami-harness provision agent)`
-          : `the key's user cannot see website ${websiteId}: make it a member of the team that owns the website, or check websites.<key>.id in the config`,
+          ? `Umami answers 401 both for a refused credential and for a user who cannot view website ${websiteId}: "umami-harness status" tells which; ${OWNERSHIP_FIX}`
+          : `the key's user cannot see website ${websiteId}: check websites.<key>.id in the config; ${OWNERSHIP_FIX}`,
       });
     }
     if (status === 401) {

@@ -1,6 +1,7 @@
 exit: 0
 --- stdout
 Property values of pricing_view, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+pricing_view: 28 occurrences in the period, 19 in the previous one
 
 utm_source  (1 sent)
   values withheld: the name reads as an identifier or as acquisition

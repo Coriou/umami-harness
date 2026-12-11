@@ -1,12 +1,13 @@
 exit: 0
 --- stdout
 Properties of signup_done, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+signup_done: 15 occurrences in the period, 0 in the previous one
 property  type    count
 plan      string  15
 source    string  15
 email     string  1
 userId    string  1
-· property names and how many times each was sent; values are never read
+· occurrences = times the event fired; property names and how many times each was sent; values are never read
 · 2026-11-20: the lab renamed its page URLs that day
 --- stderr
 

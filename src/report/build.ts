@@ -246,10 +246,17 @@ export function buildEvents({ period, hosts, current, previous, catalogue, catal
 
 const DATA_TYPES: Readonly<Record<string, string>> = { 1: "string", 2: "number", 3: "boolean", 4: "date", 5: "array" };
 
+/** How many times one event fired, in the period and the previous one (null: not determinable, over 500 event names). */
+export interface Occurrences {
+  current: number | null;
+  previous: number | null;
+}
+
 export interface EventPropertiesData {
   period: PeriodOut;
   hostnames: HostScope;
   event: string;
+  occurrences: Occurrences;
   meaning: string;
   properties: { name: string; type: string; count: number }[];
 }
@@ -257,11 +264,11 @@ export interface EventPropertiesData {
 type EventDataRow = { eventName?: unknown; propertyName?: unknown; dataType?: unknown; total?: unknown };
 
 /** /event-data/events rows → one event's property NAMES and counts (never values). */
-export function buildEventProperties({ period, hosts, event, rows }: { period: PeriodOut; hosts: HostScope; event: string; rows: unknown }): EventPropertiesData {
+export function buildEventProperties({ period, hosts, event, rows, occurrences }: { period: PeriodOut; hosts: HostScope; event: string; rows: unknown; occurrences: Occurrences }): EventPropertiesData {
   const props = (Array.isArray(rows) ? (rows as EventDataRow[]) : [])
     .filter((r) => r.eventName === event)
     .map((r) => ({ name: String(r.propertyName), type: DATA_TYPES[String(r.dataType)] ?? String(r.dataType), count: num(r.total) }));
-  return { period, hostnames: hosts, event, meaning: "property names and how many times each was sent; values are never read", properties: props.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)) };
+  return { period, hostnames: hosts, event, occurrences, meaning: "occurrences = times the event fired; property names and how many times each was sent; values are never read", properties: props.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)) };
 }
 
 /** "2026-12-08T00:00:00Z" or "2026-12-08 00:00:00" → "2026-12-08" (Umami's day bucket, already in the asked timezone). */
@@ -320,15 +327,17 @@ export interface EventValuesData {
   period: PeriodOut;
   hostnames: HostScope;
   event: string;
+  occurrences: Occurrences;
   meaning: string;
   properties: { name: string; count: number; values?: { value: string; count: number }[]; withheld?: string }[];
 }
 
-export function buildEventValues({ period, hosts, event, properties }: { period: PeriodOut; hosts: HostScope; event: string; properties: { name: string; count: number; values?: unknown; withheld?: string }[] }): EventValuesData {
+export function buildEventValues({ period, hosts, event, properties, occurrences }: { period: PeriodOut; hosts: HostScope; event: string; properties: { name: string; count: number; values?: unknown; withheld?: string }[]; occurrences: Occurrences }): EventValuesData {
   return {
     period,
     hostnames: hosts,
     event,
+    occurrences,
     meaning: "per property: how many times each value was sent (top 100, aggregate); values of properties off the allow-list are withheld",
     properties: properties.map((p) => ({
       name: p.name,
