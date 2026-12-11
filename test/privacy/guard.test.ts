@@ -446,7 +446,7 @@ describe("segments sanitizer", () => {
 
 describe("the name families", () => {
   it("identifier-like: exact, embedded and suffixed names, normalised; short words stay exact", () => {
-    for (const n of ["userId", "user_id", "User-ID", "userEmail", "billingPhone", "visitor_hash", "cart_token", "ip", "distinctId"]) expect(isIdentifierLike(n), n).toBe(true);
+    for (const n of ["userId", "user_id", "User-ID", "userEmail", "billingPhone", "visitor_hash", "cart_token", "ip", "distinctId", "storeCustomerId", "crm_customer_id"]) expect(isIdentifierLike(n), n).toBe(true);
     for (const n of ["tooltip", "ship", "hotel", "guide", "size", "section", "source"]) expect(isIdentifierLike(n), n).toBe(false);
   });
   it("acquisition-like: utm prefix, click ids, embedded referrer/channel/campaign; bare source and medium are not", () => {
