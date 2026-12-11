@@ -65,7 +65,12 @@ gh attestation verify umami-harness-0.1.0.tgz --repo Coriou/umami-harness
 
 **1. Run `init` in your project.** It finds the Umami tracker tag in your code, takes the website id and instance from
 it, writes a minimal strict config, adds umami-harness as a devDependency with an `umami` npm script (`--npx` for the
-no-install form), and runs `doctor`. Then run `npm install` (or your package manager's):
+no-install form), offers to install the agent skill, and runs `doctor`. Then run `npm install` (or your package
+manager's). It looks for the tag (`data-website-id` and the script's URL) in `.html`, `.js`/`.ts`/`.jsx`/`.tsx`, `.vue`,
+`.svelte`, `.astro`, `.mdx`, `.php`, `.erb` and `.liquid` files (not `node_modules`, `dist` or build output), and for
+`UMAMI_*` variable names (`NEXT_PUBLIC_UMAMI_*`, `VITE_UMAMI_*`, …) in `.env` files. Without a tag, pass `--url` and
+`--website-id` (or a key with `--key-env`, to pick the website by name). The timezone is this machine's unless you
+pass `--timezone`: on a UTC server or in CI, give the website's own.
 
 ```bash
 npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz -- umami-harness init --hostname www.example.com
@@ -273,7 +278,9 @@ umami-harness: privacy_guard: events restricted by --utm-source would join event
 }
 ```
 
-A failure has `"ok": false` and an `error` with `kind`, `code`, `message` and `fix`. Every field, code and warning:
+`umami.version` is null here because only `status` and `doctor` detect the version (the other commands do not spend a
+request on it). A failure has `"ok": false` and an `error` with `kind`, `code`, `message` and `fix`. Every field, code
+and warning:
 [`docs/json-output.md`](docs/json-output.md).
 
 **Exit codes:**
@@ -391,7 +398,7 @@ npm run --silent umami -- status
 ```
 
 ```
-Umami http://127.0.0.1:3451 (version 3.5.1, telemetry): heartbeat ok
+Umami http://127.0.0.1:3451 (version 3.5.1, from the telemetry script): heartbeat ok
 credential: api_key, user "lab-agent", role view-only; sees at least 1 website(s); least privilege NOT established by this listing: run `umami-harness provision check`
 website example (11111111-2222-4333-8444-555555555555): data 2026-10-07 → 2026-12-11 19:15 UTC (1.9 h ago); 6 production view(s) in 24 h
 ```
@@ -400,7 +407,7 @@ website example (11111111-2222-4333-8444-555555555555): data 2026-10-07 → 2026
 
 | Command | What it does |
 |---|---|
-| `init` | config, key (`--key`, stored in `.env`, never printed), agent skill, npm script, then `doctor` |
+| `init` | config, key (`--key-env NAME`, stored in `.env`, never printed), devDependency and npm script, offers to install the agent skill, then `doctor` |
 | `install-skill claude\|agents\|agents-md [FILE]` | the agent skill, or the AGENTS.md block |
 | `provision agent [--apply] [--recorder-off]` / `provision check` | the least-privilege credential (self-hosted, Umami admin) |
 | `attribution (--event NAME \| --path PATH) [--model first-click\|last-click]` | conversions credited to referrers, ad clicks and UTM values: the `attribution` profile only |
