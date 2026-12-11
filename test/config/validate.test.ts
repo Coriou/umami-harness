@@ -99,7 +99,15 @@ describe("problems, all reported in one run", () => {
     expect(problems({ ...minimal(), instance: { url: "https://x.example/?a=1" } })).toEqual(["instance.url: must not have a query string or a fragment"]);
     expect(problems({ ...minimal(), instance: { cloud: false } })).toEqual(["instance.cloud: must be true (got false)"]);
     expect(problems({ ...minimal(), instance: { cloud: true, region: "asia" } })).toEqual(['instance.region: must be one of "eu", "us" (got "asia")']);
-    expect(problems({ ...minimal(), credentials: { apiKeyEnv: "1BAD" } })).toEqual(['credentials.apiKeyEnv: not an environment variable name: "1BAD"']);
+    expect(problems({ ...minimal(), credentials: { apiKeyEnv: "1BAD" } })).toEqual(["credentials.apiKeyEnv: must be an environment variable name (letters, digits and _, at most 40 characters; the value itself goes in .env, never in the config)"]);
+    // A key or a password pasted where the variable's NAME belongs is never echoed.
+    const key = `umami_${"Ab1".repeat(10)}xy`;
+    for (const [field, value] of [["apiKeyEnv", key], ["apiKeyEnv", "api_0123456789abcdefXYZ"], ["passwordEnv", "Hunter2!\"secret"], ["usernameEnv", "x".repeat(41)]] as const) {
+      const out = problems({ ...minimal(), credentials: { [field]: value } });
+      expect(out).toHaveLength(1);
+      expect(out[0]).not.toContain(value);
+    }
+    expect(problems({ ...minimal(), credentials: { apiKeyEnv: key } })).toEqual(["credentials.apiKeyEnv: this looks like the key itself: put the variable's NAME here (e.g. UMAMI_API_KEY) and the key in .env"]);
     expect(problems({ ...minimal(), dotenv: true })).toEqual(["dotenv: must be a path (relative to the project root) or false"]);
     expect(problems({ ...minimal(), websites: {} })).toEqual(["websites: needs at least 1 entry"]);
     expect(problems({ ...minimal(), websites: { "Bad Key": { id: SITE_ID } } })).toEqual(["websites.Bad Key: not a valid key (lower case letters, digits and -, at most 40)"]);

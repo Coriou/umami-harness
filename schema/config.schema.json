@@ -57,17 +57,20 @@
       "properties": {
         "apiKeyEnv": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "an environment variable name (the value goes in .env)",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
           "default": "UMAMI_API_KEY"
         },
         "usernameEnv": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "an environment variable name (the value goes in .env)",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
           "default": "UMAMI_USERNAME"
         },
         "passwordEnv": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "an environment variable name (the value goes in .env)",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
           "default": "UMAMI_PASSWORD"
         }
       },
@@ -570,7 +573,8 @@
         },
         "adminPasswordFileEnv": {
           "type": "string",
-          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "an environment variable name (the value goes in .env)",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
           "default": "UMAMI_ADMIN_PASSWORD_FILE"
         }
       },
