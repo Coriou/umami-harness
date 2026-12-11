@@ -16,7 +16,7 @@ import { MIN_COUNT, PROFILES } from "../privacy/profiles.js";
 import { suppressSmallCounts } from "../privacy/suppress.js";
 import { readCatalogue } from "./catalogue/index.js";
 import { periodOf, wholePastDays } from "./period.js";
-import { readAttribution, readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages, readPrivacy, readRealtime, readSegmentList, readSegments, readSources, readStatus, readTraffic, } from "./readers.js";
+import { readAttribution, readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages, readPrivacy, readRealtime, readSegmentCandidates, readSegmentList, readSegments, readSources, readStatus, readTraffic, } from "./readers.js";
 import { buildScope, directFilters, pickSegment } from "./segments.js";
 /** The options that restrict traffic by how visitors arrived, as the CLI names them. */
 const FILTER_OPTIONS = { segment: "--segment", referrer: "--referrer", utmSource: "--utm-source" };
@@ -94,7 +94,23 @@ export function connect(o = {}) {
         if (!given(f).length || !f)
             return null;
         const direct = directFilters({ referrer: f.referrer, utmSource: f.utmSource }); // checked before any request
-        const segment = f.segment !== undefined ? pickSegment(await readSegmentList(theClient()), f.segment, profile.segmentFields) : null;
+        let segment = null;
+        if (f.segment !== undefined) {
+            const ref = f.segment;
+            let { segments, searched } = await readSegmentCandidates(theClient(), ref);
+            const want = ref.trim().toLowerCase();
+            if (searched && !segments.some((s) => String(s.name ?? "").trim().toLowerCase() === want)) {
+                // Not found by name: the whole listing, if Umami serves it whole, names what exists.
+                try {
+                    segments = await readSegmentList(theClient());
+                    searched = false;
+                }
+                catch {
+                    // keep the search answer
+                }
+            }
+            segment = pickSegment(segments, ref, profile.segmentFields, { searched });
+        }
         return buildScope({ segment, direct, hosts });
     };
     const withFlag = (data) => (data.filter ? { ...data, filter: { ...data.filter, privacy: flag(false) } } : data);

@@ -79,13 +79,14 @@ export function refusalOf(s, segmentFields = SEGMENT_FIELDS) {
  * The segment `ref` (an id, or a name, case-insensitive) among the sanitised segments and cohorts, vetted.
  * Throws a usage error when it is missing or ambiguous, a privacy_guard error when its definition is refused.
  */
-export function pickSegment(all, ref, segmentFields = SEGMENT_FIELDS) {
+export function pickSegment(all, ref, segmentFields = SEGMENT_FIELDS, o = {}) {
     const want = String(ref).trim().toLowerCase();
     const byId = all.filter((s) => String(s.id).toLowerCase() === want);
     const hits = byId.length ? byId : all.filter((s) => String(s.name ?? "").trim().toLowerCase() === want);
     if (!hits.length) {
         const names = all.map((s) => `"${String(s.name)}" (${String(s.type)})`).join(", ");
-        throw usageError("UNKNOWN_SEGMENT", `no saved segment named or with the id "${ref}"${names ? `; the website has ${names}` : "; the website has no saved segment"}`, "list them with umami-harness segments");
+        const known = o.searched ? (names ? `; names containing it: ${names}` : "") : names ? `; the website has ${names}` : "; the website has no saved segment";
+        throw usageError("UNKNOWN_SEGMENT", `no saved segment named or with the id "${ref}"${known}`, "list them with umami-harness segments");
     }
     if (hits.length > 1)
         throw usageError("AMBIGUOUS_SEGMENT", `"${ref}" names ${hits.length} segments (${hits.map((s) => `${String(s.type)} ${String(s.id)}`).join(", ")}): pass the id`);

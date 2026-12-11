@@ -192,7 +192,7 @@ export const RULES = Object.freeze([
     {
         id: "param-allowlist",
         profiles: ALL,
-        refuses: "a query parameter the endpoint does not take (event, distinctId, city, region, segment, cohort, search… are never sent)",
+        refuses: "a query parameter the endpoint does not take (event, distinctId, city, region, segment, cohort… are never sent)",
         check(req, ctx) {
             const e = req.endpoint;
             if (!e)
@@ -201,7 +201,7 @@ export const RULES = Object.freeze([
                 if (k === "type" || baseOf(k) !== k)
                     continue; // `type`: type-scope; repeats: suffix-repeat
                 if (!e.params.includes(k)) {
-                    throw refusal("param-allowlist", "PARAM_REFUSED", req, `query parameter "${k}" is not allowed on this endpoint (allowed: ${e.params.join(", ") || "none"}); event, distinctId, city, region, segment, cohort and search filters are never sent`, ctx.profile.name);
+                    throw refusal("param-allowlist", "PARAM_REFUSED", req, `query parameter "${k}" is not allowed on this endpoint (allowed: ${e.params.join(", ") || "none"}); event, distinctId, city, region, segment and cohort filters are never sent`, ctx.profile.name);
                 }
             }
         },

@@ -47,7 +47,17 @@ export declare function readSources(client: UmamiClient, o: ReadOptions & {
  * (its schema keeps only `type` and `search`, so the first 20 rows always come back): one request per type, and a
  * listing shorter than its `count` fails closed rather than resolving a name against a partial list.
  */
-export declare function readSegmentList(client: UmamiClient): Promise<SanitizedSegment[]>;
+export declare function readSegmentList(client: UmamiClient, o?: {
+    search?: string;
+}): Promise<SanitizedSegment[]>;
+/**
+ * The segments and cohorts a `--segment` reference can name: a name is looked up with Umami's search (name contains,
+ * case-insensitive), so a website with more than 20 segments still resolves it; an id needs the whole listing.
+ */
+export declare function readSegmentCandidates(client: UmamiClient, ref: string): Promise<{
+    segments: SanitizedSegment[];
+    searched: boolean;
+}>;
 export declare function readSegments(client: UmamiClient, profile: Profile): Promise<import("../report/build.js").SegmentsData>;
 export declare function readEvents(client: UmamiClient, o: ReadOptions & {
     catalogue: readonly string[] | null;

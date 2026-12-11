@@ -81,7 +81,7 @@ export declare const TRAFFIC_FILTERS: readonly string[];
 /**
  * The endpoints the client may call under strict (GET unless said otherwise), each with the ONLY query parameters
  * it may carry. Never sent anywhere: `event` (event counts are read as metrics type=event and narrowed locally),
- * distinctId, city, region, segment, cohort, search, compare. A saved segment is never sent as `segment=<id>`: its
+ * distinctId, city, region, segment, cohort, compare, and `search` anywhere but the segments listing. A saved segment is never sent as `segment=<id>`: its
  * filters are translated into the filter parameters below, so this allow-list sees every filter that leaves.
  */
 export declare const STRICT_ENDPOINTS: readonly Endpoint[];

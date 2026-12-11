@@ -70,19 +70,32 @@ export async function readSources(client, o) {
  * (its schema keeps only `type` and `search`, so the first 20 rows always come back): one request per type, and a
  * listing shorter than its `count` fails closed rather than resolving a name against a partial list.
  */
-export async function readSegmentList(client) {
+export async function readSegmentList(client, o = {}) {
     const all = [];
     for (const type of ["segment", "cohort"]) {
-        const r = (await client.website("/segments", { type }));
+        const r = (await client.website("/segments", { type, ...(o.search ? { search: o.search } : {}) }));
         if (!Array.isArray(r?.data))
             throw new HarnessError({ kind: "upstream", code: "UMAMI_CONTRACT", message: `Umami's ${type} listing is unreadable (no data list)` });
         const unique = [...new Map(r.data.filter((s) => !!s).map((s) => [s.id, s])).values()];
         if (unique.length < num(r.count)) {
-            throw new HarnessError({ kind: "upstream", code: "UMAMI_PARTIAL_LISTING", message: `Umami lists only ${unique.length} of the website's ${num(r.count)} saved ${type}s (3.5.x serves the first 20 and ignores paging): refusing a partial listing`, fix: `delete unused ${type}s in the Umami UI` });
+            throw new HarnessError({
+                kind: "upstream", code: "UMAMI_PARTIAL_LISTING",
+                message: `Umami lists only ${unique.length} of the website's ${num(r.count)} saved ${type}s${o.search ? ` whose name contains "${o.search}"` : ""} (it serves the first 20 and ignores paging): refusing a partial listing`,
+                fix: o.search ? `give the segment's full name (--segment "Exact name"), or delete unused ${type}s in the Umami UI` : `select a segment by name (--segment NAME searches by name), or delete unused ${type}s in the Umami UI`,
+            });
         }
         all.push(...unique);
     }
     return all;
+}
+const UUID_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The segments and cohorts a `--segment` reference can name: a name is looked up with Umami's search (name contains,
+ * case-insensitive), so a website with more than 20 segments still resolves it; an id needs the whole listing.
+ */
+export async function readSegmentCandidates(client, ref) {
+    const searched = !UUID_REF.test(ref.trim());
+    return { segments: await (searched ? readSegmentList(client, { search: ref.trim() }) : readSegmentList(client)), searched };
 }
 export async function readSegments(client, profile) {
     return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });

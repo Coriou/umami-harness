@@ -39,7 +39,9 @@ export declare function refusalOf(s: SanitizedSegment | null | undefined, segmen
  * The segment `ref` (an id, or a name, case-insensitive) among the sanitised segments and cohorts, vetted.
  * Throws a usage error when it is missing or ambiguous, a privacy_guard error when its definition is refused.
  */
-export declare function pickSegment(all: readonly SanitizedSegment[], ref: string, segmentFields?: readonly string[]): SanitizedSegment;
+export declare function pickSegment(all: readonly SanitizedSegment[], ref: string, segmentFields?: readonly string[], o?: {
+    searched?: boolean;
+}): SanitizedSegment;
 /**
  * The direct filters (`--referrer a.com,b.com`, `--utm-source x,y`) as segment-shaped filters: each one an equals
  * filter on a list (Umami reads `eq.a,b` as "is a or b").
