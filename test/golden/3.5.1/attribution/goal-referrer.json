@@ -72,7 +72,7 @@
       ],
       "applied": "referrer is search.example",
       "query": {
-        "hostname": "www.example.com",
+        "hostname": "eq.www.example.com",
         "referrer": "eq.search.example"
       },
       "notes": [

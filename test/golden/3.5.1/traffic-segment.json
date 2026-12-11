@@ -91,7 +91,7 @@
       },
       "applied": "country is FR",
       "query": {
-        "hostname": "www.example.com",
+        "hostname": "eq.www.example.com",
         "country": "eq.FR"
       },
       "notes": [

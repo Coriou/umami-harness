@@ -80,7 +80,7 @@ describe("refusalOf / pickSegment: what a segment may be applied with", () => {
 describe("buildScope: the filter parameters sent (Umami's own encoding of a segment)", () => {
   it("any of three referrers on ONE field is one IN filter, ANDed with the hostname", () => {
     const s = buildScope({ segment: PRESS, hosts: HOSTS });
-    expect(s.query).toEqual({ hostname: "www.example.com", referrer: "eq.news.example.org,video.example,m.video.example" });
+    expect(s.query).toEqual({ hostname: "eq.www.example.com", referrer: "eq.news.example.org,video.example,m.video.example" });
     expect(s.query).not.toHaveProperty("match");
     expect(s.hostnames).toEqual(HOSTS);
     expect(s.notes).toEqual([CLIENT_SIDE_NOTE, PER_HIT_NOTE]);
@@ -100,7 +100,7 @@ describe("buildScope: the filter parameters sent (Umami's own encoding of a segm
   it("all: repeats are suffixed as Umami does (path, path1…), direct filters ANDed after the segment's", () => {
     const both = seg("b", "Both", { filters: [{ name: "path", operator: "c", value: "/docs" }, { name: "path", operator: "neq", value: "/docs/x" }] });
     const s = buildScope({ segment: both, direct: directFilters({ referrer: "Video.example", utmSource: "partner" }), hosts: HOSTS });
-    expect(s.query).toEqual({ hostname: "www.example.com", path: "c./docs", path1: "neq./docs/x", referrer: "eq.video.example", utmSource: "eq.partner" });
+    expect(s.query).toEqual({ hostname: "eq.www.example.com", path: "c./docs", path1: "neq./docs/x", referrer: "eq.video.example", utmSource: "eq.partner" });
     expect(s.description.applied).toBe("path contains /docs AND path is not /docs/x AND referrer is video.example AND utmSource is partner");
   });
 
@@ -113,7 +113,7 @@ describe("buildScope: the filter parameters sent (Umami's own encoding of a segm
   });
 
   it("direct filters alone: no segment note; the per-hit note only for acquisition fields", () => {
-    expect(buildScope({ direct: directFilters({ utmSource: "a,b" }), hosts: HOSTS })).toMatchObject({ query: { hostname: "www.example.com", utmSource: "eq.a,b" }, notes: [PER_HIT_NOTE] });
+    expect(buildScope({ direct: directFilters({ utmSource: "a,b" }), hosts: HOSTS })).toMatchObject({ query: { hostname: "eq.www.example.com", utmSource: "eq.a,b" }, notes: [PER_HIT_NOTE] });
     expect(buildScope({ segment: seg("p", "P", { filters: [{ name: "country", operator: "eq", value: "FR" }] }), hosts: HOSTS }).notes).toEqual([CLIENT_SIDE_NOTE]);
   });
 
@@ -126,6 +126,8 @@ describe("buildScope: the filter parameters sent (Umami's own encoding of a segm
     expect(encodeFilters([{ name: "x", operator: "eq", value: "1" }, { name: "x", operator: "eq", value: "2" }, { name: "x", operator: "eq", value: "3" }])).toEqual({ x: "eq.1", x1: "eq.2", x2: "eq.3" });
     expect(() => encodeFilters(Array.from({ length: 100 }, () => ({ name: "x", operator: "eq", value: "1" })))).toThrow("more than 99");
     expect(describeFilter({ name: "path", operator: "zz", value: "/" })).toBe("path zz /");
-    expect(hostFilter(["a", "b"])).toEqual({ hostname: "a,b" });
+    expect(hostFilter(["a", "b"])).toEqual({ hostname: "eq.a,b" });
+    // A hostname that starts with one of Umami's operator labels is still an equals filter on the whole name.
+    for (const h of ["c.example.com", "s.example.com", "re.example.org", "eq.example.net", "gt.example.io"]) expect(hostFilter([h])).toEqual({ hostname: `eq.${h}` });
   });
 });

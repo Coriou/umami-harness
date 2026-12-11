@@ -17,7 +17,7 @@ import {
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict, type UmamiVersion } from "../client/detect.js";
 import { daysOf, isoRange, localDate, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
-import { hostFilter, refusalOf, type Hosts, type Scope } from "./segments.js";
+import { eqFilter, hostFilter, refusalOf, type Hosts, type Scope } from "./segments.js";
 
 export interface WebsiteContext {
   key: string;
@@ -100,7 +100,7 @@ export async function readSegments(client: UmamiClient, profile: Profile) {
 }
 
 const eventCounts = (client: UmamiClient, range: Range, hosts: Hosts, page: string | null = null, scope: Scope | null = null) =>
-  client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: page } : {}), type: "event", limit: 500 });
+  client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: 500 });
 
 export async function readEvents(client: UmamiClient, o: ReadOptions & { catalogue: readonly string[] | null; catalogueKind: string; rules: EventRules; page?: string | null }) {
   const { period, hosts, page = null, scope = null } = o;
@@ -113,7 +113,7 @@ export async function readEvents(client: UmamiClient, o: ReadOptions & { catalog
 export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz: string; page?: string | null }) {
   const { period, hosts, tz, page = null, scope = null } = o;
   const f = filtersOf(hosts, scope);
-  const rows = await client.website("/events/series", { ...period.current, ...f.query, ...(page ? { path: page } : {}), unit: "day", timezone: tz });
+  const rows = await client.website("/events/series", { ...period.current, ...f.query, ...(page ? { path: eqFilter(page) } : {}), unit: "day", timezone: tz });
   return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
 }
 
@@ -156,7 +156,7 @@ export async function readFunnel(client: UmamiClient, o: ReadOptions & { funnel:
   const { period, hosts, funnel, scope = null } = o;
   const f = filtersOf(hosts, scope);
   const side = async (range: Range) => {
-    const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...f.query, path: funnel.pages.join(",") }), eventCounts(client, range, hosts, null, scope)]);
+    const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...f.query, path: eqFilter(funnel.pages) }), eventCounts(client, range, hosts, null, scope)]);
     const rows = (Array.isArray(events) ? events : []) as { x?: unknown; y?: unknown }[];
     return { pageVisitors: num((stats as { visitors?: unknown } | null)?.visitors), events: new Map(rows.map((r) => [String(r.x), num(r.y)])) };
   };

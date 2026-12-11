@@ -70,7 +70,7 @@
       ],
       "applied": "utmSource is newsletter",
       "query": {
-        "hostname": "www.example.com",
+        "hostname": "eq.www.example.com",
         "utmSource": "eq.newsletter"
       },
       "notes": [

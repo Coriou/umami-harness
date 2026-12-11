@@ -120,3 +120,19 @@ describe.each(VERSIONS)("the lab %s still produces every privacy trigger", (vers
     }
   });
 });
+
+/**
+ * Umami reads every filter value with `^(eq|neq|s|ns|c|dnc|re|nre|t|f|gt|lt|gte|lte|bf|af)\.(.*)$` (src/lib/params.ts,
+ * 3.4.0 to 3.5.1): a bare value starting with one of those labels (a hostname `c.example.com`) is read as an operator.
+ * Every filter value the harness sends must carry its operator.
+ */
+describe("every filter value sent carries an operator prefix", () => {
+  const FILTERS = new Set(["hostname", "path", "referrer", "utmSource", "utmMedium", "utmCampaign", "utmContent", "utmTerm", "title", "country", "device", "browser", "os", "language"]);
+  const OPERATOR = /^(eq|neq|c|dnc|re|nre)\./;
+  it.each([...CASES.map((c) => ({ ...c, cwd: PROJECT })), ...ATTRIBUTION_CASES.map((c) => ({ ...c, cwd: PROJECT_ATTRIBUTION }))])("$name", async ({ argv, cwd }) => {
+    const { calls } = await runCase("3.5.1", argv, cwd);
+    for (const c of calls) {
+      for (const [k, v] of new URL(c.url).searchParams) if (FILTERS.has(k.replace(/\d+$/, ""))) expect(v, `${k} in ${c.key}`).toMatch(OPERATOR);
+    }
+  });
+});

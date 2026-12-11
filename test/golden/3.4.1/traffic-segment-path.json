@@ -91,7 +91,7 @@
       },
       "applied": "path is /pricing",
       "query": {
-        "hostname": "www.example.com",
+        "hostname": "eq.www.example.com",
         "path": "eq./pricing"
       },
       "notes": [

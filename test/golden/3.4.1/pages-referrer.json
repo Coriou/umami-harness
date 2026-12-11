@@ -63,7 +63,7 @@
       ],
       "applied": "referrer is news.example.org",
       "query": {
-        "hostname": "www.example.com",
+        "hostname": "eq.www.example.com",
         "referrer": "eq.news.example.org"
       },
       "notes": [
