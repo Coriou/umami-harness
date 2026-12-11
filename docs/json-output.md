@@ -137,6 +137,11 @@ type HostScope = string[] | string; // the hostnames counted, "all", or a descri
 type FilterInfo = { segment?: {...}; direct?: {...}[]; applied: string; query: Record<string, string>; notes: string[] };
 ```
 
+A previous period that starts before the website's data does not read as "no traffic" by itself: Umami clamps a
+range's start to the website's reset date (*Settings → Data → Reset*) and, on Umami Cloud without a subscription, to
+about 6 months back. A `previous` of 0 with `pct: null` ("new" in the text output) right after a reset, or on an old
+period on Cloud, means "not measured", not "nothing happened"; `status` shows the first and last days with data.
+
 Under the attribution profile, an answer restricted by acquisition may hold `null` where a count was withheld, with
 `"withheld": "<N"` next to it, and carries `suppressed: { minCount, withheld, note }` and `privacy` (the flag).
 
