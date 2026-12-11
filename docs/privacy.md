@@ -71,7 +71,8 @@ What it changes in the commands:
   visitors from 1 to `minCount - 1` (default 5; `privacy.minCount` may only raise it) becomes `null`, with
   `"withheld": "<N"`, and what derives from it (a change, a share of step 1, a rate, a drop-off) goes with it. Zero is
   kept. In the attribution report, every channel under `minCount` is merged into one row
-  `(fewer than N each)`, a personal-looking channel name is withheld, and a total under `minCount` is withheld too.
+  `(fewer than N each)` (whose sum is withheld too, `null`, when it is under `minCount`), a personal-looking channel
+  name is withheld, and a total under `minCount` is withheld too.
 - **Whole past days.** Every answer that used the unlock covers whole local days up to yesterday: `--days 7` reads
   the 7 whole days to yesterday, `--to` today stops at yesterday, and a library period is snapped the same way. Two
   runs a few minutes apart therefore read the same period, so the conversions in between cannot be isolated by

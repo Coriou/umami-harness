@@ -180,7 +180,8 @@ export const ATTRIBUTION_DIMENSIONS = Object.freeze(["referrer", "paidAds", "utm
 
 export interface AttributionRow {
   name: string;
-  value: number;
+  /** null: the merged row's sum is itself under the floor (a small count), withheld like the total. */
+  value: number | null;
 }
 export interface SanitizedAttribution {
   dimensions: Record<string, AttributionRow[]>;
@@ -193,8 +194,8 @@ export const fewerThan = (min: number): string => `(fewer than ${min} each)`;
 
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
- * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
- * A total under `min` is withheld (null) like any small count.
+ * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so,
+ * its sum null when under `min`. A total under `min` is withheld (null) like any small count.
  */
 export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): SanitizedAttribution {
   const b = isObj(body) ? body : {};
@@ -205,8 +206,10 @@ export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): San
     const small = rows.filter((r) => r.value < min && r.value > 0);
     const merged = new Map<string, number>();
     for (const r of kept) merged.set(r.name, (merged.get(r.name) ?? 0) + r.value);
-    const out = [...merged].map(([name, value]) => ({ name, value })).sort((x, y) => y.value - x.value);
-    if (small.length) out.push({ name: fewerThan(min), value: small.reduce((a, r) => a + r.value, 0) });
+    const out: AttributionRow[] = [...merged].map(([name, value]) => ({ name, value })).sort((x, y) => y.value - x.value);
+    // The merged row's sum is a count too: under the floor it is withheld (one merged row would show its own count).
+    const sum = small.reduce((a, r) => a + r.value, 0);
+    if (small.length) out.push({ name: fewerThan(min), value: sum < min ? null : sum });
     dimensions[d] = out;
   }
   const t = isObj(b.total) ? b.total : {};

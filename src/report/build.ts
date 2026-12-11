@@ -756,7 +756,7 @@ export interface AttributionData {
   model: "first-click" | "last-click";
   meaning: string;
   total: { occurrences: number | null; visitors: number | null; visits: number | null };
-  dimensions: { key: string; label: string; rows: { name: string; sessions: number }[] }[];
+  dimensions: { key: string; label: string; rows: { name: string; sessions: number | null }[] }[];
   minCount: number;
 }
 

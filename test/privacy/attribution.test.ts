@@ -38,7 +38,9 @@ describe("sanitizeAttribution", () => {
       sessions: [{ id: "leak" }],
       total: { pageviews: "20", visitors: 12, visits: 13 },
     }, 5);
-    expect(s.dimensions.referrer).toEqual([{ name: "search.example", value: 9 }, { name: fewerThan(5), value: 3 }]);
+    // the merged row sums 3, itself under the floor: withheld (null), like a total under it
+    expect(s.dimensions.referrer).toEqual([{ name: "search.example", value: 9 }, { name: fewerThan(5), value: null }]);
+    expect(sanitizeAttribution({ referrer: [{ name: "a", value: 3 }, { name: "b", value: 4 }] }, 5).dimensions.referrer).toEqual([{ name: fewerThan(5), value: 7 }]);
     expect(s.dimensions.utm_source).toEqual([{ name: WITHHELD, value: 7 }, { name: "news", value: 6 }]);
     expect(s.dimensions.paidAds).toEqual([]);
     expect(Object.keys(s.dimensions)).toEqual(["referrer", "paidAds", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
@@ -54,7 +56,7 @@ describe("sanitizeAttribution", () => {
     const path = "/api/websites/11111111-2222-4333-8444-555555555555/attribution";
     expect((sanitizeResponse(path, body) as { minCount: number }).minCount).toBe(5);
     expect((sanitizeResponse(path, body, { minCount: 2 }) as { minCount: number }).minCount).toBe(5);
-    expect((sanitizeResponse(path, body, { minCount: 10 }) as { dimensions: { referrer: unknown[] } }).dimensions.referrer).toEqual([{ name: fewerThan(10), value: 6 }]);
+    expect((sanitizeResponse(path, body, { minCount: 10 }) as { dimensions: { referrer: unknown[] } }).dimensions.referrer).toEqual([{ name: fewerThan(10), value: null }]);
   });
 });
 

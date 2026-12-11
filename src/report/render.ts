@@ -240,7 +240,7 @@ export function renderAttribution(a: AttributionData): string {
   ];
   for (const d of a.dimensions) {
     out.push("", `${d.label}:`);
-    out.push(d.rows.length ? table([["", "sessions"], ...d.rows.map((r) => [`  ${r.name}`, String(r.sessions)])]) : "  none");
+    out.push(d.rows.length ? table([["", "sessions"], ...d.rows.map((r) => [`  ${r.name}`, small(r.sessions, a.minCount)])]) : "  none");
   }
   out.push("", `· ${a.meaning}`);
   return out.join("\n");
