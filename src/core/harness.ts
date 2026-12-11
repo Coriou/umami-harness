@@ -19,6 +19,7 @@ import type {
   AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData,
   PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData,
 } from "../report/build.js";
+import { BREAKDOWNS, isBreakdown } from "../report/build.js";
 import { readCatalogue } from "./catalogue/index.js";
 import { periodOf, wholePastDays, type PeriodInput, type ResolvedPeriod } from "./period.js";
 import {
@@ -37,6 +38,18 @@ export interface PrivacyFlag {
   affected: boolean;
   unlocked: string[];
   config: string;
+}
+
+/** Breakdowns refused for privacy (exit 5), not as typos: too fine, or per visitor. */
+const REFUSED_BREAKDOWNS = ["city", "region", "distinctid", "ip", "session", "sessions", "visitor", "visitors", "user", "users", "userid", "visitorid", "sessionid"];
+
+/** A `sources` breakdown, or the refusal: privacy_guard for one that singles visitors out, usage for an unknown one. */
+export function checkBreakdown(by: string): asserts by is Breakdown {
+  if (isBreakdown(by)) return;
+  if (REFUSED_BREAKDOWNS.includes(by.toLowerCase())) {
+    throw new HarnessError({ kind: "privacy_guard", code: "BREAKDOWN_REFUSED", message: `sources --by ${by} is never offered: a breakdown that fine singles visitors out`, fix: "this is the answer, not a syntax error; country, device, browser, os and language are offered" });
+  }
+  throw usageError("BAD_VALUE", `sources --by ${by} is not a breakdown; choose one of ${Object.keys(BREAKDOWNS).join(", ")}`);
 }
 
 export interface ConnectOptions {
@@ -237,6 +250,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async sources(x = {}) {
       enabled("sources");
+      if (x.by != null) checkBreakdown(x.by as string); // the library's callers are not type-checked at run time
       const p = period(x.period);
       const hosts = hostsOf(x.hosts);
       return withFlag(await readSources(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), by: x.by ?? null, limit: x.limit ?? 10 }));

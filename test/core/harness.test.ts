@@ -37,6 +37,12 @@ describe("connect()", () => {
     expect(await codes("http://127.0.0.1:3451")).not.toContain("instance_cleartext");
   });
 
+  it("the library refuses a too-fine breakdown like the CLI does (privacy_guard), before any request", async () => {
+    const x = h();
+    await expect(x.sources({ by: "city" as never })).rejects.toMatchObject({ kind: "privacy_guard", code: "BREAKDOWN_REFUSED", exitCode: 5 });
+    await expect(x.sources({ by: "planet" as never })).rejects.toMatchObject({ kind: "usage", code: "BAD_VALUE" });
+  });
+
   it("a config passed in is validated again: a profile cannot be slipped in", () => {
     const raw = { ...loaded.config, privacy: { ...loaded.config.privacy, profile: "attribution" } };
     expect(() => connect({ config: { ...loaded, config: raw as never }, env: { UMAMI_API_KEY: KEY } })).toThrow(/acknowledge/i);
