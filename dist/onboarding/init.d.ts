@@ -31,6 +31,8 @@ export interface InitOptions {
     agentsMd?: string | undefined;
     /** The npm script name; null with --no-script. */
     script?: string | null | undefined;
+    /** --npx: the script runs the pinned npx form instead of adding a devDependency. */
+    npx?: boolean;
     yes?: boolean;
     force?: boolean;
     prompt?: Prompt | undefined;

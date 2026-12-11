@@ -3,7 +3,7 @@
  * Edits keep the file's indentation, key order and final newline.
  */
 export declare const RELEASE_URL: (v?: string) => string;
-/** The pinned one-off form: works anywhere, no install. */
+/** The pinned one-off form: works anywhere, no install, but resolves the package on every call (seconds each). */
 export declare const NPX_COMMAND: (v?: string) => string;
 type Json = Record<string, unknown>;
 export interface PackageJson {
@@ -23,8 +23,10 @@ export declare function packageManager(root: string): "pnpm" | "yarn" | "bun" | 
 export declare function runCommand(root: string, script?: string | null): string;
 /** The indentation a JSON text uses (2 spaces when it cannot tell). */
 export declare function indentOf(text: string): string | number;
-/**
- * Set `scripts[name]` in package.json. An existing different value is kept unless `force`. Returns what happened.
- */
-export declare function setScript(p: PackageJson, name: string, value: string, force: boolean): "added" | "replaced" | "unchanged" | "kept";
+/** Set `scripts[name]` in package.json. An existing different value is kept unless `force`. Returns what happened. */
+export declare const setScript: (p: PackageJson, name: string, value: string, force: boolean) => "added" | "replaced" | "unchanged" | "kept";
+/** Add umami-harness as a devDependency on this version's release tarball (a no-op when it is already a dependency). */
+export declare const addHarnessDependency: (p: PackageJson) => "added" | "unchanged";
+/** The command that installs a project's dependencies. */
+export declare const installCommand: (root: string) => string;
 export {};

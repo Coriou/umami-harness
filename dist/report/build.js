@@ -132,11 +132,11 @@ export function buildEvents({ period, hosts, current, previous, catalogue, catal
 }
 const DATA_TYPES = { 1: "string", 2: "number", 3: "boolean", 4: "date", 5: "array" };
 /** /event-data/events rows → one event's property NAMES and counts (never values). */
-export function buildEventProperties({ period, hosts, event, rows }) {
+export function buildEventProperties({ period, hosts, event, rows, occurrences }) {
     const props = (Array.isArray(rows) ? rows : [])
         .filter((r) => r.eventName === event)
         .map((r) => ({ name: String(r.propertyName), type: DATA_TYPES[String(r.dataType)] ?? String(r.dataType), count: num(r.total) }));
-    return { period, hostnames: hosts, event, meaning: "property names and how many times each was sent; values are never read", properties: props.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)) };
+    return { period, hostnames: hosts, event, occurrences, meaning: "occurrences = times the event fired; property names and how many times each was sent; values are never read", properties: props.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)) };
 }
 /** "2026-12-08T00:00:00Z" or "2026-12-08 00:00:00" → "2026-12-08" (Umami's day bucket, already in the asked timezone). */
 const dayOf = (t) => String(t ?? "").slice(0, 10);
@@ -171,11 +171,12 @@ export function buildEventsByPage({ period, hosts, pages }) {
         })),
     };
 }
-export function buildEventValues({ period, hosts, event, properties }) {
+export function buildEventValues({ period, hosts, event, properties, occurrences }) {
     return {
         period,
         hostnames: hosts,
         event,
+        occurrences,
         meaning: "per property: how many times each value was sent (top 100, aggregate); values of properties off the allow-list are withheld",
         properties: properties.map((p) => ({
             name: p.name,

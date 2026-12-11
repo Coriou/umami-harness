@@ -187,7 +187,7 @@ export async function runDoctor(o) {
     else if (isCleartextRemote(baseUrl))
         add({ id: "instance.tls", status: "warn", message: `${baseUrl} is plain http:// to another host: the credential crosses the network unencrypted`, fix: "serve Umami over https:// and change instance.url" });
     else
-        add({ id: "instance.tls", status: "pass", message: baseUrl.startsWith("https:") ? "https" : "http to this machine (loopback)" });
+        add({ id: "instance.tls", status: "pass", message: baseUrl.startsWith("https:") ? "served over https" : "plain http, but to this machine (loopback)" });
     const remote = ["instance.reachable", "instance.is_umami", "instance.version", "credential.works", "credential.least_privilege", "website.readable", "website.hostnames", "data.arriving"];
     if (o.offline) {
         for (const id of remote)

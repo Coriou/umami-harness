@@ -231,10 +231,16 @@ export declare function buildEvents({ period, hosts, current, previous, catalogu
     catalogueKind: string;
     rules: EventRules;
 }): EventsData;
+/** How many times one event fired, in the period and the previous one (null: not determinable, over 500 event names). */
+export interface Occurrences {
+    current: number | null;
+    previous: number | null;
+}
 export interface EventPropertiesData {
     period: PeriodOut;
     hostnames: HostScope;
     event: string;
+    occurrences: Occurrences;
     meaning: string;
     properties: {
         name: string;
@@ -249,11 +255,12 @@ type EventDataRow = {
     total?: unknown;
 };
 /** /event-data/events rows → one event's property NAMES and counts (never values). */
-export declare function buildEventProperties({ period, hosts, event, rows }: {
+export declare function buildEventProperties({ period, hosts, event, rows, occurrences }: {
     period: PeriodOut;
     hosts: HostScope;
     event: string;
     rows: unknown;
+    occurrences: Occurrences;
 }): EventPropertiesData;
 export interface EventSeriesData {
     period: PeriodOut;
@@ -305,6 +312,7 @@ export interface EventValuesData {
     period: PeriodOut;
     hostnames: HostScope;
     event: string;
+    occurrences: Occurrences;
     meaning: string;
     properties: {
         name: string;
@@ -316,7 +324,7 @@ export interface EventValuesData {
         withheld?: string;
     }[];
 }
-export declare function buildEventValues({ period, hosts, event, properties }: {
+export declare function buildEventValues({ period, hosts, event, properties, occurrences }: {
     period: PeriodOut;
     hosts: HostScope;
     event: string;
@@ -326,6 +334,7 @@ export declare function buildEventValues({ period, hosts, event, properties }: {
         values?: unknown;
         withheld?: string;
     }[];
+    occurrences: Occurrences;
 }): EventValuesData;
 export interface AggregateFunnel {
     label: string;

@@ -20,7 +20,7 @@ import { HARNESS_VERSION } from "../version.js";
 import { writeEnvValue } from "../admin/dotenv-write.js";
 import { detectProject } from "./detect.js";
 import { isGitIgnored } from "./doctor.js";
-import { harnessScript, readPackageJson, runCommand, scriptValue, setScript } from "./package-json.js";
+import { NPX_COMMAND, RELEASE_URL, addHarnessDependency, harnessScript, installCommand, readPackageJson, runCommand, setScript } from "./package-json.js";
 import { defaultTarget, installSkill, SKILL_TARGETS } from "./skill.js";
 export const SCHEMA_URL = (v = HARNESS_VERSION) => `https://raw.githubusercontent.com/Coriou/umami-harness/v${v}/schema/config.schema.json`;
 const KEY_VAR = "UMAMI_API_KEY";
@@ -235,9 +235,19 @@ export async function runInit(o) {
     // npm script.
     const pkg = readPackageJson(root);
     let scriptName = harnessScript(pkg);
+    let installed = false;
     if (pkg && o.script !== null) {
         const name = o.script ?? "umami";
-        const r = setScript(pkg, name, scriptValue(pkg), Boolean(o.force));
+        // The default: a devDependency on the release tarball, so each call runs the installed bin (under a second)
+        // instead of resolving the package through npx (several seconds per call).
+        const value = o.npx ? NPX_COMMAND() : "umami-harness";
+        const current = pkg.json.scripts?.[name];
+        const keeps = current !== undefined && current !== value && !o.force;
+        if (!o.npx && !keeps && addHarnessDependency(pkg) === "added") {
+            installed = true;
+            files.push({ path: show(pkg.file), action: "added", note: `devDependency umami-harness ${RELEASE_URL()}` });
+        }
+        const r = setScript(pkg, name, value, Boolean(o.force));
         if (r === "kept")
             warnings.push(`package.json already has a different "${name}" script: kept (--force replaces it, --script NAME picks another name)`);
         else {
@@ -283,6 +293,8 @@ export async function runInit(o) {
         : cloud
             ? [`add ${KEY_VAR}=… to .env (Umami Cloud: Settings → API keys)`, `${run} doctor`, `${run} traffic`]
             : [`add ${KEY_VAR}=… to .env: the API key of a view-only Umami user (or, as the Umami admin: ${run} provision agent)`, `${run} doctor`, `${run} traffic`];
+    if (installed)
+        next.unshift(`${installCommand(root)}   (installs the umami-harness devDependency init added; the "${scriptName}" script needs it)`);
     if (!targets.length && o.skill !== "none") {
         const auto = defaultTarget(root);
         next.push(auto ? `${run} install-skill ${auto}   (teaches your coding agent the commands and the rules)` : `${run} install-skill claude|agents|agents-md   (teaches your coding agent the commands and the rules)`);

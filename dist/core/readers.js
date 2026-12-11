@@ -100,7 +100,8 @@ export async function readSegmentCandidates(client, ref) {
 export async function readSegments(client, profile) {
     return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });
 }
-const eventCounts = (client, range, hosts, page = null, scope = null) => client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: 500 });
+const EVENT_METRICS_LIMIT = 500;
+const eventCounts = (client, range, hosts, page = null, scope = null) => client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: EVENT_METRICS_LIMIT });
 export async function readEvents(client, o) {
     const { period, hosts, page = null, scope = null } = o;
     const [current, previous] = await Promise.all([eventCounts(client, period.current, hosts, page, scope), eventCounts(client, period.previous, hosts, page, scope)]);
@@ -134,8 +135,21 @@ export async function readEventsByPage(client, o) {
 /** One event's property names: /event-data/events is read WITHOUT `event` (with it, Umami answers values) and narrowed here. */
 export async function readEventProperties(client, o) {
     const { period, hosts, event } = o;
-    const rows = await client.website("/event-data/events", { ...period.current, ...hostFilter(hosts) });
-    return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows });
+    // The occurrence counts first, so "no data" can never be read as "did not fire".
+    const [rows, current, previous] = await Promise.all([
+        client.website("/event-data/events", { ...period.current, ...hostFilter(hosts) }),
+        eventCounts(client, period.current, hosts),
+        eventCounts(client, period.previous, hosts),
+    ]);
+    return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows, occurrences: { current: occurrencesOf(current, event), previous: occurrencesOf(previous, event) } });
+}
+/** One event's count in a /metrics?type=event answer: 0 when absent from a complete list, null when the list may be cut. */
+function occurrencesOf(rows, event) {
+    const list = (Array.isArray(rows) ? rows : []);
+    const hit = list.find((r) => r.x === event);
+    if (hit)
+        return Number(hit.y) || 0;
+    return list.length >= EVENT_METRICS_LIMIT ? null : 0;
 }
 /**
  * One event's properties with the aggregated values of the allow-listed ones (/event-data/values, one request per
@@ -154,7 +168,7 @@ export async function readEventValues(client, o) {
         else
             properties.push({ ...p, values: await client.website("/event-data/values", { ...period.current, ...hostFilter(hosts), eventName: event, propertyName: p.name }) });
     }
-    return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties });
+    return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties, occurrences: names.occurrences });
 }
 export async function readFunnel(client, o) {
     const { period, hosts, funnel, scope = null } = o;

@@ -57,10 +57,14 @@ export function renderEvents(e, o = {}) {
         out.push(`· Known, not in the catalogue: ${u.known.map((x) => `${x.name} (${fmtCount(x.count, few)})`).join(", ")}`);
     return out.join("\n");
 }
+/** "signup_click: 16 occurrences in the period, 0 in the previous one": first, so "no data" never reads as "did not fire". */
+const occurrencesLine = (event, o) => o.current === null ? `${event}: occurrences unknown (more than 500 event names in the period)` : `${event}: ${o.current} occurrence${o.current === 1 ? "" : "s"} in the period, ${o.previous ?? "?"} in the previous one`;
+const noData = (o) => (o.current === 0 ? "none: the event did not fire in the period" : "none: the event fired without data");
 export function renderEventProperties(p) {
     return [
         `Properties of ${p.event}, ${p.period.label} (${hostsLabel(p.hostnames)})`,
-        p.properties.length ? table([["property", "type", "count"], ...p.properties.map((x) => [x.name, x.type, String(x.count)])]) : "none (the event carries no data, or did not fire)",
+        occurrencesLine(p.event, p.occurrences),
+        p.properties.length ? table([["property", "type", "count"], ...p.properties.map((x) => [x.name, x.type, String(x.count)])]) : noData(p.occurrences),
         `· ${p.meaning}`,
     ].join("\n");
 }
@@ -96,9 +100,9 @@ export function renderEventsByPage(r) {
     return out.join("\n");
 }
 export function renderEventValues(r) {
-    const out = [`Property values of ${r.event}, ${r.period.label} (${hostsLabel(r.hostnames)})`];
+    const out = [`Property values of ${r.event}, ${r.period.label} (${hostsLabel(r.hostnames)})`, occurrencesLine(r.event, r.occurrences)];
     if (!r.properties.length)
-        out.push("none (the event carries no data, or did not fire)");
+        out.push(noData(r.occurrences));
     for (const p of r.properties) {
         out.push("", `${p.name}  (${p.count} sent)`);
         if (p.values)
