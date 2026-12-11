@@ -40,12 +40,10 @@ export function renderEvents(e, o = {}) {
     const out = [`Events${e.page ? ` on ${e.page}` : ""}, ${e.period.label} (${hostsLabel(e.hostnames)}); ${e.meaning}`];
     const few = fewOf(e);
     const fired = e.events.filter((x) => x.current !== 0 || x.previous !== 0);
-    out.push(fired.length ? table([["event", "period", "previous", "change", ""], ...fired.map((x) => [x.name, fmtCount(x.current, few), fmtCount(x.previous, few), x.current === null || x.previous === null ? "-" : fmtPct(x.pct, x.current), x.status === "catalogue" ? "" : x.status === "unknown" && e.catalogue === "none" ? "uncatalogued" : x.status])]) : "no events");
+    out.push(fired.length ? table([["event", "period", "previous", "change", ""], ...fired.map((x) => [x.name, fmtCount(x.current, few), fmtCount(x.previous, few), x.current === null || x.previous === null ? "-" : fmtPct(x.pct, x.current), x.status === "catalogue" || e.catalogue === "none" ? "" : x.status])]) : "no events");
     const u = e.uncatalogued;
     if (e.catalogue === "none") {
         out.push("", "Never fired: not checked (no event catalogue is configured: events.catalogue in umami-harness.config.json)");
-        if (u.unknown.length)
-            out.push(`· Uncatalogued: ${u.unknown.map((x) => `${x.name} (${fmtCount(x.count, few)})`).join(", ")}`);
     }
     else {
         out.push("", `Never fired in the period (${e.neverFired.length} catalogue event(s)): ${e.neverFired.map((n) => (n.previous !== 0 ? `${n.name} (${fmtCount(n.previous, few)} before)` : n.name)).join(", ") || "none"}`);
