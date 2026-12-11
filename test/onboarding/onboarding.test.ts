@@ -36,6 +36,7 @@ const config = (extra: Record<string, unknown> = {}, site: Record<string, unknow
 interface StubOptions {
   me?: { username: string; role: string; isAdmin?: boolean } | 401;
   websites?: { id: string; name?: string; domain?: string }[] | 401 | 500;
+  websitesCount?: number;
   readable?: string[];
   hosts?: { x: string; y: number }[] | 500;
   endDate?: string | null;
@@ -60,7 +61,8 @@ function stub(o: StubOptions = {}) {
     if (p === "/api/websites") {
       if (o.websites === 401) return { status: 401, body: { error: "Unauthorized" } };
       if (o.websites === 500) return { status: 500, body: { error: "boom" } };
-      return { status: 200, body: { data: o.websites ?? [{ id: SITE, name: "Shop", domain: "www.example.com" }] } };
+      const data = o.websites ?? [{ id: SITE, name: "Shop", domain: "www.example.com" }];
+      return { status: 200, body: { data, count: o.websitesCount ?? data.length } };
     }
     const m = /^\/api\/websites\/([^/]+)\/(\w+)$/.exec(p);
     if (m) {
@@ -280,6 +282,16 @@ describe("doctor", () => {
     expect(check(r.json().data, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining("TRACKED by git") });
     expect(r.code).toBe(10);
     expect(r.all).not.toContain(KEY);
+  });
+
+  it("least privilege passes only on a complete, reliable listing: never on a failed one, a partial one or 3.4.x", async () => {
+    config();
+    const env = { UMAMI_API_KEY: KEY };
+    const lp = async (o: Parameters<typeof stub>[0]) => check((await cli(["doctor", "--json"], { env, fetch: stub(o).fetch })).json().data, "credential.least_privilege");
+    expect(await lp({})).toMatchObject({ status: "pass" });
+    expect(await lp({ websites: 500 })).toMatchObject({ status: "warn", message: expect.stringContaining("could not be read") });
+    expect(await lp({ websitesCount: 150 })).toMatchObject({ status: "warn", message: expect.stringContaining("lists 1 of 150") });
+    expect(await lp({ telemetry: "x('https://i.umami.is/a.png?v=3.4.1')", websites: [] })).toMatchObject({ status: "warn", message: expect.stringContaining("lower bound"), fix: expect.stringContaining("provision check") });
   });
 
   it("an admin's key fails least privilege; --fail-on warn turns warnings into exit 10", async () => {

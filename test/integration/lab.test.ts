@@ -27,6 +27,8 @@ interface Lab {
   adminPassword: string;
   agentKey: string;
   websites: { shop: string; blog: string };
+  /** The seed's --now (ISO): the seeded traffic is a pure function of it. */
+  now: string;
 }
 const lab: Lab | null = LAB_FILE ? (JSON.parse(readFileSync(LAB_FILE, "utf8")) as Lab) : null;
 if (lab && !["127.0.0.1", "localhost"].includes(new URL(lab.url).hostname)) throw new Error(`refusing ${lab.url}: the integration suite runs on local labs only`);
@@ -53,6 +55,10 @@ function check(r: { code: number; stdout: string; stderr: string }) {
 const writeConfig = (cfg: Record<string, unknown>, sub = "."): void => {
   writeFileSync(join(dir, sub, "umami-harness.config.json"), JSON.stringify({ version: 1, instance: { url: lab?.url }, ...cfg }, null, 2));
 };
+/** Umami 3.4.x lists a team's websites only to its owners and managers: doctor cannot establish least privilege there. */
+const listingReliable = (): boolean => !!lab && Number(lab.version.split(".")[1]) >= 5;
+/** The UTC calendar day `n` days before the seed's now. */
+const dayBefore = (n: number): string => new Date(Date.parse(lab?.now ?? "") - n * 86_400_000).toISOString().slice(0, 10);
 const shop = (extra: Record<string, unknown> = {}) => ({ websites: { shop: { id: lab?.websites.shop, hostnames: ["www.example.com"], timezone: "UTC", ...extra } } });
 
 describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?? "(no lab)"}`, () => {
@@ -79,7 +85,8 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(data.summary.fail, JSON.stringify(data.checks.filter((c) => c.status === "fail"))).toBe(0);
     expect(d.code).toBe(0);
     const status = (id: string) => data.checks.find((c) => c.id === id)?.status;
-    for (const id of ["instance.reachable", "instance.is_umami", "instance.version", "credential.works", "credential.least_privilege", "website.readable", "data.arriving"]) expect(status(id), id).toBe("pass");
+    for (const id of ["instance.reachable", "instance.is_umami", "instance.version", "credential.works", "website.readable", "data.arriving"]) expect(status(id), id).toBe("pass");
+    expect(status("credential.least_privilege")).toBe(listingReliable() ? "pass" : "warn");
   });
 
   it("doctor fails least privilege with an admin key", async () => {
@@ -107,6 +114,60 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     const bad = await cli(["traffic"], { env: { UMAMI_API_KEY: `umami_${"Z".repeat(32)}` } });
     expect(bad.code).toBe(4);
     expect(bad.stderr).toContain("the credential is refused");
+  });
+
+  /**
+   * Real numbers. The seed is a pure function of its --now, so the 28 whole UTC days before it hold known traffic
+   * (checked against SQL on the lab: count(*), count(distinct session_id), count(distinct visit_id) of pageviews on
+   * www.example.com). A change in what Umami's numbers mean fails here, not only a crash.
+   */
+  it("the numbers are the seed's: traffic, pages, events, sources", async () => {
+    writeConfig(shop());
+    const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
+    const period = ["--from", dayBefore(28), "--to", dayBefore(1)];
+    const t = (await cli(["traffic", ...period, "--json"], { env })).json().data as { metrics: Record<string, { current: number; previous: number }> };
+    expect(t.metrics.views).toMatchObject({ current: 289, previous: 142 });
+    expect(t.metrics.visitors).toMatchObject({ current: 149, previous: 67 });
+    expect(t.metrics.visits).toMatchObject({ current: 155, previous: 67 });
+    expect(t.metrics.bounceRate?.current).toBeCloseTo(14 / 155, 3);
+    const p = (await cli(["pages", ...period, "--limit", "3", "--json"], { env })).json().data as { rows: { path: string; views: number }[] };
+    expect(p.rows[0]?.path).toBe("/");
+    expect(p.rows.reduce((a, r) => a + r.views, 0)).toBeGreaterThan(0);
+    const e = (await cli(["events", ...period, "--json"], { env })).json().data as { events: { name: string; current: number }[] };
+    const count = (n: string) => e.events.find((x) => x.name === n)?.current;
+    expect([count("pricing_view"), count("signup_click"), count("signup_done"), count("checkout_done"), count("mystery_event")]).toEqual([29, 16, 15, 14, 1]);
+    // events --by day sums to the same occurrences, and traffic --by day to the same views.
+    const ed = (await cli(["events", "--by", "day", ...period, "--json"], { env })).json().data as { events: { name: string; total: number }[] };
+    expect(ed.events.find((x) => x.name === "pricing_view")?.total).toBe(29);
+    const td = (await cli(["traffic", "--by", "day", ...period, "--json"], { env })).json().data as { series: { views: number }[] };
+    expect(td.series.reduce((a, d) => a + d.views, 0)).toBe(289);
+  });
+
+  it("a long --by day series is daily, not month totals labelled as days", async () => {
+    const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
+    const period = ["--from", dayBefore(270), "--to", dayBefore(1)];
+    const all = (await cli(["traffic", "--by", "day", ...period, "--json"], { env })).json().data as { metrics: { views: { current: number } }; series: { date: string; views: number }[] };
+    expect(all.series.length).toBeGreaterThan(40); // ~65 days with traffic; month buckets would be 3
+    expect(all.series.reduce((a, d) => a + d.views, 0)).toBe(all.metrics.views.current);
+  });
+
+  it("hostname filters carry their operator: c.example.com and s.example.com count nothing (not every *example.com, not a 500)", async () => {
+    const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
+    for (const h of ["c.example.com", "s.example.com"]) {
+      writeConfig({ websites: { shop: { id: lab?.websites.shop, hostnames: [h], timezone: "UTC" } } });
+      const r = await cli(["traffic", "--days", "30", "--json"], { env });
+      expect(r.code, h).toBe(0);
+      expect((r.json().data as { metrics: { visitors: { current: number } } }).metrics.visitors.current, h).toBe(0);
+    }
+    writeConfig(shop());
+  });
+
+  it("a personal-looking path is withheld in pages", async () => {
+    const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
+    const r = await cli(["pages", "--from", dayBefore(62), "--to", dayBefore(62)], { env });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("(withheld)");
+    expect(r.stdout).not.toContain("jane.doe");
   });
 
   it("the attribution profile: the report, an affected answer, flagged", async () => {
@@ -152,6 +213,6 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(steps.filter((s) => s.status === "todo").map((s) => s.id)).toEqual([]);
     // The new key reads, and doctor passes least privilege with it.
     const d = await cli(["doctor", "--json"]);
-    expect((d.json().data as { checks: { id: string; status: string }[] }).checks.find((c) => c.id === "credential.least_privilege")?.status).toBe("pass");
+    expect((d.json().data as { checks: { id: string; status: string }[] }).checks.find((c) => c.id === "credential.least_privilege")?.status).toBe(listingReliable() ? "pass" : "warn");
   });
 });

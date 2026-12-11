@@ -32,7 +32,9 @@ export async function runCase(version: string, argv: string[], cwd: string = PRO
 const normalise = (s: string): string => s.replaceAll(HARNESS_VERSION, "<version>").replace(/"generatedAt": "[^"]+"/g, '"generatedAt": "<generatedAt>"');
 
 function golden(file: string, actual: string): void {
-  if (UPDATE || !existsSync(file)) {
+  // A missing golden fails: writing it would make the test pass on whatever the code prints today.
+  if (!UPDATE && !existsSync(file)) throw new Error(`no golden file ${file}: run UPDATE_GOLDEN=1 pnpm test, then review the new file`);
+  if (UPDATE) {
     mkdirSync(join(file, ".."), { recursive: true });
     writeFileSync(file, actual);
     return;

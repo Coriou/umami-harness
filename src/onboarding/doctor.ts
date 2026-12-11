@@ -17,7 +17,7 @@ import { readCatalogue } from "../core/catalogue/index.js";
 import { hostFilter } from "../core/segments.js";
 import { HarnessError } from "../errors.js";
 import { PROFILES } from "../privacy/profiles.js";
-import { SUPPORTED_UMAMI } from "../version.js";
+import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
 import { nodeTooOld } from "../cli/node.js";
 
 export type CheckStatus = "pass" | "warn" | "fail" | "skip";
@@ -294,16 +294,23 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
     add({ id: "credential.least_privilege", status: "fail", message: `the credential is an ADMIN's ("${me.user.username}"): it can read per-visitor data and change the instance, so the privacy guard is the only barrier`, fix: `use the API key of a view-only user in a team that owns only the configured websites: ${PROVISION}` });
   } else {
     const problems: string[] = [];
+    /** Why the listing cannot prove anything (it passes only when it is complete and reliable). */
+    let unproven: string | null = null;
     if (me?.user?.role !== "view-only") problems.push(`its global role is "${me?.user?.role}", not view-only`);
     try {
-      const list = (await client.get("/api/websites", { includeTeams: 1, pageSize: 100 })) as { data?: { id: string; name?: string }[] | null } | null;
-      visible = (list?.data ?? []).filter((w) => w && typeof w.id === "string");
+      const list = (await client.get("/api/websites", { includeTeams: 1, pageSize: 100 })) as { data?: { id: string; name?: string }[] | null; count?: unknown } | null;
+      if (!Array.isArray(list?.data)) throw new Error("unreadable");
+      visible = list.data.filter((w) => w && typeof w.id === "string");
       const extra = visible.filter((w) => w && !configured.has(String(w.id).toLowerCase()));
       if (extra.length) problems.push(`it sees ${extra.length} website(s) beyond the configured ones (${extra.map((w) => w.name ?? w.id).join(", ")})`);
+      if (Number(list.count) > list.data.length) unproven = `Umami lists ${list.data.length} of ${String(list.count)} websites`;
+      // 3.4.x lists a team's websites only to its owners and managers: a view-only member sees none of them.
+      else if (!version || !/^\d+\.\d+\.\d+$/.test(version.value) || compareVersions(version.value, "3.5.0") < 0) unproven = `the website listing of Umami ${version?.value ?? "(version unknown)"} is a lower bound (3.4.x hides a team's websites from its view-only members)`;
     } catch {
-      // the listing is informative only
+      unproven = "the website listing could not be read";
     }
     if (problems.length) add({ id: "credential.least_privilege", status: "warn", message: `the credential's user "${me?.user?.username}": ${problems.join("; ")}`, fix: `${PROVISION}; then umami-harness provision check` });
+    else if (unproven) add({ id: "credential.least_privilege", status: "warn", message: `user "${me?.user?.username}" is view-only, but least privilege is NOT established: ${unproven}`, fix: "as the Umami admin, run umami-harness provision check (it reads every team and website)" });
     else add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only and lists no website beyond the configured ones (umami-harness provision check proves it)` });
   }
 
