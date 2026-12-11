@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
+commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
+
+## [0.1.0] - 2026-12-11
+
+Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
+
+### Added
+
+- A zero-dependency CLI and TypeScript library that reads a project's Umami statistics, anonymous and aggregate
+  only: `status`, `segments`, `traffic`, `pages`, `sources`, `events` (list, `--by day`, `--by page`, `--event`,
+  `--values`), `funnel` (aggregate and `--ordered`, including ad-hoc `--steps`), `goal`, `journeys`, `realtime`,
+  `privacy`.
+- The `strict` privacy profile (default): a request guard as data (23 rules, each with refused reproductions and a
+  mutation test), a response sanitizer, value and journey withholding, segments applied only on allowed fields.
+- The opt-in `attribution` profile: Umami's attribution report (`attribution`), referrer and UTM filters on event
+  answers, small-count suppression (`privacy.minCount`), enabled only in the config with an exact acknowledgement
+  sentence and flagged in every output.
+- A per-project config (`umami-harness.config.json`, JSON Schema in `schema/`): several websites, production
+  hostnames, timezone, an event catalogue (JSON or a TS/JS object), declared known and legacy events, value
+  properties, funnels, dated caveats, fix hints.
+- Onboarding: `init` (detects the tracker tag, writes the config, stores a key in `.env`, adds an npm script,
+  installs the agent skill), `doctor` (17 checks with fixes), `install-skill` (Claude Code, `.agents/skills`, an
+  AGENTS.md block).
+- `provision agent | check`: a least-privilege agent credential on a self-hosted instance (a view-only user in a
+  team that owns only the configured websites, its API key written to `.env`, optionally the recorder off), with a
+  dry run by default, an idempotent apply and a read-back.
+- The JSON envelope `umami-harness.v1`, typed errors, exit codes 0 to 7 and 10.
+- Umami Cloud reads (API key, region): supported, unverified (built from Umami's docs and API client, no live test).
+- CI: lint, typecheck, unit and golden tests on recorded lab answers (3.4.1, 3.5.1), coverage, the generic-content
+  guard, a pack-and-install job; an integration suite on fresh labs (3.4.0, 3.4.1, 3.5.1) and a weekly canary on the
+  newest Umami.
+
+### Not in this release
+
+- An MCP adapter (the library makes one easy to write).
+- `retention`, `performance`, `utm/metrics`, `breakdown` and revenue reads.
+- Any write to Umami except `provision`.
+- Per-visitor reads, under any profile.
+- Umami older than 3.4.0.
+- ClickHouse-specific behaviour (same API, untested).
+
+[0.1.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.1.0

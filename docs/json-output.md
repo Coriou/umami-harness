@@ -1,0 +1,169 @@
+# JSON output
+
+With `--json`, every command prints **exactly one JSON document on stdout**, on success and on failure, and nothing
+on stderr (a warning about a config chosen with `--config` is the one exception, and it is also in `warnings`).
+The document is the envelope `umami-harness.v1`. Its shape is part of the public contract: fields are only ever
+added within v1.
+
+## The envelope
+
+Success:
+
+```json
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "2026-12-11T20:57:31.112Z",
+  "harness": { "version": "0.1.0" },
+  "umami": { "flavor": "self-hosted", "baseUrl": "https://umami.example.com", "version": "3.5.1" },
+  "website": { "key": "site", "id": "11111111-2222-4333-8444-555555555555" },
+  "privacy": { "profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json" },
+  "data": { },
+  "warnings": [ ]
+}
+```
+
+- `umami` is `null` for a command that runs without a config; `umami.version` is set by the commands that detect it
+  (`status`, `doctor`), else `null`.
+- `website` and `privacy` are `null` too for a command that runs without a config (`init`, `install-skill`, `doctor`
+  without one).
+- `privacy.affected` is true only when this answer used a capability the profile unlocks (see `docs/privacy.md`).
+
+Failure:
+
+```json
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "events",
+  "generatedAt": "…",
+  "harness": { "version": "0.1.0" },
+  "umami": { "flavor": "self-hosted", "baseUrl": "https://umami.example.com", "version": null },
+  "website": { "key": "site", "id": "…" },
+  "privacy": { "profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json" },
+  "error": {
+    "kind": "privacy_guard",
+    "code": "EVENTS_WITH_ACQUISITION",
+    "message": "events restricted by --utm-source would join events to how visitors arrived",
+    "fix": "read that audience's traffic with traffic, pages or sources (--utm-source works there)",
+    "exitCode": 5
+  },
+  "warnings": []
+}
+```
+
+`error` may also carry `status` (the HTTP status of Umami's answer), `rule` (the guard rule that refused, for
+`privacy_guard`) and `policy` (the project's `privacy.policyRef`, for `privacy_guard`).
+
+## Exit codes
+
+| Code | Kind | Meaning |
+|---|---|---|
+| 0 | | success |
+| 1 | `internal` | a bug: report it with the output of the same command run with `UMAMI_HARNESS_DEBUG=1` |
+| 2 | `usage` | a bad command line |
+| 3 | `config` | the config, the project or the environment is wrong |
+| 4 | `auth` | the credential is missing, malformed, refused, or cannot read the website |
+| 5 | `privacy_guard` | refused by the privacy guard: the refusal is the answer, do not work around it |
+| 6 | `upstream` | Umami answered with an error or something unexpected |
+| 7 | `network` | Umami could not be reached |
+| 10 | `findings` | the command worked and found something that needs a look (`status` / `privacy` with `--fail-on attention`, `doctor` with a failing check, `provision` blocked or a read-back that fails) |
+
+## Error codes
+
+| Kind | Codes |
+|---|---|
+| `internal` | `INTERNAL` |
+| `usage` | `UNKNOWN_COMMAND`, `UNKNOWN_OPTION`, `OPTION_NOT_APPLICABLE`, `BAD_VALUE`, `CONFLICTING_OPTIONS`, `MISSING_OPTION`, `UNKNOWN_FUNNEL`, `UNKNOWN_SEGMENT`, `AMBIGUOUS_SEGMENT`, `SEGMENT_UNSUPPORTED` |
+| `config` | `CONFIG_NOT_FOUND`, `CONFIG_INVALID_JSON`, `CONFIG_INVALID`, `CONFIG_PROFILE_NOT_ACKNOWLEDGED`, `WEBSITE_UNKNOWN`, `CATALOGUE_UNREADABLE`, `TOKEN_CACHE_IN_PROJECT`, `NODE_TOO_OLD`, `CLOUD_UNSUPPORTED` (provision on Umami Cloud), `ADMIN_PASSWORD_FILE` (provision: the admin password file is missing, empty or readable by others), `CONFIG_EXISTS` (init over an existing config without `--force`) |
+| `auth` | `CREDENTIAL_MISSING`, `CREDENTIAL_MALFORMED`, `CREDENTIAL_REFUSED`, `TWO_FACTOR_REQUIRED`, `WEBSITE_NOT_READABLE` (the credential works, but its user cannot view the website), `NOT_ADMIN` (provision: the admin login is not an admin) |
+| `privacy_guard` | `ENDPOINT_REFUSED`, `PARAM_REFUSED`, `EVENTS_WITH_ACQUISITION`, `VALUES_NOT_ALLOWED`, `IDENTIFIER_NAME`, `SEGMENT_REFUSED`, `PROFILE_REQUIRED`, `COMMAND_DISABLED`, `ADMIN_REFUSED` (provision's own allow-list) |
+| `upstream` | `UMAMI_ERROR`, `UMAMI_NOT_JSON` (an HTML page, not Umami: check `instance.url`), `UMAMI_CONTRACT`, `UMAMI_VERSION_UNSUPPORTED`, `UMAMI_PARTIAL_LISTING` |
+| `network` | `UNREACHABLE`, `TIMEOUT`, `TLS`, `REDIRECT_REFUSED` |
+| `findings` | `FINDINGS` |
+
+## Warnings
+
+`warnings` is a list of `{ code, message }`:
+
+| Code | When |
+|---|---|
+| `caveat` | a dated note from the config (`websites.<key>.caveats`) whose date falls in the period |
+| `no_hostname_filter` | the website has no `hostnames`: every hostname counts, localhost and previews too |
+| `retry` | a request was retried (a timeout, a 5xx, a reset connection) |
+| `note` | any other line the client logged (for example a token refreshed) |
+| `profile_from_explicit_config` | a non-strict profile comes from a config chosen with `--config` / `UMAMI_HARNESS_CONFIG` |
+| `small_counts_withheld` | an answer restricted by acquisition (attribution profile) withheld small counts |
+
+## Findings
+
+`status` and `privacy` report findings: `{ code, severity: "attention" | "info", message, suggestion? }`. With
+`--fail-on attention`, any `attention` finding exits 10.
+
+| Command | Code | Severity |
+|---|---|---|
+| `status` | `credential_admin` | attention: the credential acts as an admin |
+| `status` | `credential_not_view_only` | attention: the credential's global role is not view-only |
+| `status` | `websites_listing_unreadable` | attention: `/api/websites` did not answer a list |
+| `status` | `website_not_readable` | attention: the configured website cannot be read |
+| `status` | `credential_sees_many_websites` | attention: the credential sees websites beyond the configured ones |
+| `status` | `website_not_listed` | info: the website is not in the user's listing (normal for a view-only team member on 3.4.x) |
+| `status` | `version_unsupported` | attention: Umami is older than the floor |
+| `status` | `version_untested` | attention: Umami is newer than the newest tested version |
+| `status` | `data_stale` | attention: no data for longer than `staleHours` |
+| `status` | `production_stale` | attention: no pageview from the production hostnames in `staleHours` |
+| `status` | `privacy_profile_widened` | attention: a profile other than strict is active |
+| `privacy` | `identified_sessions` | attention: sessions carry an `identify()` id |
+| `privacy` | `session_properties` | attention: sessions carry `identify()` properties |
+| `privacy` | `identifier_event_properties` | attention: event properties whose names read as identifiers |
+| `privacy` | `acquisition_event_properties` | attention: event properties whose names read as acquisition |
+| `privacy` | `recorder_enabled` | attention: session replay or heatmaps are on |
+| `privacy` | `non_production_hostnames` | info: other hostnames send to this website |
+| `privacy` | `privacy_incomplete` | attention: a part of the check could not be read |
+
+## `data`, per command
+
+Shared pieces:
+
+```ts
+type PeriodOut = { label: string; current: { start: string; end: string }; previous: { start: string; end: string } };
+type Change = { current: number; previous: number; delta: number; pct: number | null }; // pct null when previous is 0
+type HostScope = string[] | string; // the hostnames counted, "all", or a description
+type FilterInfo = { segment?: {...}; direct?: {...}[]; applied: string; query: Record<string, string>; notes: string[] };
+```
+
+Under the attribution profile, an answer restricted by acquisition may hold `null` where a count was withheld, with
+`"withheld": "<N"` next to it, and carries `suppressed: { minCount, withheld, note }` and `privacy` (the flag).
+
+| Command | `data` |
+|---|---|
+| `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
+| `segments` | `{ meaning, segments: [{ id, name, type, match, filters, sessionPropertyFilters, applicable, refused?, refusedBy?, createdAt, updatedAt }] }` |
+| `traffic` | `{ period, hostnames, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, series?: [{ date, views, visitors }], filter? }` |
+| `pages` | `{ period, hostnames, kind: "path" \| "entry" \| "exit", meaning, rows: [{ path, visitors, visits, views }], filter? }` |
+| `sources` | `{ period, hostnames, meaning, breakdowns: [{ by, label, rows: [{ value } & Change] }], filter? }` |
+| `events` | `{ period, hostnames, page?, meaning, catalogue, events: [{ name, status } & Change], neverFired: [{ name, previous }], uncatalogued: { known, legacy, unknown: [{ name, count, reason }] } }` |
+| `events --event E` | `{ period, hostnames, event, meaning, properties: [{ name, type, count }] }` |
+| `events --event E --values` | `{ period, hostnames, event, meaning, properties: [{ name, count, values?: [{ value, count }], withheld? }] }` |
+| `events --by day` | `{ period, hostnames, page?, meaning, days: string[], events: [{ name, total, firstDay, lastDay, counts: number[] }] }` |
+| `events --by page` | `{ period, hostnames, meaning, pages: [{ path, views, events: [{ name, count }] }] }` |
+| `funnel` | `{ period, hostnames, name, note, steps: [{ label, kind, ofFirst } & Change], side: [...] }` |
+| `funnel --ordered` | `{ period, hostnames, name, ordered: true, windowMinutes, meaning, steps: [{ label, sessions, ofFirst, droppedFromPrevious }] }` |
+| `goal` | `{ period, hostnames, goal: { type, value }, meaning, reached: Change, sessions: Change, rate: { current, previous } }` |
+| `journeys` | `{ period, hostnames, steps, startStep?, endStep?, meaning, journeys: [{ items, count }], withheld: { journeys, visits } }` |
+| `realtime` | `{ hostnames, activeVisitors: { count, window, scope }, last30Minutes: { meaning, totals: { views, visitors, events, countries }, topUrls, topReferrers, topCountries } }` |
+| `privacy` | `{ period: { scope, label, current }, hostnames: "all", complete, checks: { identifiedUsers: { count, capped }, sessionProperties, identifierEventProperties, acquisitionEventProperties, recorderEnabled, nonProductionHostnames }, findings }` |
+| `attribution` | `{ period, hostnames, conversion: { type, value }, model, meaning, total: { occurrences, visitors, visits }, dimensions: [{ key, label, rows: [{ name, sessions }] }], minCount, privacy }` |
+| `doctor` | `{ config, checks: [{ id, status: "pass" \| "warn" \| "fail" \| "skip", message, fix?, website? }], summary: { pass, warn, fail, skip } }` |
+| `init` | `{ root, config, detected: [{ kind, value, source }], website: { key, id, name, hostnames, timezone, source }, instance, credential: { variable, source }, run, files: [{ path, action, note? }], warnings, next, doctor }` |
+| `install-skill` | `{ root, target, run, file: { path, action } }` |
+| `provision agent` / `check` | `{ mode, admin, agent, team, websites, steps: [{ id, status, … }], transfers, shares, key, writes?, readBack? }` (never a password, a token or a whole key: `key.prefix` is Umami's public 14-character prefix) |
+
+`doctor` check ids, in order: `node.version`, `config.found`, `config.valid`, `privacy.profile`,
+`credential.present`, `credential.format`, `dotenv.ignored`, `token_cache.location`, `catalogue.readable`,
+`instance.reachable`, `instance.is_umami`, `instance.version`, `credential.works`, `credential.least_privilege`,
+`website.readable`, `website.hostnames`, `data.arriving` (the last three, and `catalogue.readable`, once per
+website).
+
+The `meaning` strings say what each number counts; read them before comparing numbers across commands.

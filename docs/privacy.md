@@ -1,0 +1,165 @@
+# Privacy: what umami-harness reads, and what it refuses
+
+umami-harness gives an agent a view of a website's Umami statistics that is **anonymous and aggregate by
+construction**. This page is the full model: the threat it addresses, the two profiles, every guard rule, and what
+the tool does not (and cannot) guarantee.
+
+## Threat model
+
+Umami's API can hand out far more than audience counts. With an ordinary user's credential it serves per-visitor
+session rows and their activity, raw event rows, the values stored with `identify()`, identified-user ids, session
+replays, heatmaps, and conversions joined to how each visitor arrived. Umami's own MCP server (since 3.4.0) exposes
+all of that to an agent.
+
+Reading those from an agent turns audience measurement into tracking, and it can move a site out of the
+consent-exempt analytics many sites rely on. The harness addresses three risks:
+
+1. **An agent asks for what it should not see.** It cannot: every request goes through one function
+   (`client/http.ts`), which checks it against the active profile's allow-list **before** anything is sent.
+   Anything not on the list is refused (default deny), with a reason.
+2. **An answer carries more than was asked.** Every answer goes through a sanitizer before anything else sees it:
+   realtime's per-visitor event list, `/api/me`'s echoed token, share ids, segment owner ids, personal-looking
+   values and rare journeys are dropped; identified-user ids are reduced to a count.
+3. **Someone widens the view by accident.** A wider profile exists (`attribution`), but only the project owner can
+   select it, in the config file, with an exact acknowledgement sentence. No flag, no environment variable and no
+   library option selects a profile. Every answer under a wider profile says so.
+
+The guard is in the **client**. It does not stop someone from using the same key with another tool. That is why the
+credential should be least-privilege: a view-only user in a team that owns only your website(s).
+`umami-harness provision agent` sets that up, and `umami-harness doctor` and `provision check` prove it.
+
+## The strict profile (the default)
+
+Anonymous aggregates only:
+
+| Offered | Refused, and why |
+|---|---|
+| Traffic totals and series (visitors, visits, views, bounce, duration) | Session rows, session activity, session properties: per-visitor data |
+| Top pages, entry and exit pages | Raw event rows: one row per visitor action |
+| Sources and audience (channel, referrer, UTM, country, device, browser, OS, language) | Event-data rows and values beyond one allow-listed property of one event |
+| Event counts, per day, per page; event property NAMES; the aggregated VALUES of properties the project allow-lists | Identified-user ids (`distinctId`): only the privacy check COUNTS them |
+| Umami's goal, funnel and journey engines (aggregate answers; journeys under 5 visits withheld) | Replays, heatmaps, exports, revenue, retention, breakdowns, error tracking |
+| Saved segments applied as filters (when every filter is on an allowed field) | City and region (too fine), URL query strings (can carry anything) |
+| Realtime: active visitors and the last 30 minutes' totals | Events joined to how visitors arrived (conversion attribution) |
+| A privacy audit of what the Umami instance stores | Any write (the login POST aside) |
+
+Events and acquisition are kept apart: `--referrer`, `--utm-source` and `--segment` work on `traffic`, `pages` and
+`sources`, and are refused on `events`, `funnel`, `goal`, `journeys` and `realtime` (`EVENTS_WITH_ACQUISITION`)
+before any request.
+
+## The attribution profile (opt-in)
+
+Aggregate conversions joined to acquisition. Nothing per visitor. It is `strict` plus the deltas below, and nothing
+else (a test compares the two profiles).
+
+<!-- generated:attribution-deltas:begin -->
+| Unlock | Precisely |
+|---|---|
+| `attribution-report` | `GET /api/websites/:id/attribution` with `startAt, endAt, model, type, step, hostname` only: one conversion (a site path or an event name, rule `attribution-shape`), `first-click` or `last-click`. Never `currency`, never another filter. |
+| `acquisition-on-events` | `referrer, utmSource, utmMedium, utmCampaign` (with digit-suffixed repeats and `match`) on `/api/websites/:id/metrics`, `/api/websites/:id/metrics/expanded`, `/api/websites/:id/events/series`, `/api/websites/:id/goals/stats`, `/api/websites/:id/funnels/stats`, `/api/websites/:id/journeys`. Still refused on event-data, session-data, realtime and active. |
+| Refused surfaces | The same as strict, except the attribution report itself; the saved-report form (`/reports/attribution`) stays refused. |
+<!-- generated:attribution-deltas:end -->
+
+What it changes in the commands:
+
+- New command `attribution`: `(--event NAME | --path PATH) [--model first-click|last-click]`. Under strict it is
+  refused (`PROFILE_REQUIRED`) and its fix quotes the sentence below.
+- `--segment`, `--referrer` and `--utm-source` are accepted on `events` (the list and `--by day`; not `--event`,
+  `--values`, `--by page` or `--page`), `funnel` (both forms), `goal` and `journeys`. `realtime` still refuses them.
+- **Small-count suppression.** In any answer that used the unlock, every count of event occurrences, sessions or
+  visitors from 1 to `minCount - 1` (default 5; `privacy.minCount` may only raise it) becomes `null`, with
+  `"withheld": "<N"`, and what derives from it (a change, a share of step 1, a rate, a drop-off) goes with it. Zero is
+  kept. In the attribution report, every channel under `minCount` is merged into one row
+  `(fewer than N each)`, and a personal-looking channel name is withheld.
+
+### Enabling it
+
+Only in the config file, with the sentence, character for character:
+
+```json
+{
+  "privacy": {
+    "profile": "attribution",
+    "acknowledge": "I understand that attribution joins conversions to how visitors arrived, and that this may need consent."
+  }
+}
+```
+
+Any other value is `config/CONFIG_PROFILE_NOT_ACKNOWLEDGED`, and the message quotes the sentence. A config chosen
+with `--config` or `UMAMI_HARNESS_CONFIG` still needs both keys, and the output then names the file.
+
+### How outputs flag it
+
+- JSON: `"privacy": { "profile": "attribution", "widened": true, "affected": true|false, "unlocked": [...], "config": "<path>" }`.
+  `affected` is true only when the answer used the unlock. The same object is in `data.privacy` of an affected answer.
+- Text: one first line.
+  - Affected: `! privacy profile "attribution" (umami-harness.config.json): this answer joins events to how visitors arrived`
+  - Not affected: `· privacy profile "attribution" is active (umami-harness.config.json); this answer does not use it`
+- `status` reports a `privacy_profile_widened` finding; `doctor` warns on `privacy.profile`.
+
+## Guard rules
+
+`src/privacy/rules.ts` holds the request guard as data: an ordered list of rules, each with a stable id. Every rule
+has refused reproductions (`test/guard/reproductions.ts`), and a mutation test removes each rule in turn and proves
+one of its reproductions then gets through. The table is generated from the rules (a test keeps it in sync).
+
+<!-- generated:rules:begin -->
+| Rule | Profiles | Refuses |
+|---|---|---|
+| `plain-path` | strict, attribution | anything but a plain /api/ path (query strings, fragments, `//`, dot segments, encoded dots or slashes) |
+| `refused-surface` | strict, attribution | per-visitor and identifying surfaces (sessions, raw events, event and session data rows, replays, heatmaps, revenue, exports…), with the reason |
+| `endpoint-allowlist` | strict, attribution | any method and path not on the profile's allow-list (default deny; every write) |
+| `website-binding` | strict, attribution | a website other than the selected one |
+| `scalar-params` | strict, attribution | a query parameter whose value is not a string, number or boolean |
+| `acquisition-on-events` | strict, attribution | an acquisition key (referrer, channel, UTM…) on an event-scoped endpoint, or with type=event / an event filter (conversion attribution) |
+| `event-values-one-event` | strict, attribution | event property values that are not for ONE named event |
+| `event-values-name-families` | strict, attribution | the values of a property whose name reads as an identifier or as how the visitor arrived, whatever the config says |
+| `event-values-project-allowlist` | strict, attribution | the values of a property that is not on the project's events.valueProperties |
+| `event-data-no-event` | strict, attribution | event-data names asked for one event (with `event`, Umami answers property VALUES) |
+| `param-allowlist` | strict, attribution | a query parameter the endpoint does not take (event, distinctId, city, region, segment, cohort, search… are never sent) |
+| `suffix-repeat` | strict, attribution | a suffixed parameter (name1…name99) that is not a repeat of a filter the endpoint takes |
+| `match-enum` | strict, attribution | match other than all or any |
+| `segments-type` | strict, attribution | a segments listing without type=segment or type=cohort |
+| `type-scope` | strict, attribution | `type` on an endpoint that does not take it |
+| `goal-shape` | strict, attribution | a goal that is not one site path or one event name |
+| `funnel-shape` | strict, attribution | a funnel that is not 2 to 8 path or event steps within a 1 to 10080 minute window |
+| `funnel-filter-properties` | strict, attribution | funnel property filters other than up to 3 short, non-personal values of allowed, non-identifying properties on event steps |
+| `journey-shape` | strict, attribution | journeys of other than 2 to 7 steps, or a start/end that is not a site path or an event name |
+| `metric-type` | strict, attribution | a metrics request without a type, or with a type that is not an offered breakdown (city, region, query, fullPath, screen, tag, title…) |
+| `distinct-id-count-only` | strict, attribution | identified-user ids (type=distinctId) listed or broken down: only the privacy check counts them |
+| `count-identified-scope` | strict, attribution | the identified-session count capability on any request but metrics type=distinctId |
+| `attribution-shape` | attribution | an attribution report that is not one conversion (a site path or an event name) under the first-click or last-click model |
+<!-- generated:rules:end -->
+
+Beyond the request guard:
+
+- **The sanitizer** (`sanitizeResponse`) keeps only the fields the reports use, per endpoint.
+- **Value withholding**: a value that looks personal (an email address, a phone-like run of 8 or more digits, a
+  long token of 24 or more characters with a digit) becomes `(withheld)` in event
+  property values, journey steps and attribution channels; a funnel filter with one is refused.
+- **Name families**: a property whose name reads as an identifier (`userId`, `email`, `phone`…) or as acquisition
+  (`utm_*`, `referrer`, `gclid`…) never has its values read, whatever the config says. `privacy.extraIdentifierNames`
+  and `extraAcquisitionNames` add names; nothing removes one.
+- **Journeys** followed by fewer than 5 visits (`privacy.journeyMinVisits` may only raise it) are summed, never shown.
+- **Segments** are applied by translating their filters into the allowed filter parameters; a segment with a
+  `distinctId`, `city`, `region`, `query`, event or session-property filter is refused, and cohorts are never applied.
+
+## What strict guarantees, and what it does not
+
+It guarantees that, through this tool, with any profile:
+
+- no request outside the active profile's allow-list reaches Umami;
+- no per-visitor row, identified-user id, replay or heatmap is ever requested;
+- no credential appears in any output (every output is scrubbed of the secrets in use), and the credential is never
+  sent to another host (redirects are refused);
+- under strict, no answer joins events to how visitors arrived.
+
+It does not guarantee:
+
+- what the key itself can do elsewhere. Use a least-privilege key (`provision agent`, then `doctor`).
+- that aggregates cannot be combined into something finer by someone with outside knowledge. Very small websites
+  should keep journeys' threshold and, under attribution, `minCount` high.
+- that your Umami instance collects only what you meant. The `privacy` command audits that: identified sessions,
+  session properties, identifier-like and acquisition-like event properties, the recorder, non-production hostnames.
+- legal compliance. Whether your analytics need consent is a question for your own counsel; the tool keeps its own
+  reads anonymous and tells you what your instance stores.

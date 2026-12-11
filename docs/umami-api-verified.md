@@ -11,6 +11,55 @@ Labs hold synthetic data only. Re-check every point when a new Umami version is 
 | 3.4.1 | 15 (alpine) | 2026-12-11 | `test/fixtures/lab-3.4.1.json` |
 | 3.5.1 | 15 (alpine) | 2026-12-11 | `test/fixtures/lab-3.5.1.json` |
 
+The integration suite (`test/integration/lab.test.ts`, provisioning included) passed on fresh labs at 3.4.0, 3.4.1 and
+3.5.1 on 2026-12-11. The 3.4.0 lab runs, so the floor (`SUPPORTED_UMAMI.floor`) is verified, not only read.
+
+## Endpoints the harness calls
+
+Permission: the function and section the route checks at the 3.5.1 tag (`src/app/api/**/route.ts`). Evidence:
+**S** source read at 3.4.0 and 3.5.1, **R** recorded from a lab (3.4.1, 3.5.1), **I** called by the integration suite
+(3.4.0, 3.4.1, 3.5.1). The parameters accepted are the allow-list in `src/privacy/profiles.ts`; the fields kept are
+the sanitizer's (`src/privacy/guard.ts`).
+
+| Endpoint | Permission (3.5.1) | Fields kept | Evidence |
+|---|---|---|---|
+| `GET /api/heartbeat` | none | `ok` | S R I |
+| `GET /api/scripts/telemetry` | none | the version in the script | S R I |
+| `GET /api/config` | none (gone in 3.5.0: an HTML 404) | presence only | S R |
+| `GET /api/me` | the caller | user id, username, role | S R I |
+| `GET /api/websites?includeTeams=1` | the caller's own and team websites | id, name, domain, team id | S R I |
+| `GET /api/websites/:id/stats` | `canViewWebsiteSection` overview, compare | the totals and their `comparison` | S R I |
+| `GET /api/websites/:id/pageviews` | `canViewWebsiteSection` overview, compare | per-period pageviews and sessions | S R I |
+| `GET /api/websites/:id/metrics` | `canViewWebsiteSection` overview, events, sessions, compare, breakdown, utm, attribution | `x`, `y` | S R I |
+| `GET /api/websites/:id/metrics/expanded` | `canViewWebsiteSection` overview, compare | name and the counts | S R I |
+| `GET /api/websites/:id/segments` | `canViewSharedWebsiteFilters` | id, name, the filter keys | S R |
+| `GET /api/websites/:id/event-data/events` | `canViewWebsiteSection` events | event name, property name, data type, total | S R I |
+| `GET /api/websites/:id/event-data/values` | `canViewWebsiteSection` events | `value`, `total` | S R I |
+| `GET /api/websites/:id/events/series` | `canViewWebsiteSection` events | event name, period, count | S R I |
+| `GET /api/websites/:id/session-data/properties` | `canViewWebsiteSection` sessions | property name, total | S R |
+| `GET /api/websites/:id/goals/stats` | `canViewWebsiteSection` goals | `num`, `total` | S R I |
+| `GET /api/websites/:id/funnels/stats` | `canViewWebsiteSection` funnels | per step: type, value, visitors, dropped | S R I |
+| `GET /api/websites/:id/journeys` | `canViewWebsiteSection` journeys | the path items and count | S R I |
+| `GET /api/websites/:id/attribution` (attribution profile) | `canViewWebsiteSection` attribution | per dimension: name, value; totals | S R I |
+| `GET /api/websites/:id/active` | `canViewWebsiteSection` overview, realtime | `visitors` | S R I |
+| `GET /api/websites/:id/daterange` | `canViewSharedWebsite` | the first and last dates | S R |
+| `GET /api/realtime/:id` | `canViewWebsiteSection` realtime | the aggregate series and totals only | S R I |
+
+## Facts the reports depend on
+
+- `/stats` returns the previous period's totals under `comparison` when asked for a range; the deltas are computed by
+  the harness, not by Umami.
+- `/metrics/expanded` returns `pageviews` as a string on Postgres; the harness parses it.
+- `/event-data/values` serves at most 100 values per property (3.5.1 adds `grandTotal` to each row); `/event-data/*`
+  answers stop at 500 rows (the harness reads past that cap by slicing the range). A report says when a listing may be cut.
+- `/funnels/stats` (`funnel --ordered`) counts sessions that did each step after the previous ones, within the window.
+  3.5.1 adds a `strict` option (`src/queries/sql/funnels/getFunnel.ts`); it is not on the allow-list, so the harness
+  never sends it and the default behaviour is what every tested version runs.
+- Bounce rate and visit duration are derived from `/stats` (`bounces / visits`, `totaltime / visits`). A bounce is a
+  visit of one pageview and no custom event on 3.4.x and 3.5.x alike.
+- `/attribution` returns the top 20 rows per dimension; the conversion step must match exactly (a path or an event
+  name); each value counts distinct converting sessions; `model` is `first-click` or `last-click`.
+
 Each fixture holds the real answers to every request the golden cases (`test/golden/cases.json`) make, recorded
 through the built CLI (`scripts/lab/record.mjs`), with `/api/me`'s echoed token replaced by a sentinel.
 
@@ -30,7 +79,7 @@ through the built CLI (`scripts/lab/record.mjs`), with `/api/me`'s echoed token 
 
 ## Behaviour the reports depend on
 
-- **Website listing** (`GET /api/websites?includeTeams=1`): on 3.4.1 a `team-view-only` member sees **no** website of
+- **Website listing** (`GET /api/websites?includeTeams=1`): on 3.4.0 and 3.4.1 a `team-view-only` member sees **no** website of
   its team (0 rows); on 3.5.1 it sees them. `status` therefore never claims an exact count ("at least N", or UNKNOWN).
 - **Segments** (`GET /api/websites/:id/segments`): `type` is required (400 without it, both versions). The order of the
   listing differs between versions. 3.5.1 serves the first 20 and ignores paging; the harness fails closed on a short
