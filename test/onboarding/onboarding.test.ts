@@ -449,7 +449,10 @@ describe("init", () => {
     const r = await cli(["init", "--yes", "--url", `${URL_}/`, "--website-id", SITE, "--timezone", "UTC", "--no-doctor"]);
     expect(r.code).toBe(0);
     expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
-    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.umami).toBe(NPX_COMMAND());
+    const pj = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    expect(pj.scripts.umami).toBe("umami-harness"); // the installed route is the default
+    expect(pj.devDependencies).toEqual({ "umami-harness": RELEASE_URL() });
+    expect(r.text).toMatch(/next:\n  npm install   \(installs the umami-harness devDependency init added; the "umami" script needs it\)\n/);
     expect(r.text).toContain("! no production hostname set");
     expect(r.text).toContain("npm run --silent umami -- install-skill claude|agents|agents-md");
     const again = await cli(["init", "--yes", "--url", URL_, "--website-id", SITE]);
@@ -548,13 +551,32 @@ describe("init", () => {
     expect(d.files.map((f: { path: string }) => f.path)).toContain("AGENTS.md");
     expect(d.next[0]).toContain("Umami Cloud: Settings → API keys");
     expect(readConfig().websites.example.hostnames).toEqual(["www.example.com", "example.com"]);
-    const named = await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--script", "analytics", "--skill", "none", "--no-doctor", "--json"]);
+    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).devDependencies).toBeUndefined(); // a kept script: no dependency either
+    const named = await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--script", "analytics", "--npx", "--skill", "none", "--no-doctor", "--json"]);
     expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.analytics).toBe(NPX_COMMAND());
+    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).devDependencies).toBeUndefined();
+    expect(named.json().data.next.join("\n")).not.toContain("install ");
     expect(named.json().data.run).toBe("npm run --silent analytics --");
     expect(named.json().data.next.join("\n")).not.toContain("install-skill");
     const before = readFileSync(join(dir, "package.json"), "utf8");
     await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--no-script", "--no-doctor"]);
     expect(readFileSync(join(dir, "package.json"), "utf8")).toBe(before);
+  });
+
+  it("--key-env NAME reads the key from the environment (never argv); a missing variable or a key-shaped name is refused", async () => {
+    write(".gitignore", ".env\n");
+    const r = await cli(["init", "--url", URL_, "--website-id", SITE, "--key-env", "MY_UMAMI_KEY", "--no-doctor", "--no-script", "--json"], { env: { MY_UMAMI_KEY: KEY }, fetch: stub().fetch });
+    expect(r.code).toBe(0);
+    expect(readFileSync(join(dir, ".env"), "utf8")).toBe(`UMAMI_API_KEY=${KEY}\n`);
+    expect(r.text).not.toContain(KEY);
+    const unset = await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--key-env", "NOPE", "--no-doctor"], { env: {} });
+    expect(unset.code).toBe(2);
+    expect(unset.err).toContain("NOPE: the variable is not set");
+    const pasted = await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--key-env", KEY, "--no-doctor"], { env: {} });
+    expect(pasted.code).toBe(2);
+    expect(pasted.err).toContain("looks like the key itself");
+    expect(pasted.err).not.toContain(KEY.slice(8));
+    expect((await cli(["init", "--key", KEY, "--key-env", "X"])).code).toBe(2);
   });
 
   it("on a terminal, missing values are asked for", async () => {

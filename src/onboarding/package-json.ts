@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { HARNESS_VERSION } from "../version.js";
 
 export const RELEASE_URL = (v: string = HARNESS_VERSION): string => `https://github.com/Coriou/umami-harness/releases/download/v${v}/umami-harness-${v}.tgz`;
-/** The pinned one-off form: works anywhere, no install. */
+/** The pinned one-off form: works anywhere, no install, but resolves the package on every call (seconds each). */
 export const NPX_COMMAND = (v: string = HARNESS_VERSION): string => `npx --yes --package=${RELEASE_URL(v)} -- umami-harness`;
 
 type Json = Record<string, unknown>;
@@ -73,17 +73,30 @@ export function indentOf(text: string): string | number {
   return m ? (m[1] as string) : 2;
 }
 
-/**
- * Set `scripts[name]` in package.json. An existing different value is kept unless `force`. Returns what happened.
- */
-export function setScript(p: PackageJson, name: string, value: string, force: boolean): "added" | "replaced" | "unchanged" | "kept" {
-  const scripts = (p.json.scripts && typeof p.json.scripts === "object" ? p.json.scripts : null) as Json | null;
-  const current = scripts?.[name];
+/** Write `json` back to the file in the file's own style, and keep `p` in step so later edits compose. */
+function save(p: PackageJson, json: Json): void {
+  const eol = p.text.includes("\r\n") ? "\r\n" : "\n";
+  const text = `${JSON.stringify(json, null, indentOf(p.text)).replace(/\n/g, eol)}${p.text.endsWith("\n") ? eol : ""}`;
+  writeFileSync(p.file, text);
+  p.text = text;
+  p.json = json;
+}
+
+/** Set `<section>[name]` in package.json. An existing different value is kept unless `force`. Returns what happened. */
+function setEntry(p: PackageJson, section: "scripts" | "devDependencies", name: string, value: string, force: boolean): "added" | "replaced" | "unchanged" | "kept" {
+  const entries = (p.json[section] && typeof p.json[section] === "object" ? p.json[section] : null) as Json | null;
+  const current = entries?.[name];
   if (current === value) return "unchanged";
   if (current !== undefined && !force) return "kept";
-  const next: Json = { ...p.json, scripts: { ...(scripts ?? {}), [name]: value } };
-  const eol = p.text.includes("\r\n") ? "\r\n" : "\n";
-  const out = JSON.stringify(next, null, indentOf(p.text)).replace(/\n/g, eol);
-  writeFileSync(p.file, `${out}${p.text.endsWith("\n") ? eol : ""}`);
+  save(p, { ...p.json, [section]: { ...(entries ?? {}), [name]: value } });
   return current === undefined ? "added" : "replaced";
 }
+
+/** Set `scripts[name]` in package.json. An existing different value is kept unless `force`. Returns what happened. */
+export const setScript = (p: PackageJson, name: string, value: string, force: boolean): "added" | "replaced" | "unchanged" | "kept" => setEntry(p, "scripts", name, value, force);
+
+/** Add umami-harness as a devDependency on this version's release tarball (a no-op when it is already a dependency). */
+export const addHarnessDependency = (p: PackageJson): "added" | "unchanged" => (hasHarnessDependency(p) ? "unchanged" : (setEntry(p, "devDependencies", "umami-harness", RELEASE_URL(), false) as "added"));
+
+/** The command that installs a project's dependencies. */
+export const installCommand = (root: string): string => `${packageManager(root)} install`;
