@@ -35,13 +35,8 @@ Details: [Versioning](#versioning-and-compatibility), [`docs/umami-api-verified.
 umami-harness is distributed from GitHub releases only: it is not on a package registry. Every command below pins
 v0.1.0.
 
-Run it without installing anything (this is what `init` puts in your npm script):
-
-```bash
-npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz -- umami-harness --version
-```
-
-Or install it in the project: faster for an agent that runs it many times, and locked in your lockfile.
+**In a project (recommended).** `init` does this for you: it adds umami-harness as a devDependency on the release
+tarball, locked in your lockfile, and an `umami` npm script that runs the installed binary (under a second per call):
 
 ```bash
 npm i -D https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz
@@ -49,14 +44,27 @@ pnpm add -D https://github.com/Coriou/umami-harness/releases/download/v0.1.0/uma
 bun add -d https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz
 ```
 
+**A one-off try, nothing installed.** npx resolves the package on every call, which costs several seconds each time
+(`init --npx` writes this form into the npm script instead):
+
+```bash
+npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz -- umami-harness --version
+```
+
 A git dependency works too, as the built `dist/` is committed: `npm i -D github:Coriou/umami-harness#v0.1.0`.
 
 Needs **Node.js ≥ 24**. The package ships its built `dist/`, so the install runs no build and no install script.
+Each release tarball carries a build provenance attestation, which you can check before installing:
+
+```bash
+gh attestation verify umami-harness-0.1.0.tgz --repo Coriou/umami-harness
+```
 
 ## Quick start (5 minutes)
 
 **1. Run `init` in your project.** It finds the Umami tracker tag in your code, takes the website id and instance from
-it, writes a minimal strict config, adds an `umami` npm script, and runs `doctor`:
+it, writes a minimal strict config, adds umami-harness as a devDependency with an `umami` npm script (`--npx` for the
+no-install form), and runs `doctor`. Then run `npm install` (or your package manager's):
 
 ```bash
 npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz -- umami-harness init --hostname www.example.com
@@ -71,6 +79,7 @@ website "example": 11111111-2222-4333-8444-555555555555 (from app/layout.tsx:5);
 instance: http://127.0.0.1:3451; credential: none yet
 files:
   created   umami-harness.config.json
+  added     package.json (devDependency umami-harness https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz)
   added     package.json (script "umami")
 
 doctor:
@@ -84,6 +93,7 @@ doctor:
   NOT READY: 8 passed, 0 warnings, 1 failed, 9 skipped
 
 next:
+  npm install   (installs the umami-harness devDependency init added; the "umami" script needs it)
   add UMAMI_API_KEY=… to .env: the API key of a view-only Umami user (or, as the Umami admin: npm run --silent umami -- provision agent)
   npm run --silent umami -- doctor
   npm run --silent umami -- traffic
@@ -92,16 +102,34 @@ next:
 
 (Every output in this README is real, from a local Docker lab with synthetic data: `scripts/lab/`.)
 
-**2. Give it a view-only credential.** Either create a user with the global role *view-only* in Umami, log in as it,
-create an API key (*Settings → API keys*) and put it in a git-ignored `.env`:
+**2. Give it a view-only credential.** Umami's API keys have no scopes, so the key must belong to a user that can
+only view your website.
 
-```bash
-# .env
-UMAMI_API_KEY=umami_...
-```
+- **Self-hosted, and you are the Umami admin:** let `provision agent` build it. A dry run first, then `--apply`; the
+  key goes straight to `.env` and is never printed ([details](#least-privilege-credential)):
 
-or, if you are the Umami admin, let `provision agent` build the least-privilege setup for you
-([below](#least-privilege-credential)).
+  ```bash
+  npm run --silent umami -- provision agent      # the plan, nothing written
+  npm run --silent umami -- provision agent --apply
+  ```
+
+- **By hand (self-hosted):** a *view-only* user sees only the websites of the teams it belongs to, and on most
+  instances the website belongs to the admin user, not to a team. So, as the admin: create a team (*Settings →
+  Teams*), transfer the website to it (*Settings → Websites → the website → Transfer*; members of the website's
+  current team lose access, which `provision agent`'s dry run would list), create a user with the global role
+  *view-only*, and add it to the team as *team-view-only*. Then log in as that user, create an API key (*Settings →
+  API keys*), and put it in a git-ignored `.env`:
+
+  ```bash
+  # .env
+  UMAMI_API_KEY=umami_...
+  ```
+
+  Or let `init` store it: `init --key-env NAME` reads the key from an environment variable (`read -s NAME; export
+  NAME` keeps it off the screen); `--key KEY` also works, but your shell history and `ps` see it.
+
+- **Umami Cloud:** invite a member with the view-only role to the website's team, and create an API key as that
+  member (*Settings → API keys*).
 
 **3. Check the setup:**
 
@@ -279,7 +307,7 @@ Read this project's Umami analytics with umami-harness: `npm run --silent umami 
 | Visitors, visits, views vs the previous period | `traffic [--days N] [--by day]` |
 | Top pages, entry / exit pages | `pages [--entry \| --exit]` |
 | Where visitors come from | `sources [--by channel\|referrer\|utm-source\|country\|device]` |
-| Is this event firing? never-fired events | `events [--event NAME]` |
+| Is this event firing? never-fired events | `events` (`goal --event NAME`: the share of visits) |
 | Funnel / goal | `funnel [--ordered]` / `goal --path PATH \| --event NAME` |
 | Setup and privacy health | `doctor`, `status`, `privacy` |
 ```

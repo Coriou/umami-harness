@@ -14,7 +14,7 @@ Read this project's Umami analytics with umami-harness: `{{RUN}} <command> [--js
 | Visitors, visits, views vs the previous period | `traffic [--days N] [--by day]` |
 | Top pages, entry / exit pages | `pages [--entry \| --exit]` |
 | Where visitors come from | `sources [--by channel\|referrer\|utm-source\|country\|device]` |
-| Is this event firing? never-fired events | `events [--event NAME]` |
+| Is this event firing? never-fired events | `events` (`goal --event NAME`: the share of visits) |
 | Funnel / goal | `funnel [--ordered]` / `goal --path PATH \| --event NAME` |
 | Setup and privacy health | `doctor`, `status`, `privacy` |
 <!-- umami-harness:end -->
