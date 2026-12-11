@@ -5,8 +5,13 @@
  * `billingPhone`), and PREFIXES or SUFFIXES. Short or ambiguous words stay exact: `ip` must not match `tooltip`
  * or `ship`, `tel` not `hotel`, `uid` not `guide`. Pure, no I/O.
  */
+/**
+ * 1. Identifier-shaped: a user-level id, a hash or token standing for one, contact details, order numbers.
+ * The most likely silent privacy breakage in a tracking plan.
+ */
 export declare const IDENTIFIER_EXACT: readonly string[];
 export declare const IDENTIFIER_EMBEDDED: readonly string[];
+/** Suffixes: any vendor's `…CustomerId` (a commerce platform's customer id) too. */
 export declare const IDENTIFIER_SUFFIXES: readonly string[];
 /**
  * 2. Acquisition: how the visitor arrived, carried ON an event, which joins the event to its channel (conversion
