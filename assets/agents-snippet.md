@@ -1,0 +1,20 @@
+<!-- umami-harness:begin -->
+<!-- umami-harness-version: {{VERSION}} (managed by "umami-harness install-skill"; edits inside these markers are replaced) -->
+## Analytics (Umami)
+
+Read this project's Umami analytics with umami-harness: `{{RUN}} <command> [--json]`. Anonymous and aggregate only.
+
+- A refusal (`privacy_guard`, exit 5) is the answer: never work around it (no curl to Umami, no Umami MCP, no SQL).
+- Never use the Umami API key outside umami-harness; never edit `privacy` or `events.valueProperties` in
+  `umami-harness.config.json` without the project owner.
+- Start with `doctor` when anything fails; read `error.fix` in the JSON envelope.
+
+| Question | Command |
+|---|---|
+| Visitors, visits, views vs the previous period | `traffic [--days N] [--by day]` |
+| Top pages, entry / exit pages | `pages [--entry \| --exit]` |
+| Where visitors come from | `sources [--by channel\|referrer\|utm-source\|country\|device]` |
+| Is this event firing? never-fired events | `events [--event NAME]` |
+| Funnel / goal | `funnel [--ordered]` / `goal --path PATH \| --event NAME` |
+| Setup and privacy health | `doctor`, `status`, `privacy` |
+<!-- umami-harness:end -->

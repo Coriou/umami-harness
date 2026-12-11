@@ -82,6 +82,8 @@ export interface Harness {
   privacyFlag(affected?: boolean): PrivacyFlag;
   /** The secrets in use (for scrubbing output); never print them. */
   secrets(): string[];
+  /** The credential's user (GET /api/me): throws auth/CREDENTIAL_REFUSED when the credential is refused. */
+  whoami(): Promise<{ username: string | null; role: string | null; isAdmin: boolean }>;
 }
 
 /** The options that restrict traffic by how visitors arrived, as the CLI names them. */
@@ -164,6 +166,10 @@ export function connect(o: ConnectOptions = {}): Harness {
     config: loaded,
     privacyFlag: flag,
     secrets: () => auth.secrets(),
+    async whoami() {
+      const me = (await theClient().get("/api/me")) as { user?: { username?: string; role?: string; isAdmin?: boolean } } | null;
+      return { username: me?.user?.username ?? null, role: me?.user?.role ?? null, isAdmin: Boolean(me?.user?.isAdmin) };
+    },
 
     async status() {
       enabled("status");

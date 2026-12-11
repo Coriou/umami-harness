@@ -1,0 +1,547 @@
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { runCli } from "../../src/cli/run.js";
+import { nodeTooOld } from "../../src/cli/node.js";
+import { detectProject, instanceOfScript } from "../../src/onboarding/detect.js";
+import { isGitIgnored, renderDoctor, runDoctor } from "../../src/onboarding/doctor.js";
+import { projectRoot, websiteKey } from "../../src/onboarding/init.js";
+import { NPX_COMMAND, RELEASE_URL, harnessScript, indentOf, packageManager, readPackageJson, runCommand, setScript } from "../../src/onboarding/package-json.js";
+import { BEGIN, END, defaultTarget, installSkill, renderTemplate, targetPath } from "../../src/onboarding/skill.js";
+import { routed } from "../helpers.js";
+
+const SITE = "11111111-2222-4333-8444-555555555555";
+const OTHER = "22222222-3333-4444-8555-666666666666";
+const KEY = `umami_${"a".repeat(32)}`;
+const NOW = Date.parse("2026-12-11T18:00:00Z");
+const URL_ = "http://umami.invalid";
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "umami-harness-onboarding-"));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const write = (rel: string, text: string): string => {
+  const p = join(dir, rel);
+  mkdirSync(join(p, ".."), { recursive: true });
+  writeFileSync(p, text);
+  return p;
+};
+const config = (extra: Record<string, unknown> = {}, site: Record<string, unknown> = {}): void =>
+  void write("umami-harness.config.json", JSON.stringify({ version: 1, instance: { url: URL_ }, websites: { shop: { id: SITE, hostnames: ["www.example.com"], ...site } }, ...extra }));
+
+interface StubOptions {
+  me?: { username: string; role: string; isAdmin?: boolean } | 401;
+  websites?: { id: string; name?: string; domain?: string }[] | 401 | 500;
+  readable?: string[];
+  hosts?: { x: string; y: number }[] | 500;
+  endDate?: string | null;
+  pageviews?: number | 500;
+  heartbeat?: { status: number; body: unknown } | Error;
+  telemetry?: string;
+}
+/** A self-hosted Umami answering the requests doctor and init make. */
+function stub(o: StubOptions = {}) {
+  return routed((u) => {
+    const p = u.pathname;
+    if (p === "/api/heartbeat") {
+      if (o.heartbeat instanceof Error) throw o.heartbeat;
+      return o.heartbeat ?? { status: 200, body: { ok: true } };
+    }
+    if (p === "/api/scripts/telemetry") return { status: 200, body: o.telemetry ?? "x('https://i.umami.is/a.png?v=3.5.1')" };
+    if (p === "/api/config") return { status: 404, body: "<!DOCTYPE html><html></html>" };
+    if (p === "/api/me") {
+      if (o.me === 401) return { status: 401, body: { error: "Unauthorized" } };
+      return { status: 200, body: { user: o.me ?? { username: "agent", role: "view-only", isAdmin: false } } };
+    }
+    if (p === "/api/websites") {
+      if (o.websites === 401) return { status: 401, body: { error: "Unauthorized" } };
+      if (o.websites === 500) return { status: 500, body: { error: "boom" } };
+      return { status: 200, body: { data: o.websites ?? [{ id: SITE, name: "Shop", domain: "www.example.com" }] } };
+    }
+    const m = /^\/api\/websites\/([^/]+)\/(\w+)$/.exec(p);
+    if (m) {
+      if (!(o.readable ?? [SITE]).includes(m[1] as string)) return { status: 401, body: { error: "Unauthorized" } };
+      if (m[2] === "daterange") return { status: 200, body: o.endDate === null ? {} : { startDate: "2026-10-01T00:00:00Z", endDate: o.endDate ?? "2026-12-11T17:00:00Z" } };
+      if (m[2] === "metrics") return o.hosts === 500 ? { status: 500, body: { error: "boom" } } : { status: 200, body: o.hosts ?? [{ x: "www.example.com", y: 12 }] };
+      if (m[2] === "stats") return o.pageviews === 500 ? { status: 500, body: { error: "boom" } } : { status: 200, body: { pageviews: o.pageviews ?? 7 } };
+    }
+    return null;
+  });
+}
+
+async function cli(argv: string[], o: { fetch?: typeof fetch; env?: Record<string, string>; prompt?: (q: string, d?: string) => Promise<string>; cwd?: string } = {}) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await runCli(argv, {
+    env: { HOME: dir, ...o.env }, cwd: o.cwd ?? dir, now: () => NOW, sleep: async () => {}, ...(o.fetch ? { fetch: o.fetch } : {}),
+    ...(o.prompt ? { prompt: o.prompt } : {}),
+    stdout: (s) => void out.push(s), stderr: (s) => void err.push(s),
+  });
+  const text = out.join("\n");
+  return { code, text, err: err.join("\n"), all: `${text}\n${err.join("\n")}`, json: () => JSON.parse(text) };
+}
+const check = (data: { checks: { id: string; status: string; website?: string }[] }, id: string) => data.checks.find((c) => c.id === id);
+
+/* ------------------------------------------------------------------ node */
+
+describe("nodeTooOld", () => {
+  it("refuses Node older than 24, accepts 24 and newer", () => {
+    expect(nodeTooOld("22.11.0")).toMatch(/22\.11\.0/);
+    expect(nodeTooOld("23.9.9")).not.toBeNull();
+    expect(nodeTooOld("24.0.0")).toBeNull();
+    expect(nodeTooOld("25.2.1")).toBeNull();
+  });
+});
+
+/* ------------------------------------------------------------------ detect */
+
+describe("detectProject", () => {
+  it("finds the website id, the instance and the variable names (never their values), with file:line", () => {
+    write("src/app/layout.tsx", `export default 1;\n<script defer src="https://stats.example.com/umami/script.js" data-website-id="${SITE.toUpperCase()}"></script>\n`);
+    write(".env.local", "FOO=1\nexport NEXT_PUBLIC_UMAMI_WEBSITE_ID=secret-value\n");
+    write("node_modules/x/index.js", `data-website-id="${OTHER}"`);
+    write(".hidden/a.html", `data-website-id="${OTHER}"`);
+    const r = detectProject(dir);
+    expect(r.found).toEqual([
+      { kind: "env_name", value: "NEXT_PUBLIC_UMAMI_WEBSITE_ID", source: ".env.local:2" },
+      { kind: "website_id", value: SITE, source: join("src", "app", "layout.tsx") + ":2" },
+      { kind: "script", value: "https://stats.example.com/umami", source: join("src", "app", "layout.tsx") + ":2" },
+    ]);
+    expect(JSON.stringify(r)).not.toContain("secret-value");
+  });
+
+  it("Umami Cloud's script is 'cloud'; a script without data-website-id or 'umami' is ignored; the file cap truncates", () => {
+    write("a.html", `<script src="https://cloud.umami.is/script.js" data-website-id="${SITE}"></script>`);
+    write("b.html", `<script src="https://cdn.example.com/lib.js"></script>`);
+    write("big.js", "x".repeat(600 * 1024));
+    expect(detectProject(dir).found.filter((d) => d.kind === "script").map((d) => d.value)).toEqual(["cloud"]);
+    expect(detectProject(dir, { maxFiles: 1 })).toMatchObject({ scanned: 1, truncated: true });
+    expect(instanceOfScript("not a url")).toBeNull();
+    expect(instanceOfScript("https://u.example.com/script.js")).toBe("https://u.example.com");
+  });
+
+  it("an unreadable directory is skipped", () => {
+    expect(detectProject(join(dir, "missing")).found).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ package.json */
+
+describe("package.json", () => {
+  it("adds the script keeping indentation, key order and line endings; kept / replaced / unchanged", () => {
+    write("package.json", '{\r\n    "name": "x",\r\n    "scripts": {\r\n        "dev": "next dev"\r\n    }\r\n}\r\n');
+    const p = readPackageJson(dir);
+    expect(p).not.toBeNull();
+    if (!p) return;
+    expect(setScript(p, "umami", NPX_COMMAND(), false)).toBe("added");
+    const text = readFileSync(join(dir, "package.json"), "utf8");
+    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz -- umami-harness"');
+    expect(text.indexOf('"dev"')).toBeLessThan(text.indexOf('"umami"'));
+    const again = readPackageJson(dir);
+    if (!again) return;
+    expect(setScript(again, "umami", NPX_COMMAND(), false)).toBe("unchanged");
+    expect(setScript(again, "umami", "something else", false)).toBe("kept");
+    expect(setScript(again, "umami", "something else", true)).toBe("replaced");
+    expect(RELEASE_URL("1.2.3")).toBe("https://github.com/Coriou/umami-harness/releases/download/v1.2.3/umami-harness-1.2.3.tgz");
+    expect(indentOf("{\n\t\"a\": 1\n}")).toBe("\t");
+    expect(indentOf("{}")).toBe(2);
+  });
+
+  it("the run command follows the package manager, the script, or falls back to npx", () => {
+    expect(runCommand(dir)).toBe(NPX_COMMAND());
+    write("package.json", JSON.stringify({ scripts: { analytics: NPX_COMMAND() } }));
+    expect(harnessScript(readPackageJson(dir))).toBe("analytics");
+    expect(runCommand(dir)).toBe("npm run --silent analytics --");
+    write("pnpm-lock.yaml", "");
+    expect(packageManager(dir)).toBe("pnpm");
+    expect(runCommand(dir)).toBe("pnpm --silent analytics");
+    rmSync(join(dir, "pnpm-lock.yaml"));
+    write("yarn.lock", "");
+    expect(runCommand(dir)).toBe("yarn --silent analytics");
+    rmSync(join(dir, "yarn.lock"));
+    write("bun.lock", "");
+    expect(runCommand(dir)).toBe("bun run --silent analytics");
+    write("package.json", JSON.stringify({ devDependencies: { "umami-harness": "^0.1.0" }, scripts: { umami: "umami-harness" } }));
+    expect(harnessScript(readPackageJson(dir))).toBe("umami");
+  });
+
+  it("an unreadable package.json is null", () => {
+    write("package.json", "{ not json");
+    expect(readPackageJson(dir)).toBeNull();
+    expect(readPackageJson(join(dir, "none"))).toBeNull();
+  });
+});
+
+/* ------------------------------------------------------------------ skill */
+
+describe("skill", () => {
+  it("renders the version and the run command; no placeholder survives", () => {
+    const s = renderTemplate("skill/SKILL.md", "npm run --silent umami --");
+    expect(s).toContain('umami-harness-version: "0.1.0"');
+    expect(s).toContain("npm run --silent umami -- <command>");
+    expect(s).not.toMatch(/\{\{\w+\}\}/);
+    expect(renderTemplate("agents-snippet.md", "X")).not.toMatch(/\{\{\w+\}\}/);
+  });
+
+  it("writes, leaves unchanged, refuses a foreign file without --force", () => {
+    expect(installSkill({ target: "claude", root: dir, run: "R" })).toEqual({ path: targetPath("claude", dir), action: "created" });
+    expect(installSkill({ target: "claude", root: dir, run: "R" }).action).toBe("unchanged");
+    expect(installSkill({ target: "claude", root: dir, run: "R2" }).action).toBe("updated");
+    write(".agents/skills/umami-harness/SKILL.md", "mine\n");
+    expect(() => installSkill({ target: "agents", root: dir, run: "R" })).toThrow(/not written by umami-harness/);
+    expect(installSkill({ target: "agents", root: dir, run: "R", force: true }).action).toBe("updated");
+  });
+
+  it("the AGENTS.md block: inserted after existing text, replaced in place, half markers refused", () => {
+    write("CLAUDE.md", "# Project\n\nRules.");
+    expect(targetPath("agents-md", dir)).toBe("CLAUDE.md");
+    expect(defaultTarget(dir)).toBe("agents-md");
+    expect(installSkill({ target: "agents-md", root: dir, run: "R" }).action).toBe("inserted");
+    const once = readFileSync(join(dir, "CLAUDE.md"), "utf8");
+    expect(once.startsWith("# Project\n\nRules.\n\n<!-- umami-harness:begin -->")).toBe(true);
+    expect(installSkill({ target: "agents-md", root: dir, run: "R" }).action).toBe("unchanged");
+    expect(installSkill({ target: "agents-md", root: dir, run: "R2" }).action).toBe("updated");
+    const twice = readFileSync(join(dir, "CLAUDE.md"), "utf8");
+    expect(twice.split(BEGIN)).toHaveLength(2);
+    expect(twice).toContain("`R2 <command> [--json]`");
+    write("NOTES.md", `x\n${BEGIN}\n`);
+    expect(() => installSkill({ target: "agents-md", root: dir, run: "R", file: "NOTES.md" })).toThrow(/only one of the umami-harness markers/);
+    expect(installSkill({ target: "agents-md", root: dir, run: "R", file: "NOTES.md", force: true }).action).toBe("inserted");
+    expect(installSkill({ target: "agents-md", root: dir, run: "R", file: "docs/AGENTS.md" }).action).toBe("created");
+    expect(readFileSync(join(dir, "docs/AGENTS.md"), "utf8")).toContain(END);
+  });
+
+  it("defaultTarget follows what the project already has", () => {
+    expect(defaultTarget(dir)).toBeNull();
+    mkdirSync(join(dir, ".agents"));
+    expect(defaultTarget(dir)).toBe("agents");
+    mkdirSync(join(dir, ".claude"));
+    expect(defaultTarget(dir)).toBe("claude");
+  });
+});
+
+describe("install-skill command", () => {
+  it("installs, and says how agents run the harness", async () => {
+    write("package.json", "{}");
+    const r = await cli(["install-skill", "claude"]);
+    expect(r.code).toBe(0);
+    expect(r.text).toContain("agents run: npx --yes --package=");
+    expect(existsSync(join(dir, ".claude/skills/umami-harness/SKILL.md"))).toBe(true);
+    const md = await cli(["install-skill", "agents-md", "AGENTS.md", "--json"]);
+    expect(md.json().data.file).toEqual({ path: "AGENTS.md", action: "created" });
+  });
+
+  it("refuses a missing or unknown target, and a FILE on another target", async () => {
+    expect((await cli(["install-skill"])).code).toBe(2);
+    expect((await cli(["install-skill", "cursor"])).err).toContain('unknown target "cursor"');
+    expect((await cli(["install-skill", "claude", "X.md"])).err).toContain("only agents-md takes a FILE");
+    expect((await cli(["install-skill", "agents-md", "a", "b"])).code).toBe(2);
+  });
+});
+
+/* ------------------------------------------------------------------ doctor */
+
+describe("doctor", () => {
+  it("no config: one failing check with the fix, the rest skipped; exit 10; valid JSON", async () => {
+    const r = await cli(["doctor", "--json"]);
+    expect(r.code).toBe(10);
+    const d = r.json();
+    expect(d.ok).toBe(true);
+    expect(check(d.data, "config.found")).toMatchObject({ status: "fail" });
+    expect(d.data.summary).toMatchObject({ fail: 1, pass: 1 });
+    expect(d.data.checks.filter((c: { status: string }) => c.status === "skip").length).toBe(15);
+  });
+
+  it("all good: ready, exit 0, the credential never printed", async () => {
+    config();
+    write(".env", `UMAMI_API_KEY=${KEY}\n`);
+    write(".gitignore", "node_modules\n.env\n");
+    mkdirSync(join(dir, ".git"));
+    const r = await cli(["doctor"], { fetch: stub().fetch });
+    expect(r.code).toBe(0);
+    expect(r.text).toContain("✓ credential.least_privilege");
+    expect(r.text).toContain("✓ dotenv.ignored: .env is git-ignored");
+    expect(r.text).toContain("✓ data.arriving [shop]: last event 1 h ago; 7 production pageview(s) in 24 h");
+    expect(r.text).toMatch(/\nready: 15 passed, 0 warnings, 0 failed, 2 skipped$/);
+    expect(r.all).not.toContain(KEY);
+  });
+
+  it("an admin's key fails least privilege; --fail-on warn turns warnings into exit 10", async () => {
+    config();
+    const env = { UMAMI_API_KEY: KEY };
+    const admin = await cli(["doctor", "--json"], { env, fetch: stub({ me: { username: "admin", role: "admin", isAdmin: true } }).fetch });
+    expect(admin.code).toBe(10);
+    expect(check(admin.json().data, "credential.least_privilege")).toMatchObject({ status: "fail" });
+    const wide = await cli(["doctor", "--json"], { env, fetch: stub({ me: { username: "u", role: "user" }, websites: [{ id: SITE }, { id: OTHER, name: "Blog" }] }).fetch });
+    expect(wide.code).toBe(0);
+    expect(check(wide.json().data, "credential.least_privilege")).toMatchObject({ status: "warn", message: expect.stringMatching(/global role is "user".*beyond the configured ones \(Blog\)/) });
+    expect((await cli(["doctor", "--fail-on", "warn"], { env, fetch: stub({ me: { username: "u", role: "user" } }).fetch })).code).toBe(10);
+    expect((await cli(["doctor", "--fail-on", "error"])).code).toBe(2);
+  });
+
+  it("a website the key cannot see: the fix lists what the key can see", async () => {
+    config({}, { id: OTHER });
+    const r = await cli(["doctor"], { env: { UMAMI_API_KEY: KEY }, fetch: stub().fetch });
+    expect(r.code).toBe(10);
+    expect(r.text).toContain(`✗ website.readable [shop]: website "shop" (${OTHER}) is not readable`);
+    expect(r.text).toContain(`the key's user can view: Shop (${SITE})`);
+    expect(r.text).toContain("- data.arriving [shop]: not readable");
+  });
+
+  it("a refused key, a malformed key, no key", async () => {
+    config();
+    const refused = await cli(["doctor"], { env: { UMAMI_API_KEY: KEY }, fetch: stub({ me: 401 }).fetch });
+    expect(refused.text).toContain("✗ credential.works");
+    expect(refused.text).toContain("the key was revoked, mistyped, or belongs to another instance");
+    const bad = await cli(["doctor"], { env: { UMAMI_API_KEY: "umami_short" }, fetch: stub().fetch });
+    expect(bad.text).toContain("✗ credential.format");
+    const none = await cli(["doctor", "--offline"]);
+    expect(none.text).toContain("✗ credential.present: no credential: UMAMI_API_KEY is not set");
+    expect(none.text).toContain("- instance.reachable: --offline");
+  });
+
+  it("the instance: unreachable, not Umami (HTML), JSON but not the heartbeat", async () => {
+    config();
+    const env = { UMAMI_API_KEY: KEY };
+    const down = await cli(["doctor"], { env, fetch: stub({ heartbeat: Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }) }).fetch });
+    expect(down.text).toContain("✗ instance.reachable");
+    expect(down.text).toContain("- instance.is_umami: unreachable");
+    const html = await cli(["doctor"], { env, fetch: stub({ heartbeat: { status: 404, body: "<!DOCTYPE html><html></html>" } }).fetch });
+    expect(html.text).toContain("✗ instance.is_umami");
+    expect(html.text).toContain("/api/heartbeat must print {\"ok\":true}");
+    const other = await cli(["doctor"], { env, fetch: stub({ heartbeat: { status: 200, body: { status: "up" } } }).fetch });
+    expect(other.text).toContain("answers JSON, but not Umami's heartbeat");
+  });
+
+  it("versions: older than the floor fails, newer than tested warns, unknown warns", async () => {
+    config();
+    const env = { UMAMI_API_KEY: KEY };
+    const old = await cli(["doctor"], { env, fetch: stub({ telemetry: "x('https://i.umami.is/a.png?v=3.3.2')" }).fetch });
+    expect(old.text).toContain("✗ instance.version: Umami 3.3.2 is older than 3.4.0");
+    const newer = await cli(["doctor"], { env, fetch: stub({ telemetry: "x('https://i.umami.is/a.png?v=3.9.0')" }).fetch });
+    expect(newer.text).toContain("! instance.version: Umami 3.9.0 is newer than the newest tested");
+    const probed = await cli(["doctor"], { env, fetch: stub({ telemetry: "" }).fetch });
+    expect(probed.text).toMatch(/instance\.version: Umami >=3\.5\.0 \(probed/);
+  });
+
+  it("hostnames and data: none configured, silent, others, no data, stale, no production pageview, read errors", async () => {
+    const env = { UMAMI_API_KEY: KEY };
+    config({}, { hostnames: undefined });
+    let r = await cli(["doctor"], { env, fetch: stub({ hosts: [{ x: "localhost", y: 3 }] }).fetch });
+    expect(r.text).toContain('! website.hostnames [shop]: no hostnames configured: every hostname counts; seen in 30 days: localhost (3)');
+    expect(r.text).toContain("✓ data.arriving [shop]: last event 1 h ago");
+    config();
+    r = await cli(["doctor"], { env, fetch: stub({ hosts: [{ x: "example.com", y: 3 }], pageviews: 0 }).fetch });
+    expect(r.text).toContain("www.example.com sent no visitor in 30 days (seen: example.com (3))");
+    expect(r.text).toContain("! data.arriving [shop]: no pageview from www.example.com in 24 h");
+    r = await cli(["doctor"], { env, fetch: stub({ hosts: [{ x: "www.example.com", y: 3 }, { x: "localhost", y: 1 }], endDate: null }).fetch });
+    expect(r.text).toContain("other hostnames send to this website: localhost (1)");
+    expect(r.text).toContain("! data.arriving [shop]: the website has no data yet");
+    r = await cli(["doctor"], { env, fetch: stub({ hosts: 500, endDate: "2026-12-01T00:00:00Z" }).fetch });
+    expect(r.text).toContain("! website.hostnames [shop]: could not list hostnames");
+    expect(r.text).toContain("! data.arriving [shop]: the last event is 258 h old (staleHours: 24)");
+    r = await cli(["doctor"], { env, fetch: stub({ pageviews: 500 }).fetch });
+    expect(r.text).toContain("! data.arriving [shop]: could not read the last 24 h");
+  });
+
+  it("a profile other than strict warns; an invalid config fails config.valid", async () => {
+    config({ privacy: { profile: "strict" } });
+    expect((await cli(["doctor", "--offline"])).text).toContain("✓ privacy.profile: strict");
+    config({ privacy: { profile: "attribution" } });
+    const r = await cli(["doctor", "--offline", "--json"]);
+    expect(check(r.json().data, "config.valid")).toMatchObject({ status: "fail", message: expect.stringContaining("privacy.acknowledge") });
+  });
+
+  it("a password login reports the token cache; Umami Cloud skips the heartbeat and least privilege", async () => {
+    config();
+    const pw = await cli(["doctor", "--offline"], { env: { UMAMI_USERNAME: "agent", UMAMI_PASSWORD: "pw-SECRET" } });
+    expect(pw.text).toContain("✓ credential.format: username + password");
+    expect(pw.text).toContain("✓ token_cache.location:");
+    expect(pw.all).not.toContain("pw-SECRET");
+    write("umami-harness.config.json", JSON.stringify({ version: 1, instance: { cloud: true }, websites: { shop: { id: SITE } } }));
+    const cloudFetch = routed((u) => {
+      if (u.pathname === "/v1/me") return { status: 200, body: { user: { username: "me", role: "user" } } };
+      if (u.pathname === "/v1/websites") return { status: 200, body: { data: [] } };
+      if (/daterange$/.test(u.pathname)) return { status: 200, body: { endDate: "2026-12-11T17:00:00Z" } };
+      if (/metrics$/.test(u.pathname)) return { status: 200, body: [] };
+      return null;
+    });
+    const cloud = await cli(["doctor"], { env: { UMAMI_API_KEY: "api_cloudkeycloudkey" }, fetch: cloudFetch.fetch });
+    expect(cloud.text).toContain("- instance.is_umami: Umami Cloud");
+    expect(cloud.text).toContain("- credential.least_privilege: Umami Cloud keys act as their user");
+  });
+
+  it("an event catalogue: readable, or a failing check", async () => {
+    write("events.json", JSON.stringify(["signup_done", "checkout"]));
+    config({}, { events: { catalogue: { kind: "json", path: "events.json" } } });
+    expect((await cli(["doctor", "--offline"])).text).toContain("✓ catalogue.readable [shop]: 2 event names");
+    config({}, { events: { catalogue: { kind: "json", path: "missing.json" } } });
+    expect((await cli(["doctor", "--offline"])).text).toContain("✗ catalogue.readable [shop]");
+  });
+
+  it("renderDoctor and runDoctor: the Node floor is a failing check", async () => {
+    const { data } = await runDoctor({ cwd: dir, env: {}, now: NOW, nodeVersion: "20.0.0" });
+    expect(check(data, "node.version")).toMatchObject({ status: "fail" });
+    expect(renderDoctor(data)).toContain("fix: install Node.js 24 or newer");
+  });
+
+  it("isGitIgnored: anchored, globbed, negated, nested patterns", () => {
+    write(".gitignore", "# c\n/build\n*.local\n!keep.local\nconfig/secret.env\n");
+    write("sub/.gitignore", ".env\n");
+    expect(isGitIgnored(join(dir, "build"), dir)).toBe(true);
+    expect(isGitIgnored(join(dir, "x/build"), dir)).toBe(false);
+    expect(isGitIgnored(join(dir, "a.local"), dir)).toBe(true);
+    expect(isGitIgnored(join(dir, "keep.local"), dir)).toBe(false);
+    expect(isGitIgnored(join(dir, "config/secret.env"), dir)).toBe(true);
+    expect(isGitIgnored(join(dir, "sub/.env"), dir)).toBe(true);
+    expect(isGitIgnored(join(dir, ".env"), dir)).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ init */
+
+describe("init", () => {
+  const readConfig = () => JSON.parse(readFileSync(join(dir, "umami-harness.config.json"), "utf8"));
+
+  it("--yes with flags: a minimal strict config, the npm script, no doctor; the key never printed", async () => {
+    write("package.json", '{\n  "name": "x"\n}\n');
+    mkdirSync(join(dir, ".git"));
+    const r = await cli(["init", "--yes", "--url", `${URL_}/`, "--website-id", SITE, "--timezone", "UTC", "--no-doctor"]);
+    expect(r.code).toBe(0);
+    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
+    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.umami).toBe(NPX_COMMAND());
+    expect(r.text).toContain("! no production hostname set");
+    expect(r.text).toContain("npm run --silent umami -- install-skill claude|agents|agents-md");
+    const again = await cli(["init", "--yes", "--url", URL_, "--website-id", SITE]);
+    expect(again.code).toBe(3);
+    expect(again.err).toContain("already exists");
+  });
+
+  it("detects the instance and the id; --key is stored in .env (0600), the listing names the website and its domain; doctor runs", async () => {
+    write("index.html", `<script src="${URL_}/script.js" data-website-id="${SITE}"></script>`);
+    write(".claude/settings.json", "{}");
+    write(".gitignore", ".env\n");
+    mkdirSync(join(dir, ".git"));
+    const s = stub();
+    const r = await cli(["init", "--yes", "--key", KEY, "--json"], { fetch: s.fetch });
+    expect(r.code).toBe(0);
+    const d = r.json().data;
+    expect(d.website).toMatchObject({ key: "shop", id: SITE, name: "Shop", hostnames: ["www.example.com"] });
+    expect(d.credential).toEqual({ variable: "UMAMI_API_KEY", source: "flag" });
+    expect(d.files.map((f: { action: string; path: string }) => `${f.action} ${f.path}`)).toEqual(["created .env", "created umami-harness.config.json", `created ${join(".claude", "skills", "umami-harness", "SKILL.md")}`]);
+    expect(statSync(join(dir, ".env")).mode & 0o777).toBe(0o600);
+    expect(readFileSync(join(dir, ".env"), "utf8")).toBe(`UMAMI_API_KEY=${KEY}\n`);
+    expect(d.doctor.summary.fail).toBe(0);
+    expect(r.text).not.toContain(KEY);
+  });
+
+  it("refuses a malformed --key, writing nothing; a refused --key; --website-name without a listing", async () => {
+    const bad = await cli(["init", "--url", URL_, "--website-id", SITE, "--key", "umami_abc", "--no-doctor"]);
+    expect(bad.code).toBe(2);
+    expect(bad.err).toContain("nothing was written");
+    expect(existsSync(join(dir, "umami-harness.config.json"))).toBe(false);
+    const refused = await cli(["init", "--url", URL_, "--website-id", SITE, "--key", KEY, "--no-doctor"], { fetch: stub({ websites: 401 }).fetch });
+    expect(refused.code).toBe(4);
+    expect(refused.err).toContain("the key given with --key is refused");
+    const name = await cli(["init", "--url", URL_, "--website-name", "Shop", "--no-doctor"]);
+    expect(name.err).toContain("--website-name needs a working API key");
+  });
+
+  it("--website-name: found, unknown, ambiguous; the only website the key sees; several need a choice", async () => {
+    const env = { UMAMI_API_KEY: KEY };
+    const sites = [{ id: SITE, name: "Shop" }, { id: OTHER, name: "Blog", domain: "blog.example.org" }];
+    const found = await cli(["init", "--url", URL_, "--website-name", "blog", "--no-doctor", "--json"], { env, fetch: stub({ websites: sites }).fetch });
+    expect(found.json().data.website).toMatchObject({ key: "blog", id: OTHER, hostnames: ["blog.example.org"] });
+    rmSync(join(dir, "umami-harness.config.json"));
+    expect((await cli(["init", "--url", URL_, "--website-name", "Docs", "--no-doctor"], { env, fetch: stub({ websites: sites }).fetch })).err).toContain('no website named "Docs" is visible to this key (visible: Shop, Blog)');
+    expect((await cli(["init", "--url", URL_, "--website-name", "Shop", "--no-doctor"], { env, fetch: stub({ websites: [...sites, { id: SITE.replace("1111", "3333"), name: "Shop" }] }).fetch })).err).toContain("several websites are named");
+    const only = await cli(["init", "--url", URL_, "--no-doctor", "--json"], { env, fetch: stub().fetch });
+    expect(only.json().data.website.source).toBe("the only website the key sees");
+    rmSync(join(dir, "umami-harness.config.json"));
+    const many = await cli(["init", "--url", URL_, "--no-doctor"], { env, fetch: stub({ websites: sites }).fetch });
+    expect(many.err).toContain("the key sees 2 websites");
+    const picked = await cli(["init", "--url", URL_, "--no-doctor", "--json"], { env, fetch: stub({ websites: sites }).fetch, prompt: async () => "2" });
+    expect(picked.code).toBe(2); // --json disables the prompt
+  });
+
+  it("a listing that fails is not fatal; an id outside the listing warns", async () => {
+    const env = { UMAMI_API_KEY: KEY };
+    const r = await cli(["init", "--url", URL_, "--website-id", OTHER, "--no-doctor"], { env, fetch: stub({ websites: 500 }).fetch });
+    expect(r.code).toBe(0);
+    rmSync(join(dir, "umami-harness.config.json"));
+    const w = await cli(["init", "--url", URL_, "--website-id", OTHER, "--no-doctor"], { env, fetch: stub().fetch });
+    expect(w.text).toContain(`website ${OTHER} is not in the key's website listing`);
+  });
+
+  it("usage errors: no instance, several instances, no id, several ids, bad values, conflicts", async () => {
+    expect((await cli(["init", "--website-id", SITE])).err).toContain("no Umami instance found in the project");
+    write("a.html", `<script src="https://a.example.com/script.js" data-website-id="${SITE}"></script>`);
+    write("b.html", `<script src="https://b.example.com/script.js" data-website-id="${OTHER}"></script>`);
+    expect((await cli(["init", "--website-id", SITE])).err).toContain("several Umami instances found");
+    expect((await cli(["init", "--url", URL_])).err).toContain("several website ids found");
+    rmSync(join(dir, "a.html"));
+    rmSync(join(dir, "b.html"));
+    expect((await cli(["init", "--url", URL_])).err).toContain("no website id found");
+    expect((await cli(["init", "--url", "ftp://x", "--website-id", SITE])).err).toContain("--url");
+    expect((await cli(["init", "--url", URL_, "--website-id", "nope"])).err).toContain("is not a website id");
+    expect((await cli(["init", "--url", URL_, "--website-id", SITE, "--hostname", "https://x.com"])).err).toContain("not a hostname");
+    expect((await cli(["init", "--url", URL_, "--website-id", SITE, "--timezone", "Mars/Base"])).code).toBe(2);
+    expect((await cli(["init", "--url", URL_, "--cloud", "--website-id", SITE])).code).toBe(2);
+    expect((await cli(["init", "--url", URL_, "--region", "eu", "--website-id", SITE])).err).toContain("--region goes with --cloud");
+    expect((await cli(["init", "--cloud", "--region", "asia", "--website-id", SITE])).err).toContain("--region is eu or us");
+    expect((await cli(["init", "--url", URL_, "--website-id", SITE, "--skill", "cursor", "--no-doctor"])).err).toContain("--skill is claude, agents or none");
+  });
+
+  it("Umami Cloud, the skill and AGENTS.md by flag, a kept script, --script NAME, --no-script", async () => {
+    write("package.json", JSON.stringify({ scripts: { umami: "something-else" } }));
+    const r = await cli(["init", "--cloud", "--region", "eu", "--website-id", SITE, "--hostname", "www.example.com,example.com", "--skill", "agents", "--agents-md", "", "--no-doctor", "--json"]);
+    expect(r.code).toBe(0);
+    const d = r.json().data;
+    expect(d.instance).toEqual({ cloud: true, region: "eu" });
+    expect(d.warnings[0]).toContain('package.json already has a different "umami" script: kept');
+    expect(d.files.map((f: { path: string }) => f.path)).toContain("AGENTS.md");
+    expect(d.next[0]).toContain("Umami Cloud: Settings → API keys");
+    expect(readConfig().websites.example.hostnames).toEqual(["www.example.com", "example.com"]);
+    const named = await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--script", "analytics", "--skill", "none", "--no-doctor", "--json"]);
+    expect(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts.analytics).toBe(NPX_COMMAND());
+    expect(named.json().data.run).toBe("npm run --silent analytics --");
+    expect(named.json().data.next.join("\n")).not.toContain("install-skill");
+    const before = readFileSync(join(dir, "package.json"), "utf8");
+    await cli(["init", "--force", "--url", URL_, "--website-id", SITE, "--no-script", "--no-doctor"]);
+    expect(readFileSync(join(dir, "package.json"), "utf8")).toBe(before);
+  });
+
+  it("on a terminal, missing values are asked for", async () => {
+    write(".claude/x", "");
+    const answers = [URL_, SITE, "www.example.com", "claude"];
+    const asked: string[] = [];
+    const r = await cli(["init", "--no-doctor"], { prompt: async (q) => (asked.push(q), answers.shift() ?? "") });
+    expect(r.code).toBe(0);
+    expect(asked).toHaveLength(4);
+    expect(readConfig().websites.example).toMatchObject({ id: SITE, hostnames: ["www.example.com"] });
+    expect(existsSync(join(dir, ".claude/skills/umami-harness/SKILL.md"))).toBe(true);
+  });
+
+  it("warns when .env is not git-ignored; an existing .env keeps its other lines and gets 0600", async () => {
+    mkdirSync(join(dir, ".git"));
+    const env = write(".env", "OTHER=1\n");
+    chmodSync(env, 0o644);
+    const r = await cli(["init", "--url", URL_, "--website-id", SITE, "--key", KEY, "--no-doctor"], { fetch: stub().fetch });
+    expect(r.text).toContain('.env is not git-ignored: add ".env" to .gitignore');
+    expect(r.text).toContain("(UMAMI_API_KEY, mode 0600 (was 0644))");
+    expect(readFileSync(env, "utf8")).toBe(`OTHER=1\nUMAMI_API_KEY=${KEY}\n`);
+  });
+
+  it("projectRoot and websiteKey", () => {
+    write("package.json", "{}");
+    mkdirSync(join(dir, "a/b"), { recursive: true });
+    expect(projectRoot(join(dir, "a/b"))).toBe(dir);
+    expect(websiteKey("My Shop!")).toBe("my-shop");
+    expect(websiteKey(null, "www.example.com")).toBe("example");
+    expect(websiteKey("", "")).toBe("site");
+    expect(websiteKey("###")).toBe("site");
+  });
+});

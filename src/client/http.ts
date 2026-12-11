@@ -88,6 +88,17 @@ export function backoffMs(attempt: number, retryAfterHeader?: string | null): nu
   return Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS);
 }
 
+const isJson = (text: string): boolean => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+/** Network failures a retry cannot fix (a mistyped host, nothing listening): reported at once. */
+const FINAL_NETWORK_CODES = new Set(["ENOTFOUND", "ECONNREFUSED"]);
+
 const TLS_CODES = /^(CERT_|ERR_TLS|UNABLE_TO_|SELF_SIGNED|DEPTH_ZERO|ERR_SSL|HOSTNAME_MISMATCH)/;
 const isWebsitePath = (path: string): boolean => /^\/api\/(websites|realtime)\/[^/]+/.test(path);
 
@@ -165,6 +176,14 @@ export function createUmamiClient(o: ClientOptions): UmamiClient {
     });
 
   const httpFailure = (method: string, path: string, status: number, text: string, tries: number): HarnessError => {
+    if (status >= 400 && status < 500 && !isJson(text)) {
+      // Umami answers its errors in JSON; an HTML 4xx is a site, a proxy or a login page at instance.url.
+      return fail({
+        kind: "upstream", code: "UMAMI_NOT_JSON", method, path, status, tries,
+        what: `→ HTTP ${status} with an HTML page, not Umami's JSON: ${baseUrl} does not look like an Umami instance`,
+        fix: `check instance.url in the config: it is the Umami instance's address (with its base path, if any), not the site's; curl ${baseUrl}${urlPath(flavor, "/api/heartbeat")} must print {"ok":true}`,
+      });
+    }
     const u = parseUmamiError(text);
     const what = `→ HTTP ${status}${u.code ? ` ${u.code}` : ""}: ${u.message || "(no message)"}`;
     if (status === 401 && path === "/api/auth/login") {
@@ -222,7 +241,7 @@ export function createUmamiClient(o: ClientOptions): UmamiClient {
         const timeout = err?.name === "TimeoutError" || err?.name === "AbortError";
         const code = err?.cause?.code ?? "";
         const reason = timeout ? `timed out after ${timeoutMs} ms` : clean(code || err?.cause?.message || err?.message || "network error");
-        if (attempt < maxTries && !TLS_CODES.test(code)) {
+        if (attempt < maxTries && !TLS_CODES.test(code) && !FINAL_NETWORK_CODES.has(code)) {
           log(`retry: ${method} ${path} ${reason}; try ${attempt + 1}/${maxTries}`);
           await sleep(backoffMs(attempt));
           continue;

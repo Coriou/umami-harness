@@ -103,6 +103,21 @@ describe("transport", () => {
     expect(tls.calls).toHaveLength(1); // a certificate problem is not retried
     const down = scripted([1, 2, 3, 4].map(() => Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } })));
     expect(await err(client(down.fetch).heartbeat())).toMatchObject({ kind: "network", code: "UNREACHABLE" });
+    expect(down.calls).toHaveLength(1); // nothing listening, or a mistyped host: retrying cannot help
+    const dns = scripted([Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } })]);
+    expect(await err(client(dns.fetch).heartbeat())).toMatchObject({ kind: "network", code: "UNREACHABLE" });
+    expect(dns.calls).toHaveLength(1);
+    const reset = scripted([Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } }), { status: 200, body: { ok: true } }]);
+    expect(await client(reset.fetch).heartbeat()).toEqual({ ok: true });
+  });
+
+  it("an HTML 4xx is not Umami: instance.url points at something else (a site, a proxy, a login page)", async () => {
+    const html = scripted([{ status: 404, body: "<!doctype html><title>Example Domain</title>" }]);
+    const e = await err(client(html.fetch).website("/stats", range));
+    expect(e).toMatchObject({ kind: "upstream", code: "UMAMI_NOT_JSON", status: 404 });
+    expect(e.message).not.toContain("Example Domain");
+    expect(e.fix).toContain("instance.url");
+    expect(e.fix).toContain('must print {"ok":true}');
   });
 
   it("Umami's error envelope becomes a clean error with a fix, without the query string", async () => {

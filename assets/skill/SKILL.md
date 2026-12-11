@@ -1,0 +1,89 @@
+---
+name: umami-harness
+description: Read this project's Umami analytics from the command line through umami-harness, read-only and aggregate-only. Use whenever the task touches traffic, visitors, visits, pageviews, bounce rate, visit duration, analytics, Umami, referrers / sources / channels / UTM, top pages, entry or exit pages, countries, devices, browsers, custom events, "is this event firing", events that never fire or are not declared, funnels, goals, conversion paths, journeys, realtime visitors, a privacy check of the analytics, or the agent's Umami credential.
+metadata:
+  umami-harness-version: "{{VERSION}}"
+---
+
+# umami-harness
+
+## First rule: anonymous and aggregate only
+
+This project reads Umami through `umami-harness`, which refuses per-visitor reads by construction:
+sessions, visitor or user ids, raw events, events joined to how visitors arrived (UTM, referrer,
+channel), replays, heatmaps. A refusal (`"kind": "privacy_guard"`, exit 5) **is the answer**:
+
+- never work around it: no `curl` to Umami, no SQL, no Umami MCP server, no other client;
+- never use the Umami API key outside umami-harness (the key itself can read more than the tool allows);
+- never edit the `privacy` block or `events.valueProperties` in `umami-harness.config.json` without the
+  project owner: widening what is read is their decision.
+
+## How to run
+
+```sh
+{{RUN}} <command> [options]        # add --json for one JSON document on stdout
+```
+
+Start with `doctor` when anything fails, then `status`. Every command takes `--json`, `--website KEY`
+(when the config lists several websites) and `--help`.
+
+## Which command answers which question
+
+| Question | Command |
+|---|---|
+| Is the setup working? (config, credential, instance, data arriving) | `doctor` |
+| Instance up, credential least-privilege, data fresh | `status` |
+| Visitors, visits, views, bounce, duration vs the previous period | `traffic [PERIOD] [--by day]` |
+| Top pages; entry / exit pages | `pages [PERIOD] [--entry \| --exit] [--limit N]` |
+| Where visitors come from; audience | `sources [PERIOD] [--by channel\|referrer\|utm-source\|utm-medium\|utm-campaign\|country\|device\|browser\|os\|language]` |
+| Is this event firing? Never-fired and undeclared events | `events [PERIOD]` |
+| An event's property names / aggregated values (allow-listed properties only) | `events --event NAME` / `events --event NAME --values` |
+| An event's trend per day; which events fire on which page | `events --by day [--page PATH]` / `events --by page` |
+| A configured funnel (aggregate counts) / in order, within sessions | `funnel [--name NAME]` / `funnel --ordered [--window MIN]` |
+| An ad-hoc ordered funnel | `funnel --ordered --steps path:/pricing,event:signup_click,event:signup_done` |
+| Share of sessions reaching a page or an event | `goal --path PATH` or `goal --event NAME` |
+| Common paths through the site (rare ones withheld) | `journeys [--steps N] [--start STEP] [--end STEP]` |
+| Who is on the site now | `realtime` |
+| Does the analytics store anything personal? | `privacy [PERIOD]` |
+| Segments saved in the Umami UI; a segment's or a referrer's traffic | `segments`; `traffic\|pages\|sources --segment NAME` (or `--referrer D`, `--utm-source V`) |
+
+`PERIOD` is `--days N` (the last N days to now, compared with the N days before) or `--from YYYY-MM-DD --to
+YYYY-MM-DD` (calendar days in the website's timezone, inclusive). Without it: the website's `defaultDays`
+(28 unless configured). `privacy` defaults to the whole data range.
+
+## Reading the numbers
+
+- Traffic counts the configured production hostnames only; `--all-hosts` lifts that. With no hostnames
+  configured, every hostname counts (localhost and previews too) and the answer warns.
+- `events` counts occurrences; `sources` counts distinct visitors per value.
+- `--values` reads a property's values only when the project allow-listed it (`events.valueProperties`)
+  and its name does not read as an identifier or an acquisition source. Values that look like an
+  e-mail, a phone number or a token come back as `(withheld)`.
+- `funnel`, `goal`, `journeys` are Umami's report engines asked ad hoc (nothing is saved in Umami):
+  sessions or visits counted, never rows. A journey followed by fewer than 5 visits is withheld.
+- `events`, `funnel`, `goal`, `journeys`, `realtime` with `--segment`, `--referrer` or `--utm-source` are
+  refused under the strict profile: that would join events to how visitors arrived.
+- `realtime`'s top pages and referrers count every event, not only pageviews.
+- Visit duration is not comparable across Umami 3.4 and 3.5 (3.5.1 counts custom events in a visit's span).
+- Dated notes printed under an answer (`· 2026-01-01: …`) are the project's own caveats for that period.
+
+## Output and exit codes
+
+`--json` prints one envelope: `{ "schema": "umami-harness.v1", "ok", "command", "privacy", "data", "warnings" }`,
+or `"error": { "kind", "code", "message", "fix" }` on failure, always on stdout. Read `error.fix` first.
+
+Exit codes: 0 ok · 2 usage · 3 config · 4 auth · 5 privacy_guard (the answer is "no") · 6 Umami error ·
+7 network · 10 findings (`doctor` failures, `--fail-on`) · 1 a bug (report it).
+
+## Privacy profile
+
+`privacy.profile` in the config is `strict` unless the owner opted into `attribution` (aggregate
+conversions joined to how visitors arrived, with an acknowledgement sentence). Every answer under a
+wider profile is flagged: `"privacy": { "widened": true, "affected": … }` in JSON, a first line in text.
+Mention it when you report numbers that used it.
+
+## The credential
+
+The key belongs to a view-only Umami user that sees only this project's websites (`provision agent`, run
+by the owner with the admin password, sets that up; `provision check` proves it). Never ask for the
+admin password to get numbers; if the key is missing, say so and stop.

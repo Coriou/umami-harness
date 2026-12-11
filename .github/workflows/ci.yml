@@ -57,3 +57,46 @@ jobs:
           set -e
           test "$code" = 7
           node -e 'const e = JSON.parse(require("fs").readFileSync("out.json", "utf8")); if (e.ok !== false || e.error.kind !== "network") process.exit(1)'
+          # doctor without a config: exit 10, a parseable envelope, config.found failing
+          rm umami-harness.config.json
+          set +e
+          node "$GITHUB_WORKSPACE/dist/cli/main.js" doctor --json > out.json; code=$?
+          set -e
+          test "$code" = 10
+          node -e 'const e = JSON.parse(require("fs").readFileSync("out.json", "utf8")); if (!e.ok || e.data.checks.find((c) => c.id === "config.found").status !== "fail") process.exit(1)'
+          # init writes a config the loader accepts (doctor --offline reads it)
+          node "$GITHUB_WORKSPACE/dist/cli/main.js" init --yes --url http://127.0.0.1:9 --website-id 00000000-0000-4000-8000-000000000000 --no-doctor --no-script
+          node "$GITHUB_WORKSPACE/dist/cli/main.js" doctor --offline --json > out.json || true
+          node -e 'const e = JSON.parse(require("fs").readFileSync("out.json", "utf8")); if (e.data.checks.find((c) => c.id === "config.valid").status !== "pass") process.exit(1)'
+          set +e
+          UMAMI_API_KEY=umami_0123456789abcdefghijklmnopqrstuv node "$GITHUB_WORKSPACE/dist/cli/main.js" traffic --json > out.json; code=$?
+          set -e
+          test "$code" = 7
+
+  pack:
+    name: pack (the release tarball, installed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm pack --pack-destination "$RUNNER_TEMP"
+      - name: npx runs the tarball
+        run: |
+          TGZ="$RUNNER_TEMP/umami-harness-$(node -p 'require("./package.json").version').tgz"
+          cd "$RUNNER_TEMP"
+          npx --yes --package="file:$TGZ" -- umami-harness --version
+          npx --yes --package="file:$TGZ" -- umami-harness help install-skill > /dev/null
+      - name: the library imports from an install
+        run: |
+          TGZ="$RUNNER_TEMP/umami-harness-$(node -p 'require("./package.json").version').tgz"
+          mkdir "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$TGZ"
+          node --input-type=module -e 'const m = await import("umami-harness"); for (const n of ["connect", "run"]) if (typeof m[n] !== "function") { console.error(`missing export ${n}`); process.exit(1); }'
+          test -f node_modules/umami-harness/assets/skill/SKILL.md
+          npx umami-harness install-skill agents-md > /dev/null && grep -q "umami-harness:begin" AGENTS.md

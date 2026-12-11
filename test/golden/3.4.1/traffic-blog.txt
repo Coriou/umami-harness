@@ -2,5 +2,5 @@ exit: 4
 --- stdout
 
 --- stderr
-umami-harness: auth: GET /api/websites/22222222-3333-4444-8555-666666666666/stats → HTTP 401 unauthorized: Unauthorized
-  fix: Umami answers 401 both for a refused credential and for a user who cannot view website 22222222-3333-4444-8555-666666666666: "umami-harness status" tells which; the key's user must belong to the team that owns the website (umami-harness provision agent)
+umami-harness: auth: GET /api/websites/22222222-3333-4444-8555-666666666666/stats → HTTP 401 unauthorized: Unauthorized: the credential works (user "lab-agent"), but that user cannot view website "blog" (22222222-3333-4444-8555-666666666666)
+  fix: make the user a member of the team that owns the website (as the Umami admin: umami-harness provision agent), or check websites.blog.id in umami-harness.config.json

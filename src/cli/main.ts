@@ -4,21 +4,17 @@
  * loaded with a dynamic import), so an old Node gets one clear line instead of a syntax error.
  */
 import { realpathSync } from "node:fs";
+import { isatty } from "node:tty";
 import { fileURLToPath } from "node:url";
 import type { CliDeps } from "./run.js";
+import { nodeTooOld } from "./node.js";
 
 export interface CliIo {
   stdout: (text: string) => void;
   stderr: (text: string) => void;
 }
 
-const NODE_FLOOR = 24;
-
-/** The Node.js major version check: null when fine, else the message to print. */
-export function nodeTooOld(version: string = process.versions.node): string | null {
-  const major = Number.parseInt(version.split(".")[0] ?? "0", 10);
-  return major >= NODE_FLOOR ? null : `umami-harness needs Node.js ${NODE_FLOOR} or newer (found ${version}): install it from https://nodejs.org`;
-}
+export { nodeTooOld };
 
 /** Run the CLI with `argv` (without the node and script paths) and return the exit code. */
 export async function run(argv: string[], deps: CliDeps = {}): Promise<number> {
@@ -26,9 +22,23 @@ export async function run(argv: string[], deps: CliDeps = {}): Promise<number> {
   return runCli(argv, deps);
 }
 
-/** `run` with the process's own streams and environment. */
+/** A question on the terminal (stderr, so stdout stays the answer); the fallback when the answer is empty. */
+async function ttyPrompt(question: string, fallback?: string): Promise<string> {
+  const { createInterface } = await import("node:readline/promises");
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await rl.question(fallback ? `${question.trimEnd()} [${fallback}] ` : question);
+    return answer.trim() || fallback || "";
+  } finally {
+    rl.close();
+  }
+}
+
+/** `run` with the process's own streams and environment; questions are asked only on a terminal. */
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
-  return run(argv, { env: process.env });
+  // isatty, not process.stdin.isTTY: touching process.stdin opens a stream on fd 0 (a pipe in CI) for nothing.
+  const interactive = isatty(0) && isatty(2);
+  return run(argv, { env: process.env, ...(interactive ? { prompt: ttyPrompt } : {}) });
 }
 
 /** True when this module is the process entry point (symlinked bin shims included). */

@@ -84,7 +84,7 @@ describe("problems, all reported in one run", () => {
     expect(e.message).toBe(
       'umami-harness.config.json is not valid (2 problems)\n  websites.site.id: not a website id (a UUID): "1a2b3c4d"\n  privacy.profle: unknown key (did you mean "profile"?)',
     );
-    expect(e.fix).toBe("edit the file; the schema is at schema/config.schema.json and docs/configuration.md describes every key");
+    expect(e.fix).toBe("edit the file; every key is described at https://github.com/Coriou/umami-harness/blob/v0.1.0/docs/configuration.md");
   });
 
   it("every structural message", () => {
