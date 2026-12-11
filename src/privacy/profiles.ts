@@ -101,7 +101,7 @@ const ep = (e: { method?: "GET" | "POST"; path: string; params?: readonly string
 /**
  * The endpoints the client may call under strict (GET unless said otherwise), each with the ONLY query parameters
  * it may carry. Never sent anywhere: `event` (event counts are read as metrics type=event and narrowed locally),
- * distinctId, city, region, segment, cohort, search, compare. A saved segment is never sent as `segment=<id>`: its
+ * distinctId, city, region, segment, cohort, compare, and `search` anywhere but the segments listing. A saved segment is never sent as `segment=<id>`: its
  * filters are translated into the filter parameters below, so this allow-list sees every filter that leaves.
  */
 export const STRICT_ENDPOINTS: readonly Endpoint[] = Object.freeze([
@@ -116,8 +116,9 @@ export const STRICT_ENDPOINTS: readonly Endpoint[] = Object.freeze([
   ep({ path: "/api/websites/:id/pageviews", params: [...RANGE, "unit", "timezone", ...TRAFFIC_FILTERS], acquisition: true }),
   ep({ path: "/api/websites/:id/metrics", params: [...RANGE, "type", "limit", ...TRAFFIC_FILTERS], acquisition: true }),
   ep({ path: "/api/websites/:id/metrics/expanded", params: [...RANGE, "type", "limit", ...TRAFFIC_FILTERS], acquisition: true }),
-  // Saved segments and cohorts (definitions only). `type` is segment | cohort. No paging: 3.5.1 serves the first 20.
-  ep({ path: "/api/websites/:id/segments", params: ["type"] }),
+  // Saved segments and cohorts (definitions only). `type` is segment | cohort; `search` narrows by name (Umami:
+  // name contains, case-insensitive). No paging: 3.5.1 serves the first 20.
+  ep({ path: "/api/websites/:id/segments", params: ["type", "search"] }),
   // Event-scoped by nature: never an acquisition key.
   ep({ path: "/api/websites/:id/event-data/events", params: [...RANGE, "hostname"] }),
   // Aggregated VALUES of ONE event's ONE property (top 100, with counts): only a property on the project's

@@ -144,7 +144,7 @@ describe("query parameters", () => {
       [site("/pageviews")]: ["startAt", "endAt", "unit", "timezone", ...FILTERS],
       [site("/metrics")]: ["startAt", "endAt", "type", "limit", ...FILTERS],
       [site("/metrics/expanded")]: ["startAt", "endAt", "type", "limit", ...FILTERS],
-      [site("/segments")]: ["type"],
+      [site("/segments")]: ["type", "search"],
       [site("/event-data/events")]: ["startAt", "endAt", "hostname"],
       [site("/event-data/values")]: ["startAt", "endAt", "hostname"], // + eventName and propertyName, always (below)
       [site("/events/series")]: ["startAt", "endAt", "unit", "timezone", "hostname", "path"],
@@ -207,7 +207,8 @@ describe("query parameters", () => {
     expect(refused("GET", segs, { type: "segment", page: 2 })).toContain('"page" is not allowed');
     expect(refused("GET", segs, {})).toContain("type=segment or type=cohort");
     expect(refused("GET", segs, { type: "path" })).toContain("type=segment or type=cohort");
-    expect(refused("GET", segs, { type: "segment", search: "x" })).toContain('"search" is not allowed');
+    allowed("GET", segs, { type: "segment", search: "France" }); // a name lookup past the 20-row listing
+    expect(refused("GET", site("/stats"), { ...range, search: "x" })).toContain('"search" is not allowed');
     expect(refused("GET", `${segs}/bdf8b620-19e6-4ef7-837c-699463f45532`, {})).toContain("not on the allow-list");
     expect(refused("POST", segs, {})).toContain("read-only");
   });

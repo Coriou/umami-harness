@@ -55,7 +55,7 @@
      "events": 0,
      "countries": 0
     },
-    "timestamp": 1797026807724
+    "timestamp": 1797027585483
    }
   },
   "GET /api/scripts/telemetry": {
@@ -4777,6 +4777,218 @@
     "maskLevel": "moderate",
     "maxDuration": 300000,
     "blockSelector": ""
+   }
+  },
+  "GET /api/websites/:id/segments?search=France&type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "France"
+   }
+  },
+  "GET /api/websites/:id/segments?search=France&type=segment": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "c59aa924-8d58-4a13-8d9e-62fb6423db9c",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "France",
+      "parameters": {
+       "filters": [
+        {
+         "name": "country",
+         "value": "FR",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:16:53.688Z",
+      "updatedAt": "2026-12-11T19:16:53.688Z"
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 20,
+    "search": "France"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Nobody&type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Nobody"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Nobody&type=segment": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Nobody"
+   }
+  },
+  "GET /api/websites/:id/segments?search=One visitor&type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "One visitor"
+   }
+  },
+  "GET /api/websites/:id/segments?search=One visitor&type=segment": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "aad66b0a-040e-4728-8625-8b59373f3481",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "One visitor",
+      "parameters": {
+       "filters": [
+        {
+         "name": "distinctId",
+         "value": "lab-identified-1",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:16:53.779Z",
+      "updatedAt": "2026-12-11T19:16:53.779Z"
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 20,
+    "search": "One visitor"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Paying plans&type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Paying plans"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Paying plans&type=segment": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "7b5ec684-2afc-4116-a62f-b1b72579b891",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "Paying plans",
+      "parameters": {
+       "filters": [],
+       "sessionPropertyFilters": [
+        {
+         "value": "pro",
+         "dataType": 1,
+         "operator": "eq",
+         "propertyName": "plan"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:16:53.823Z",
+      "updatedAt": "2026-12-11T19:16:53.823Z"
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Paying plans"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Pricing readers&type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Pricing readers"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Pricing readers&type=segment": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "7d7b29a9-196c-464e-8a7f-b45c41199e92",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "Pricing readers",
+      "parameters": {
+       "match": "all",
+       "filters": [
+        {
+         "name": "path",
+         "value": "/pricing",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T19:16:53.633Z",
+      "updatedAt": "2026-12-11T19:16:53.633Z"
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Pricing readers"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Signed up&type=cohort": {
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "id": "cb6f9f63-6e4b-40d1-ac8e-0ba70825c7cd",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "cohort",
+      "name": "Signed up",
+      "parameters": {
+       "action": {
+        "type": "event",
+        "value": "signup_done"
+       },
+       "filters": [],
+       "dateRange": "30day"
+      },
+      "createdAt": "2026-12-11T19:16:53.860Z",
+      "updatedAt": "2026-12-11T19:16:53.860Z"
+     }
+    ],
+    "count": 1,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Signed up"
+   }
+  },
+  "GET /api/websites/:id/segments?search=Signed up&type=segment": {
+   "status": 200,
+   "body": {
+    "data": [],
+    "count": 0,
+    "page": 1,
+    "pageSize": 20,
+    "search": "Signed up"
    }
   },
   "GET /api/websites/:id/segments?type=cohort": {

@@ -278,9 +278,14 @@ describe("malformed or odd Umami answers, through the real client", () => {
   });
 
   it("3.5.x serves only the first 20 segments: a listing short of its count fails closed; no data list is a contract error", async () => {
-    const short = await cli(["traffic", "--segment", "France"], { override: { "GET /api/websites/:id/segments?type=segment": { status: 200, body: { data: [{ id: "a", name: "France", type: "segment", parameters: { filters: [{ name: "country", operator: "eq", value: "FR" }] } }], count: 25 } } } });
+    const short = await cli(["segments"], { override: { "GET /api/websites/:id/segments?type=segment": { status: 200, body: { data: [{ id: "a", name: "France", type: "segment", parameters: { filters: [{ name: "country", operator: "eq", value: "FR" }] } }], count: 25 } } } });
     expect(short.code).toBe(6);
     expect(short.err).toContain("refusing a partial listing");
+    // --segment NAME looks the name up with Umami's search, so 25 segments do not stop it.
+    const one = { status: 200, body: { data: [{ id: "a", name: "France", type: "segment", parameters: { filters: [{ name: "country", operator: "eq", value: "FR" }] } }], count: 1 } };
+    const byName = await cli(["traffic", "--segment", "france", "--json"], { override: { "GET /api/websites/:id/segments?search=france&type=segment": one, "GET /api/websites/:id/segments?search=france&type=cohort": { status: 200, body: { data: [], count: 0 } } } });
+    expect(byName.err).toBe("");
+    expect(byName.urls.some((u) => u.includes("search=france"))).toBe(true);
     const bad = await cli(["segments"], { override: { "GET /api/websites/:id/segments?type=segment": { status: 200, body: { nope: 1 } } } });
     expect(bad.err).toContain("listing is unreadable");
     expect(bad.code).toBe(6);

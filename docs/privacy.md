@@ -121,7 +121,7 @@ one of its reproductions then gets through. The table is generated from the rule
 | `event-values-name-families` | strict, attribution | the values of a property whose name reads as an identifier or as how the visitor arrived, whatever the config says |
 | `event-values-project-allowlist` | strict, attribution | the values of a property that is not on the project's events.valueProperties |
 | `event-data-no-event` | strict, attribution | event-data names asked for one event (with `event`, Umami answers property VALUES) |
-| `param-allowlist` | strict, attribution | a query parameter the endpoint does not take (event, distinctId, city, region, segment, cohort, search… are never sent) |
+| `param-allowlist` | strict, attribution | a query parameter the endpoint does not take (event, distinctId, city, region, segment, cohort… are never sent) |
 | `suffix-repeat` | strict, attribution | a suffixed parameter (name1…name99) that is not a repeat of a filter the endpoint takes |
 | `match-enum` | strict, attribution | match other than all or any |
 | `segments-type` | strict, attribution | a segments listing without type=segment or type=cohort |
