@@ -528,6 +528,33 @@ dashboard instead.
 | `--json` output does not parse | `npm run` printed its banner on stdout | `npm run --silent umami -- …` |
 | `config` NODE_TOO_OLD | Node.js older than 24 | upgrade Node |
 
+## Library
+
+The same reads, from TypeScript or JavaScript (ESM, Node.js ≥ 24). `connect()` reads the project's config and `.env`
+like the CLI, and is the only way in: the privacy guard, the profile and the config's rules apply exactly as on the
+command line, and the library cannot be handed another profile or other rules.
+
+```ts
+import { connect, HarnessError } from "umami-harness";
+
+const umami = connect({ cwd: "/path/to/project" }); // optional: website: "shop", configPath, dotenvPath
+const traffic = await umami.traffic({ period: { days: 28 } });
+console.log(traffic.metrics.visitors.current, traffic.metrics.views.current); // 149 288
+
+const events = await umami.events();
+console.log(events.events[0]); // { name: "pricing_view", current: 28, previous: 19, … }
+
+try {
+  await umami.sources({ by: "city" });
+} catch (e) {
+  if (e instanceof HarnessError) console.log(e.kind, e.code); // privacy_guard BREAKDOWN_REFUSED
+}
+```
+
+Every method returns the `data` of the matching `--json` command ([`docs/json-output.md`](docs/json-output.md)), and
+throws a `HarnessError` with the same `kind`, `code` and `fix`. The exports of the package root are part of the
+public contract under semver (pinned by a test).
+
 ## Umami's MCP server, and why this is not one
 
 Umami ships an MCP server (`/mcp` on self-hosted, with `MCP_ENABLED=1`) and the `@umami/mcp` stdio package, since 3.4.0.
