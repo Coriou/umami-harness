@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -30,7 +30,8 @@ export function realish(p: string): string {
 /** True when `p` is `dir` or below it (symlinks and letter case resolved). */
 export function isInside(dir: string, p: string): boolean {
   const rel = relative(realish(dir), realish(p));
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  // "..cache" is a name inside `dir`: only ".." itself or a "../" prefix leaves it.
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
 const readText = (p: string): string | null => {
@@ -40,6 +41,41 @@ const readText = (p: string): string | null => {
     return null;
   }
 };
+
+/** The git directory of the checkout at `top` (`.git`, or the directory a worktree's `.git` file points to), or null. */
+function gitDirOf(top: string): string | null {
+  const dotGit = join(top, ".git");
+  try {
+    if (statSync(dotGit).isDirectory()) return dotGit;
+    const m = /^gitdir:\s*(.+)$/.exec(readText(dotGit) ?? "");
+    return m ? resolve(top, (m[1] as string).trim()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether git tracks `file` in the checkout at `top`, read from the index without running git: an index entry is
+ * its path followed by NUL, preceded by flags whose low 12 bits are the path's length. (A version-4 index
+ * compresses paths and is not read: false.)
+ */
+export function isGitTracked(file: string, top: string): boolean {
+  const dir = gitDirOf(top);
+  if (!dir) return false;
+  let index: Buffer;
+  try {
+    index = readFileSync(join(dir, "index"));
+  } catch {
+    return false;
+  }
+  const rel = Buffer.from(`${relative(top, file).split(sep).join("/")}\0`);
+  const len = rel.length - 1;
+  for (let i = index.indexOf(rel); i >= 2; i = index.indexOf(rel, i + 1)) {
+    const flags = ((index[i - 2] as number) << 8) | (index[i - 1] as number);
+    if ((flags & 0xfff) === Math.min(len, 0xfff)) return true;
+  }
+  return false;
+}
 
 /** The nearest directory at or above `dir` that holds `.git` (a directory or a worktree's file), or null. */
 export function gitTop(dir: string): string | null {
@@ -116,5 +152,5 @@ export function tokenCachePath(env: Env, o: { platform?: NodeJS.Platform; home?:
 /** The display form of a path: relative to `cwd` when below it, else absolute. */
 export function displayPath(p: string, cwd: string): string {
   const rel = relative(cwd, p);
-  return rel && !rel.startsWith("..") && !isAbsolute(rel) ? rel : p;
+  return rel && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel) ? rel : p;
 }

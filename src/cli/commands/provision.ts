@@ -10,7 +10,7 @@
  * widened. The admin's session token is held in memory only.
  */
 
-import { resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { baseUrlOf } from "../../client/flavor.js";
 import { credentialEnv } from "../../config/load.js";
 import { displayPath } from "../../config/paths.js";
@@ -23,6 +23,7 @@ import { createAdminHttp } from "../../admin/http.js";
 import { buildPlan, readState, type Plan, type Step, type Transfer } from "../../admin/plan.js";
 import { probeKey, readBack, type ReadBack } from "../../admin/readback.js";
 import { readDotenv } from "../../config/dotenv.js";
+import { secretFileExposure } from "../../onboarding/doctor.js";
 import type { ConfigCommand, ConfigContext } from "../command.js";
 
 export interface ProvisionData {
@@ -106,6 +107,14 @@ async function runProvision(ctx: ConfigContext) {
   }
   const envFile = resolve(args.opts.dotenv ? ctx.cwd : loaded.root, dotenvSetting);
   const envShown = displayPath(envFile, ctx.cwd);
+  const exposure = args.flags.apply ? secretFileExposure(envFile) : null;
+  if (exposure && (exposure.kind === "tracked" || !args.flags.force)) {
+    throw configError(
+      "DOTENV_NOT_IGNORED",
+      exposure.kind === "tracked" ? `${envShown} is tracked by git: provision would write the agent's key into a committed file` : `${envShown} is not git-ignored: provision would write the agent's key where one "git add ." commits it`,
+      exposure.kind === "tracked" ? `git rm --cached ${relative(exposure.top, envFile).split(sep).join("/")} and git-ignore it (or pass --dotenv PATH to an ignored file), then run again` : `add "${relative(exposure.top, envFile).split(sep).join("/")}" to ${join(relative(ctx.cwd, exposure.top) || ".", ".gitignore")} (or pass --dotenv PATH to an ignored file), then run again; --force writes anyway`,
+    );
+  }
   const baseUrl = baseUrlOf(config.instance);
   const creds = credentialEnv(loaded, { env, extraNames: [passwordVar], ...(args.opts.dotenv ? { dotenvPath: args.opts.dotenv, cwd: ctx.cwd } : {}) });
   const password = readAdminPassword(passwordVar, creds.values[passwordVar]?.value);
@@ -176,6 +185,7 @@ export const provision: ConfigCommand = {
   options: [
     { name: "apply", kind: "boolean", help: "agent: do the steps marked \"to do\" (without it: a dry run, nothing written)" },
     { name: "recorder-off", kind: "boolean", help: "agent: also turn session replay and heatmaps off on the configured websites" },
+    { name: "force", kind: "boolean", help: "agent: write the key even when the dotenv file is not git-ignored" },
   ],
   details: [
     "agent: a view-only user (provision.agentUsername), a team (provision.teamName) owning only the configured",

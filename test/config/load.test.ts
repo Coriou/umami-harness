@@ -194,6 +194,10 @@ describe("where the token cache may live", () => {
   it("helpers", () => {
     expect(isInside(dir, join(dir, "a"))).toBe(true);
     expect(isInside(join(dir, "a"), dir)).toBe(false);
+    // A name that merely starts with two dots is inside.
+    expect(isInside(dir, join(dir, "..cache", "tokens.json"))).toBe(true);
+    expect(isInside(dir, join(dir, "..", "x"))).toBe(false);
+    expect(isInside(join(dir, "a"), join(dir, "a", ".."))).toBe(false);
     expect(displayPath(join(dir, "x"), dir)).toBe("x");
     expect(displayPath("/elsewhere/x", dir)).toBe("/elsewhere/x");
     expect(realish(join(dir, "no", "such"))).toBe(join(dir, "no", "such"));

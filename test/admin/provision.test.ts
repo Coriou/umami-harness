@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -369,5 +370,41 @@ describe("provision: errors and usage", () => {
     const r = await run(fake, ["provision", "agent"], { UMAMI_API_KEY: `umami_${"C".repeat(32)}` });
     expect(r.err).toContain("UMAMI_API_KEY is set in the process environment");
     expect(r.all).not.toContain("C".repeat(32));
+  });
+});
+
+describe("provision agent --apply: the dotenv file must be git-ignored", () => {
+  const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { stdio: "pipe" });
+
+  it("refuses a dotenv file that is not git-ignored (DOTENV_NOT_IGNORED, nothing written); --force writes anyway", async () => {
+    git("init", "-q");
+    const fake = fakeUmami(prodLikeState());
+    const r = await run(fake, ["provision", "agent", "--apply", "--json"]);
+    expect(r.code).toBe(3);
+    expect(r.json().error).toMatchObject({ code: "DOTENV_NOT_IGNORED" });
+    expect(r.json().error.fix).toContain('add "lab.env" to');
+    expect(fake.calls).toEqual([]);
+    expect((await run(fake, ["provision", "agent", "--json"])).code).toBe(0); // a dry run writes nothing: allowed
+    const forced = await run(fakeUmami(prodLikeState()), ["provision", "agent", "--apply", "--force", "--json"]);
+    expect(forced.code).toBe(0);
+    expect(readFileSync(envFile, "utf8")).toMatch(/^UMAMI_API_KEY=umami_/m);
+  });
+
+  it("refuses a TRACKED dotenv file even with --force, ignored or not", async () => {
+    git("init", "-q");
+    git("add", "lab.env");
+    writeFileSync(join(dir, ".gitignore"), "lab.env\n");
+    const fake = fakeUmami(prodLikeState());
+    const r = await run(fake, ["provision", "agent", "--apply", "--force", "--json"]);
+    expect(r.code).toBe(3);
+    expect(r.json().error).toMatchObject({ code: "DOTENV_NOT_IGNORED" });
+    expect(r.json().error.message).toContain("tracked by git");
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("an ignored, untracked dotenv file goes through", async () => {
+    git("init", "-q");
+    writeFileSync(join(dir, ".gitignore"), "lab.env\n");
+    expect((await run(fakeUmami(prodLikeState()), ["provision", "agent", "--apply", "--json"])).code).toBe(0);
   });
 });

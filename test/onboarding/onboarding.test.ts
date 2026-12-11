@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -266,6 +267,18 @@ describe("doctor", () => {
     expect(r.text).toContain("✓ dotenv.ignored: .env is git-ignored");
     expect(r.text).toContain("✓ data.arriving [shop]: last event 1 h ago; 7 production pageview(s) in 24 h");
     expect(r.text).toMatch(/\nready: 15 passed, 0 warnings, 0 failed, 2 skipped$/);
+    expect(r.all).not.toContain(KEY);
+  });
+
+  it("a dotenv file git tracks fails dotenv.ignored, even when a .gitignore line covers it", async () => {
+    config();
+    write(".env", `UMAMI_API_KEY=${KEY}\n`);
+    execFileSync("git", ["-C", dir, "init", "-q"]);
+    execFileSync("git", ["-C", dir, "add", ".env"]);
+    write(".gitignore", ".env\n");
+    const r = await cli(["doctor", "--json"], { fetch: stub().fetch });
+    expect(check(r.json().data, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining("TRACKED by git") });
+    expect(r.code).toBe(10);
     expect(r.all).not.toContain(KEY);
   });
 

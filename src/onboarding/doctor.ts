@@ -11,7 +11,7 @@ import { detectVersion, versionVerdict, type UmamiVersion } from "../client/dete
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient, type ClientAuth, type UmamiClient } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor, type Env } from "../config/load.js";
-import { gitTop } from "../config/paths.js";
+import { gitTop, isGitTracked } from "../config/paths.js";
 import { isCloud, type LoadedConfig } from "../config/types.js";
 import { readCatalogue } from "../core/catalogue/index.js";
 import { hostFilter } from "../core/segments.js";
@@ -90,6 +90,17 @@ export function isGitIgnored(file: string, top: string): boolean {
   return ignored;
 }
 
+/**
+ * How a file that holds a credential could reach git: null when it cannot (outside a repository, or ignored and
+ * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.
+ */
+export function secretFileExposure(file: string): { kind: "tracked" | "not_ignored"; top: string } | null {
+  const top = gitTop(dirname(file));
+  if (!top) return null;
+  if (isGitTracked(file, top)) return { kind: "tracked", top };
+  return isGitIgnored(file, top) ? null : { kind: "not_ignored", top };
+}
+
 /* ------------------------------------------------------------------ the checks */
 
 export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; loaded: LoadedConfig | null; version: UmamiVersion | null }> {
@@ -160,6 +171,7 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
     const top = gitTop(dirname(creds.dotenvFile));
     const rel = relative(loaded.root, creds.dotenvFile) || creds.dotenvFile;
     if (!top) add({ id: "dotenv.ignored", status: "pass", message: `${rel} (not in a git repository)` });
+    else if (isGitTracked(creds.dotenvFile, top)) add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is TRACKED by git (a .gitignore line does not untrack it)`, fix: `git rm --cached ${relative(top, creds.dotenvFile).split(sep).join("/")}, make sure it is git-ignored, and rotate the key if it was ever pushed` });
     else if (isGitIgnored(creds.dotenvFile, top)) add({ id: "dotenv.ignored", status: "pass", message: `${rel} is git-ignored` });
     else add({ id: "dotenv.ignored", status: "warn", message: `${rel} holds credentials and is not covered by a .gitignore`, fix: `add "${relative(top, creds.dotenvFile).split(sep).join("/")}" to ${join(relative(o.cwd, top) || ".", ".gitignore")}` });
   } else {
