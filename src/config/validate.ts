@@ -247,7 +247,11 @@ export function parseConfigJson(text: string, file: string): unknown {
     // The source line is shown for a .json file only, with KEY=VALUE shapes masked: an env file passed as the
     // config (--config .env) must not have its secrets printed.
     const src = /\.json$/i.test(file) ? (body.split("\n")[where.line - 1] ?? "").replace(/\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\S+/g, "$1=…") : null;
-    const reason = msg.replace(/\s*\(line \d+ column \d+\)/, "").replace(/ in JSON at position \d+/, "").replace(/, ".*" is not valid JSON$/s, "").replace(/\r/g, "\\r").replace(/\n/g, "\\n");
+    // Node quotes the start of the text ("FakePassw0"... is not valid JSON): never shown. For a file that is not
+    // .json (a password or key file passed by mistake) not even the unexpected character is shown.
+    const reason = src === null
+      ? "the file is not JSON"
+      : msg.replace(/\s*\(line \d+ column \d+\)/, "").replace(/ in JSON at position \d+/, "").replace(/, ".*?"(\.\.\.)? is not valid JSON$/s, "").replace(/\r/g, "\\r").replace(/\n/g, "\\n");
     throw new HarnessError({
       kind: "config",
       code: "CONFIG_INVALID_JSON",

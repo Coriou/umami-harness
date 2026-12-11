@@ -49,6 +49,25 @@ describe("a secret in the wrong place is never printed", () => {
     }
   });
 
+  it("any non-JSON file passed as the config (a password file, a bare key): none of its characters are printed", async () => {
+    const d = project();
+    const password = "FakePassw0rdXq81Lm2v"; // 20 characters: Node's message quotes the first 10
+    writeFileSync(join(d, "pw.txt"), `${password}\n`);
+    writeFileSync(join(d, "key.txt"), `${PASTED}\n`);
+    for (const [file, leaks] of [["pw.txt", [password.slice(0, 4), password.slice(0, 10)]], ["key.txt", [PASTED.slice(0, 10), PASTED.slice(6, 10)]]] as const) {
+      for (const json of [[], ["--json"]]) {
+        const r = await cli(["status", "--config", file, ...json], d);
+        expect(r.code, file).toBe(3);
+        expect(r.all, file).toContain("is not valid JSON");
+        for (const leak of leaks) expect(r.all, `${file}: ${leak}`).not.toContain(leak);
+      }
+    }
+    // a .json file shows its (masked) line with a caret, but never Node's quoted snippet, truncated or not
+    writeFileSync(join(d, "bad.json"), `[${"x".repeat(30)}]\n`);
+    const r = await cli(["status", "--config", "bad.json"], d);
+    expect(r.all).not.toMatch(/"\.\.\. is not valid JSON|", ".*" is not valid/);
+  });
+
   it("scrub: a secret is cut out in its JSON-escaped spelling too, and key shapes whatever their source", () => {
     const pw = 'pa"ss\\word!';
     expect(scrub(JSON.stringify({ message: `login as x with ${pw}` }), [pw])).not.toContain("ss\\\\word");
