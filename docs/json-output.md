@@ -148,9 +148,9 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 
 | Command | `data` |
 |---|---|
-| `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
+| `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, leastPrivilege, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
 | `segments` | `{ meaning, segments: [{ id, name, type, match, filters, sessionPropertyFilters, applicable, refused?, refusedBy?, createdAt, updatedAt }] }` |
-| `traffic` | `{ period, hostnames, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, series?: [{ date, views, visitors }], filter? }` |
+| `traffic` | `{ period, hostnames, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, series?: [{ date, views, visitors }], filter? }` (`series` is sparse: only the days with data, unlike `events --by day`, which lists every day) |
 | `pages` | `{ period, hostnames, kind: "path" \| "entry" \| "exit", meaning, rows: [{ path, visitors, visits, views }], filter? }` |
 | `sources` | `{ period, hostnames, meaning, breakdowns: [{ by, label, rows: [{ value } & Change] }], filter? }` |
 | `events` | `{ period, hostnames, page?, meaning, catalogue, events: [{ name, status } & Change], neverFired: [{ name, previous }], uncatalogued: { known, legacy, unknown: [{ name, count, reason }] } }` |
