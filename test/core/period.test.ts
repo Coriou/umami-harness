@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { HarnessError } from "../../src/errors.js";
+import { daysOf, isoRange, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs } from "../../src/core/period.js";
+
+const NOW = Date.parse("2026-12-08T11:00:00Z");
+const DAY = 86_400_000;
+const P = "Europe/Paris";
+
+describe("periods", () => {
+  it("days N is [now − N days, now]; the previous period is the N days just before, without overlap", () => {
+    const p = resolvePeriod({ days: 28, now: NOW, tz: P });
+    expect(p.current).toEqual({ startAt: NOW - 28 * DAY, endAt: NOW });
+    expect(p.previous).toEqual({ startAt: NOW - 56 * DAY - 1, endAt: NOW - 28 * DAY - 1 });
+    expect(p.days).toBe(28);
+    expect(resolvePeriod({ now: NOW, tz: P }).current.startAt).toBe(NOW - 28 * DAY);
+    expect(resolvePeriod({ now: NOW, tz: P, defaultDays: 7 }).days).toBe(7);
+    expect(p.label).toBe("last 28 day(s), to 2026-12-08 11:00 UTC");
+  });
+
+  it("from/to are calendar days in the website's timezone (winter +1 h, summer +2 h, DST days 23 h / 25 h)", () => {
+    expect(startOfDay("2026-12-01", P)).toBe(Date.parse("2026-11-30T23:00:00Z"));
+    expect(startOfDay("2026-07-14", P)).toBe(Date.parse("2026-07-13T22:00:00Z"));
+    expect(startOfDay("2026-07-14", "UTC")).toBe(Date.parse("2026-07-14T00:00:00Z"));
+    expect(startOfDay("2026-07-14", "America/New_York")).toBe(Date.parse("2026-07-14T04:00:00Z"));
+    const spring = resolvePeriod({ from: "2026-03-29", to: "2026-03-29", now: NOW, tz: P });
+    expect(spring.current).toEqual({ startAt: Date.parse("2026-03-28T23:00:00Z"), endAt: Date.parse("2026-03-29T22:00:00Z") - 1 });
+    const autumn = resolvePeriod({ from: "2026-10-25", to: "2026-10-25", now: NOW, tz: P });
+    expect(autumn.current.endAt - autumn.current.startAt + 1).toBe(25 * 3_600_000);
+    const nov = resolvePeriod({ from: "2026-11-01", to: "2026-11-30", now: NOW, tz: P });
+    expect(nov.current).toEqual({ startAt: Date.parse("2026-10-31T23:00:00Z"), endAt: Date.parse("2026-11-30T23:00:00Z") - 1 });
+    expect(nov.previous.endAt).toBe(nov.current.startAt - 1);
+    expect(nov.days).toBe(30);
+    expect(nov.label).toBe("2026-11-01 → 2026-11-30 (Europe/Paris)");
+  });
+
+  it("refuses bad input as usage errors", () => {
+    const bad = (f: () => unknown, msg: string) => {
+      expect(f).toThrow(HarnessError);
+      expect(f).toThrow(msg);
+    };
+    bad(() => resolvePeriod({ from: "2026-12-02", to: "2026-12-01", now: NOW, tz: P }), "is after --to");
+    bad(() => resolvePeriod({ from: "2026-12-01", now: NOW, tz: P }), "--from and --to go together");
+    bad(() => resolvePeriod({ days: 7, from: "2026-12-01", to: "2026-12-02", now: NOW, tz: P }), "not both");
+    bad(() => startOfDay("2026-02-30", P), "not a calendar date");
+    bad(() => startOfDay("1/12/2026", P), "not a date");
+    bad(() => resolvePeriod({ days: 0, now: NOW, tz: P }), "--days must be an integer from 1 to 730");
+    bad(() => resolvePeriod({ days: 731, now: NOW, tz: P }), "--days must be an integer from 1 to 730");
+    bad(() => resolvePeriod({ from: "2024-01-01", to: "2026-12-01", now: NOW, tz: P }), "longer than 730 days");
+  });
+
+  it("to is validated like from (never a silent roll-over)", () => {
+    expect(() => resolvePeriod({ from: "2026-02-01", to: "2026-02-30", now: NOW, tz: P })).toThrow('not a calendar date: "2026-02-30"');
+    expect(() => resolvePeriod({ from: "2026-02-01", to: "garbage", now: NOW, tz: P })).toThrow('not a date (YYYY-MM-DD): "garbage"');
+    expect(resolvePeriod({ from: "2024-02-29", to: "2024-02-29", now: NOW, tz: P }).days).toBe(1);
+  });
+
+  it("refuses a to after today (in the website's timezone); today itself is fine", () => {
+    expect(() => resolvePeriod({ from: "2026-12-08", to: "2026-12-09", now: NOW, tz: P })).toThrow("--to 2026-12-09 is after today (2026-12-08, Europe/Paris)");
+    expect(resolvePeriod({ from: "2026-12-01", to: "2026-12-08", now: NOW, tz: P }).days).toBe(8);
+    expect(resolvePeriod({ from: "2026-12-09", to: "2026-12-09", now: Date.parse("2026-12-08T23:30:00Z"), tz: P }).days).toBe(1);
+    expect(() => resolvePeriod({ from: "2026-12-09", to: "2026-12-09", now: Date.parse("2026-12-08T23:30:00Z"), tz: "UTC" })).toThrow("after today");
+  });
+
+  it("the previous period of from/to is the same number of CALENDAR days, local midnights, across a DST change", () => {
+    const p = resolvePeriod({ from: "2026-03-30", to: "2026-04-05", now: NOW, tz: P });
+    expect(p.previous).toEqual({ startAt: startOfDay("2026-03-23", P), endAt: startOfDay("2026-03-30", P) - 1 });
+    expect(new Date(p.previous.startAt).toISOString()).toBe("2026-03-22T23:00:00.000Z");
+    const autumn = resolvePeriod({ from: "2026-10-26", to: "2026-11-01", now: NOW, tz: P });
+    expect(autumn.previous).toEqual({ startAt: startOfDay("2026-10-19", P), endAt: startOfDay("2026-10-26", P) - 1 });
+    expect(autumn.days).toBe(7);
+  });
+
+  it("helpers", () => {
+    expect(tzOffsetMs(Date.parse("2026-01-15T12:00:00Z"), P)).toBe(3_600_000);
+    expect(tzOffsetMs(Date.parse("2026-07-15T12:00:00Z"), P)).toBe(7_200_000);
+    expect(localDate(Date.parse("2026-11-30T23:30:00Z"), P)).toBe("2026-12-01");
+    expect(isoRange({ startAt: 0, endAt: 1000 })).toEqual({ start: "1970-01-01T00:00:00.000Z", end: "1970-01-01T00:00:01.000Z" });
+    const r = resolvePeriod({ from: "2026-12-01", to: "2026-12-03", now: NOW, tz: P });
+    expect(daysOf(r.current, P)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03"]);
+  });
+
+  it("periodOf takes the library's inputs", () => {
+    const o = { now: NOW, tz: P, defaultDays: 14 };
+    expect(periodOf(undefined, o).days).toBe(14);
+    expect(periodOf({ days: 3 }, o).days).toBe(3);
+    expect(periodOf({ from: "2026-12-01", to: "2026-12-02" }, o).days).toBe(2);
+    const resolved = resolvePeriod({ days: 5, now: NOW, tz: P });
+    expect(periodOf(resolved, o)).toBe(resolved);
+  });
+});

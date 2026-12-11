@@ -1,0 +1,214 @@
+/**
+ * The structural privacy guard: what the Umami client may ask, and what it may keep of the answer.
+ *
+ * Umami's API can hand out per-visitor rows (sessions, their activity and properties, raw events, event-data
+ * values, identified-user ids, replays, heatmaps) and conversion-to-channel attribution. Reading those from a tool
+ * turns anonymous audience measurement into tracking, so the client never asks: every request goes through
+ * `checkRequest` (called by the ONE request function, client/http.ts), and every answer through
+ * `sanitizeResponse` before anything else sees it. Pure functions, no I/O.
+ */
+
+import { nameFamilies, type NameFamilies } from "./names.js";
+import { WITHHELD, looksPersonal } from "./personal.js";
+import { JOURNEY_MIN_VISITS, STRICT, type Endpoint, type Profile } from "./profiles.js";
+import { RULES, baseOf, isStep, type GuardContext, type GuardRequest, type GuardRule } from "./rules.js";
+
+const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const compiled = new WeakMap<Endpoint, RegExp>();
+const regexOf = (e: Endpoint): RegExp => {
+  let re = compiled.get(e);
+  if (!re) {
+    re = new RegExp(`^${e.path.replace(":id", `(${UUID})`)}$`);
+    compiled.set(e, re);
+  }
+  return re;
+};
+
+/** The allow-list entry for (method, path) and the website id the path names. */
+export function matchEndpoint(profile: Profile, method: string, path: string): { endpoint: Endpoint | null; pathWebsiteId: string | null } {
+  for (const e of profile.endpoints) {
+    if (e.method !== method) continue;
+    const m = regexOf(e).exec(path);
+    if (m) return { endpoint: e, pathWebsiteId: m[1] ?? null };
+  }
+  return { endpoint: null, pathWebsiteId: null };
+}
+
+export interface CheckContext {
+  websiteId: string;
+  profile?: Profile;
+  valueProperties?: readonly string[];
+  names?: NameFamilies;
+  countIdentified?: boolean;
+}
+
+const DEFAULT_NAMES = nameFamilies();
+
+/** The request as the rules see it. */
+export function guardRequest(method: string, path: string, query: Record<string, unknown> = {}, profile: Profile = STRICT): GuardRequest {
+  const m = String(method).toUpperCase();
+  const p = String(path);
+  const q = Object.fromEntries(Object.entries(query ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+  return Object.freeze({ method: m, path: p, query: Object.freeze(q), ...matchEndpoint(profile, m, p), bases: new Set(Object.keys(q).map(baseOf)) });
+}
+
+/** A checkRequest running `rules` (the mutation test builds one per removed rule). */
+export function makeCheckRequest(rules: readonly GuardRule[]) {
+  return function check(method: string, path: string, query: Record<string, unknown> = {}, c: CheckContext): { auth: boolean } {
+    const profile = c.profile ?? STRICT;
+    const ctx: GuardContext = {
+      websiteId: c.websiteId,
+      profile,
+      valueProperties: c.valueProperties ?? [],
+      names: c.names ?? DEFAULT_NAMES,
+      countIdentified: c.countIdentified ?? false,
+    };
+    const req = guardRequest(method, path, query, profile);
+    for (const rule of rules) if (rule.profiles.includes(profile.name)) rule.check(req, ctx);
+    return { auth: req.endpoint?.auth !== false };
+  };
+}
+
+/**
+ * Throws a HarnessError (kind privacy_guard, with the rule id) unless the request is allowed under the active
+ * profile. Returns whether the endpoint needs the credential.
+ */
+export const checkRequest = makeCheckRequest(RULES);
+
+/* ------------------------------------------------------------------ answers */
+
+const pick = (o: unknown, keys: readonly string[]): Record<string, unknown> =>
+  o && typeof o === "object" ? Object.fromEntries(keys.filter((k) => Object.hasOwn(o, k)).map((k) => [k, (o as Record<string, unknown>)[k]])) : {};
+const asList = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object";
+
+export interface Journey {
+  items: (string | null)[];
+  count: number;
+}
+export interface SanitizedJourneys {
+  journeys: Journey[];
+  withheld: { journeys: number; visits: number };
+  minVisits: number;
+}
+
+/**
+ * The journeys an answer keeps: those followed by at least `min` visits, each step a path or an event name
+ * (anything else becomes WITHHELD). The rest is summed, never shown.
+ */
+export function sanitizeJourneys(body: unknown, min: number = JOURNEY_MIN_VISITS): SanitizedJourneys {
+  const rows = asList(body).filter(isObj);
+  const steps = (r: Record<string, unknown>) =>
+    Object.keys(r).filter((k) => /^e\d+$/.test(k)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).map((k) => r[k]);
+  const items = (r: Record<string, unknown>) =>
+    (Array.isArray(r.items) ? (r.items as unknown[]) : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !looksPersonal(v) ? String(v) : WITHHELD));
+  const kept: Journey[] = [];
+  const withheld = { journeys: 0, visits: 0 };
+  for (const r of rows) {
+    const count = Number(r.count) || 0;
+    if (count >= min) kept.push({ items: items(r), count });
+    else {
+      withheld.journeys += 1;
+      withheld.visits += count;
+    }
+  }
+  return { journeys: kept, withheld, minVisits: min };
+}
+
+export interface SegmentFilter {
+  name: string;
+  operator: string;
+  value: string;
+}
+export interface SanitizedSegment {
+  id?: unknown;
+  name?: unknown;
+  type?: unknown;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+  parameters: {
+    filters: SegmentFilter[];
+    sessionPropertyFilters: { propertyName: string; operator: string; value: string }[];
+    match?: string;
+    dateRange?: string;
+    action?: { type: string; value: string };
+  };
+}
+
+/**
+ * One saved segment or cohort, as the client keeps it: id, name, type, dates and DEFINITION. A filter's value is
+ * kept only for the fields the harness may apply (segmentFields); any other (a distinctId, a city…) becomes
+ * WITHHELD. Session-property filters keep their property name and operator, never the value. The owner's user id
+ * and the website id are dropped.
+ */
+export function sanitizeSegment(s: unknown, segmentFields: readonly string[] = STRICT.segmentFields): SanitizedSegment | null {
+  if (!isObj(s)) return null;
+  const p = isObj(s.parameters) ? s.parameters : {};
+  const list = (x: unknown) => asList(x).filter(isObj);
+  const action = isObj(p.action) ? p.action : null;
+  return {
+    ...pick(s, ["id", "name", "type", "createdAt", "updatedAt"]),
+    parameters: {
+      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) ? String(f.value) : WITHHELD })),
+      sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
+      ...(p.match ? { match: String(p.match) } : {}),
+      ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
+      ...(action ? { action: { type: String(action.type), value: action.type === "path" || action.type === "event" ? String(action.value) : WITHHELD } } : {}),
+    },
+  };
+}
+
+export interface SanitizeOptions {
+  /** The request's query (for /metrics?type=distinctId, which is reduced to a count). */
+  query?: Record<string, unknown>;
+  /** The journey minimum in force (max of the package floor and the project's journeyMinVisits). */
+  journeyMinVisits?: number;
+  segmentFields?: readonly string[];
+}
+
+/** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */
+export const telemetryVersion = (text: unknown): string | null => /[?&]v=(\d+\.\d+\.\d+)/.exec(String(text ?? ""))?.[1] ?? null;
+
+/**
+ * What the client keeps of an answer. Drops, before any caller sees them: realtime's per-visitor `events[]`,
+ * /api/me's echoed bearer token (and authKey / shareToken), website rows' share ids, segment owner ids, any value
+ * in event-data name answers, personal-looking values, rare journeys; reduces identified-user ids to a count.
+ */
+export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions = {}): unknown {
+  if (path === "/api/scripts/telemetry") return { version: telemetryVersion(body) };
+  if (path === "/api/config") return { present: true };
+  if (/^\/api\/realtime\//.test(path)) return pick(body, ["countries", "urls", "referrers", "series", "totals", "timestamp"]);
+  if (path === "/api/me") {
+    const b = isObj(body) ? body : {};
+    return { user: pick(b.user, ["id", "username", "role", "isAdmin"]), authType: b.authType ?? null };
+  }
+  if (path === "/api/websites") {
+    const b = isObj(body) ? body : {};
+    const data = b.data ?? [];
+    // A `data` that is not a list stays null (status reports the listing unreadable), never a TypeError here.
+    return { data: Array.isArray(data) ? data.map((w) => (isObj(w) ? pick(w, ["id", "name", "domain", "teamId", "userId", "createdAt"]) : null)) : null, count: b.count ?? null };
+  }
+  if (/^\/api\/websites\/[^/]+\/segments$/.test(path)) {
+    const b = isObj(body) ? body : {};
+    return { data: Array.isArray(b.data) ? b.data.map((s) => sanitizeSegment(s, o.segmentFields)) : null, count: b.count ?? null, page: b.page ?? null, pageSize: b.pageSize ?? null };
+  }
+  if (/\/metrics$/.test(path) && o.query?.type === "distinctId") return { count: asList(body).length };
+  if (/\/event-data\/values$/.test(path)) {
+    return asList(body).map((r) => {
+      const row = isObj(r) ? r : {};
+      return { value: looksPersonal(row.value) ? WITHHELD : (row.value ?? null), total: row.total ?? 0 };
+    });
+  }
+  if (/\/event-data\/events$/.test(path)) return asList(body).map((r) => pick(r, ["eventName", "propertyName", "dataType", "total"]));
+  if (/\/goals\/stats$/.test(path)) return pick(body, ["num", "total"]);
+  if (/\/funnels\/stats$/.test(path)) return asList(body).map((r) => pick(r, ["type", "value", "visitors", "previous", "dropped", "dropoff", "remaining"]));
+  if (/\/journeys$/.test(path)) return sanitizeJourneys(body, Math.max(JOURNEY_MIN_VISITS, o.journeyMinVisits ?? JOURNEY_MIN_VISITS));
+  if (/\/session-data\/properties$/.test(path)) return asList(body).map((r) => pick(r, ["propertyName", "total"]));
+  if (path === "/api/auth/login") {
+    const b = isObj(body) ? body : {};
+    return b.requiresTwoFactor ? { requiresTwoFactor: true } : { token: b.token, user: pick(b.user, ["username", "role"]) };
+  }
+  return body;
+}
+
+export { RULES };

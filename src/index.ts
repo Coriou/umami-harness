@@ -1,4 +1,11 @@
 export { HARNESS_VERSION, SUPPORTED_UMAMI, ENVELOPE_SCHEMA } from "./version.js";
 export { HarnessError, EXIT_CODES, ERROR_CODES } from "./errors.js";
 export type { ErrorKind } from "./errors.js";
+export { resolvePeriod, localDate, startOfDay } from "./core/period.js";
+export type { PeriodInput, ResolvedPeriod, Range } from "./core/period.js";
+export { checkRequest, sanitizeResponse } from "./privacy/guard.js";
+export { PROFILES } from "./privacy/profiles.js";
+export type { Profile, ProfileName, Endpoint } from "./privacy/profiles.js";
+export { isIdentifierLike, isAcquisitionLike } from "./privacy/names.js";
+export { looksPersonal, WITHHELD } from "./privacy/personal.js";
 export { run, main } from "./cli/main.js";
