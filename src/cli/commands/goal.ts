@@ -18,7 +18,7 @@ export const goal: CommandDef = {
     const o = args.opts;
     if ((o.path === undefined) === (o.event === undefined)) throw usageError("MISSING_OPTION", "goal takes exactly one of --path PATH or --event NAME");
     const g = o.path !== undefined ? { type: "path" as const, value: o.path } : { type: "event" as const, value: o.event as string };
-    refusePersonal(`--${g.type}`, g.value);
+    refusePersonal(`--${g.type}`, g.value, g.type === "event" ? "name" : "value");
     if (g.type === "path" ? !isPathStep(g.value) : !isEventStep(g.value)) {
       throw usageError("BAD_VALUE", `goal --${g.type} takes ${g.type === "path" ? "a site path such as /pricing (* wildcard allowed)" : "an event name (1 to 50 characters, no comma, ? or #, not starting with /)"} (got "${g.value}")`);
     }

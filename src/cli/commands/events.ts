@@ -21,7 +21,7 @@ export const events: CommandDef = {
   ],
   async run({ args, harness, now }) {
     const o = args.opts;
-    refusePersonal("--event", o.event);
+    refusePersonal("--event", o.event, "name");
     refusePersonal("--page", o.page);
     if (o.event !== undefined && !isEventName(o.event)) throw usageError("BAD_VALUE", `not an event name: "${o.event}" (1 to 50 characters, no comma, ? or #, not starting with /)`);
     if (args.flags.values && o.event === undefined) throw usageError("MISSING_OPTION", "--values needs --event NAME");

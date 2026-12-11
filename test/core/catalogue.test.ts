@@ -97,9 +97,16 @@ describe("readCatalogue: every source kind", () => {
     writeFileSync(join(dir, "bad.json"), '{"x": 1}');
     writeFileSync(join(dir, "dup.json"), '["a","b","a"]');
     writeFileSync(join(dir, "num.json"), "[1]");
+    writeFileSync(join(dir, "mail.json"), '["signup_click","jane.doe@example.com"]');
+    writeFileSync(join(dir, "digits.json"), '["checkout_step_2_payment_complete","pricing-view-2026-12-11"]');
     expect((await unreadable(readCatalogue({ kind: "json", path: "bad.json" }, dir))).fix).toContain('["a","b"]');
     expect((await unreadable(readCatalogue({ kind: "json", path: "dup.json" }, dir))).message).toContain('lists "a" more than once');
     await unreadable(readCatalogue({ kind: "json", path: "num.json" }, dir));
+    // an e-mail-shaped name would be withheld from every answer, then read as never fired
+    const mail = await unreadable(readCatalogue({ kind: "json", path: "mail.json" }, dir));
+    expect(mail.message).toContain("looks like an e-mail address");
+    expect(mail.message).not.toContain("jane");
+    expect((await readCatalogue({ kind: "json", path: "digits.json" }, dir)).names).toEqual(["checkout_step_2_payment_complete", "pricing-view-2026-12-11"]);
     await unreadable(readCatalogue({ kind: "json", path: "missing.json" }, dir));
     expect((await unreadable(readCatalogue({ kind: "ts-object", path: "missing.ts", export: "EVENTS" }, dir))).fix).toContain("plain object of string literals");
   });

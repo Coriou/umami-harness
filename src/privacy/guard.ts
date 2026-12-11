@@ -9,7 +9,7 @@
  */
 
 import { nameFamilies, type NameFamilies } from "./names.js";
-import { WITHHELD, looksPersonal } from "./personal.js";
+import { WITHHELD, looksPersonal, nameLooksPersonal } from "./personal.js";
 import { JOURNEY_MIN_VISITS, MIN_COUNT, STRICT, type Endpoint, type Profile } from "./profiles.js";
 import { RULES, baseOf, isStep, type GuardContext, type GuardRequest, type GuardRule } from "./rules.js";
 
@@ -93,6 +93,12 @@ export interface SanitizedJourneys {
   minVisits: number;
 }
 
+/** A journey step: a path is a visitor's value (full rule), an event name is the site's (e-mail rule only). */
+const stepLooksPersonal = (v: string): boolean => (v.startsWith("/") ? looksPersonal(v) : nameLooksPersonal(v));
+
+/** The /metrics types whose values the site chose (event names, hostnames): only an e-mail address is withheld. */
+const NAME_TYPES: ReadonlySet<unknown> = new Set(["event", "hostname"]);
+
 /**
  * The journeys an answer keeps: those followed by at least `min` visits, each step a path or an event name
  * (anything else becomes WITHHELD). The rest is summed, never shown.
@@ -102,7 +108,7 @@ export function sanitizeJourneys(body: unknown, min: number = JOURNEY_MIN_VISITS
   const steps = (r: Record<string, unknown>) =>
     Object.keys(r).filter((k) => /^e\d+$/.test(k)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).map((k) => r[k]);
   const items = (r: Record<string, unknown>) =>
-    (Array.isArray(r.items) ? (r.items as unknown[]) : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !looksPersonal(v) ? String(v) : WITHHELD));
+    (Array.isArray(r.items) ? (r.items as unknown[]) : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !stepLooksPersonal(String(v)) ? String(v) : WITHHELD));
   const kept: Journey[] = [];
   const withheld = { journeys: 0, visits: 0 };
   for (const r of rows) {
@@ -150,7 +156,7 @@ export function sanitizeSegment(s: unknown, segmentFields: readonly string[] = S
   return {
     ...pick(s, ["id", "name", "type", "createdAt", "updatedAt"]),
     parameters: {
-      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !looksPersonal(f.value) ? String(f.value) : WITHHELD })),
+      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !(NAME_TYPES.has(String(f.name)) ? nameLooksPersonal : looksPersonal)(f.value) ? String(f.value) : WITHHELD })),
       sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
       ...(p.match ? { match: String(p.match) } : {}),
       ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
@@ -253,10 +259,11 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
     return { data: Array.isArray(b.data) ? b.data.map((s) => sanitizeSegment(s, o.segmentFields)) : null, count: b.count ?? null, page: b.page ?? null, pageSize: b.pageSize ?? null };
   }
   if (/\/metrics$/.test(path) && o.query?.type === "distinctId") return { count: asList(body).length };
-  // A dimension value (a path, a referrer, an event name) that looks personal (an e-mail or a token in a URL) is
-  // withheld; its counts stay.
-  if (/\/metrics$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && looksPersonal(r.x) ? { ...r, x: WITHHELD } : r));
-  if (/\/metrics\/expanded$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && looksPersonal(r.name) ? { ...r, name: WITHHELD } : r));
+  // A dimension value a visitor sent (a path, a title, a referrer) that looks personal (an e-mail, a phone number, a
+  // token in a URL) is withheld; its counts stay. Event names and hostnames are the site's own: e-mail rule only.
+  const personal = NAME_TYPES.has(o.query?.type) ? nameLooksPersonal : looksPersonal;
+  if (/\/metrics$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.x) ? { ...r, x: WITHHELD } : r));
+  if (/\/metrics\/expanded$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.name) ? { ...r, name: WITHHELD } : r));
   if (/\/event-data\/values$/.test(path)) {
     return asList(body).map((r) => {
       const row = isObj(r) ? r : {};

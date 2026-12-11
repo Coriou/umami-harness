@@ -10,6 +10,7 @@ import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../p
 import type { Refusal } from "../core/segments.js";
 import { change, num, ratio, round, type Change } from "./format.js";
 import { SUPPORTED_UMAMI } from "../version.js";
+import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
 
 export type HostScope = readonly string[] | string;
 export interface PeriodOut {
@@ -240,7 +241,9 @@ export function buildEvents({ period, hosts, current, previous, catalogue, catal
     meaning: "counts = occurrences (not visitors)",
     catalogue: catalogueKind,
     events,
-    neverFired: (catalogue ?? []).filter((n) => !cur.get(n)).map((n) => ({ name: n, previous: prev.get(n) ?? 0 })),
+    // A catalogue name the guard would withhold (an e-mail address) is not "never fired": its count may sit in a
+    // withheld row. The catalogue loader refuses such names; this keeps the answer right even without it.
+    neverFired: (catalogue ?? []).filter((n) => !cur.get(n) && !(nameLooksPersonal(n) && cur.has(WITHHELD))).map((n) => ({ name: n, previous: prev.get(n) ?? 0 })),
     uncatalogued: { known: uncat("known"), legacy: uncat("legacy"), unknown: uncat("unknown") },
   };
 }

@@ -98,6 +98,11 @@ describe("events", () => {
     expect(text).toContain("· Known, not in the catalogue: share_click (1)");
   });
 
+  it("a catalogue name the guard would withhold is never reported as never fired while a withheld row exists", () => {
+    const e = buildEvents({ period, hosts: ["w"], current: [{ x: "(withheld)", y: 4 }, { x: "a", y: 1 }], previous: [], catalogue: ["a", "jane@example.com", "c"], catalogueKind: "json", rules: RULES });
+    expect(e.neverFired.map((n) => n.name)).toEqual(["c"]);
+  });
+
   it("without a catalogue: no never-fired list and no attention, said in the text", () => {
     const e = buildEvents({ period, hosts: ["w"], current: [{ x: "mystery", y: 2 }], previous: [], catalogue: null, catalogueKind: "none", rules: RULES });
     expect(e.neverFired).toEqual([]);

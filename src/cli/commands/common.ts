@@ -1,7 +1,7 @@
 /** Options and checks shared by the read commands. */
 
 import { HarnessError, usageError } from "../../errors.js";
-import { looksPersonal } from "../../privacy/personal.js";
+import { looksPersonal, nameLooksPersonal } from "../../privacy/personal.js";
 import { resolvePeriod, type ResolvedPeriod } from "../../core/period.js";
 import type { Filter, Harness, HostChoice } from "../../core/harness.js";
 import { MAX_DAYS } from "../../privacy/profiles.js";
@@ -61,10 +61,11 @@ export function standardWarnings(h: Harness, command: string, data: unknown, o: 
 
 /**
  * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
- * exit 5, like every other one; the value is not echoed.
+ * exit 5, like every other one; the value is not echoed. `name`: an event name, which the site chose, so only an
+ * e-mail address is refused (a digit, a date or a long name is ordinary naming).
  */
-export function refusePersonal(flag: string, value: string | undefined): void {
-  if (value === undefined || !looksPersonal(value)) return;
+export function refusePersonal(flag: string, value: string | undefined, kind: "value" | "name" = "value"): void {
+  if (value === undefined || !(kind === "name" ? nameLooksPersonal : looksPersonal)(value)) return;
   throw new HarnessError({
     kind: "privacy_guard", code: "PERSONAL_VALUE",
     message: `${flag} looks like personal data (an e-mail address, a phone number or a long identifier): umami-harness never asks Umami about one person`,

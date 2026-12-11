@@ -139,9 +139,23 @@ one of its reproductions then gets through. The table is generated from the rule
 Beyond the request guard:
 
 - **The sanitizer** (`sanitizeResponse`) keeps only the fields the reports use, per endpoint.
-- **Value withholding**: a value that looks personal (an email address, a phone-like run of 8 or more digits, a
-  long token of 24 or more characters with a digit) becomes `(withheld)` in event
-  property values, journey steps and attribution channels; a funnel filter with one is refused.
+- **Value withholding**: a value a visitor's browser sent that could identify a person becomes `(withheld)`, its
+  counts kept. That is an e-mail address (plain or `%40`-encoded), a phone number (`+` and 8 to 15 digits, or 9 to
+  15 digits in groups such as `06 12 34 56 78` or `(555) 123-4567`; dates, times, IPv4 addresses and ISBNs are not
+  phone numbers), or a long opaque id: a UUID, 16 or more hex characters mixing letters and digits (a hash, a reset
+  token), a number of 10 or more digits (a customer or order id), or a random token (a run of 16 or more letters,
+  digits, `_` and `-` whose characters keep switching between lower case, upper case and digits, as base64 does).
+  Dated or long slugs (`/blog/2026-12-11-hello`, `/products/iphone-15-pro-max-256gb-black`), SKUs, versions, locale
+  paths, IP addresses and short ids (under 16 characters) pass. It applies to:
+  - `pages` (and `--entry`, `--exit`), `sources` (referrers, UTM values, every breakdown), `realtime` URLs and
+    referrers, event property values (`--values`), journey path steps, attribution channels and segment filter values;
+  - event names and hostnames, which the site chose, only when they hold an e-mail address or a phone number (so
+    `checkout_step_2_payment_complete`, `127.0.0.1` and preview hostnames always show);
+  - flags: such a value in `--page`, `--path`, `--start`, `--end`, `--steps`, `--referrer` or `--utm-source` is a
+    `PERSONAL_VALUE` refusal on every command (exit 5, the value never echoed); a funnel filter with one is refused;
+    a segment whose filter value is withheld is not applied.
+  An event catalogue may not list an e-mail-shaped name, so a catalogued event is never reported "never fired"
+  because its name was withheld.
 - **Name families**: a property whose name reads as an identifier (`userId`, `email`, `phone`…) or as acquisition
   (`utm_*`, `referrer`, `gclid`…) never has its values read, whatever the config says. `privacy.extraIdentifierNames`
   and `extraAcquisitionNames` add names; nothing removes one.

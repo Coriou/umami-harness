@@ -89,7 +89,7 @@ function checkIsoInstant(v: string): string | null {
 }
 
 const reason = str({ minLength: 1, maxLength: 300, description: "why (shown next to the event)" });
-const EVENT_NAME_HELP = "an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, nothing personal-looking)";
+const EVENT_NAME_HELP = "an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, no e-mail address or phone number)";
 const eventName = str({ description: "an event name", schemaPattern: /^[^,?#]{1,50}$/, check: (v) => (isEventName(v) ? null : `not ${EVENT_NAME_HELP}: ${JSON.stringify(v)}`) });
 const sitePath = str({ pattern: SITE_PATH_RE, patternDescription: "a site path starting with / (no space, ?, # or comma)" });
 

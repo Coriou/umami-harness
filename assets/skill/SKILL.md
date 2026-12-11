@@ -61,7 +61,8 @@ YYYY-MM-DD` (calendar days in the website's timezone, inclusive). Without it: th
 - `events` counts occurrences; `sources` counts distinct visitors per value.
 - `--values` reads a property's values only when the project allow-listed it (`events.valueProperties`)
   and its name does not read as an identifier or an acquisition source. Values that look like an
-  e-mail, a phone number or a token come back as `(withheld)`.
+  e-mail, a phone number or a long opaque id (UUID, hash, token) come back as `(withheld)`, in pages and
+  sources too; ordinary slugs, event names and hostnames are never withheld.
 - `funnel`, `goal`, `journeys` are Umami's report engines asked ad hoc (nothing is saved in Umami):
   sessions or visits counted, never rows. A journey followed by fewer than 5 visits is withheld.
 - `events`, `funnel`, `goal`, `journeys`, `realtime` with `--segment`, `--referrer` or `--utm-source` are

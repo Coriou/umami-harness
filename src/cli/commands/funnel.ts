@@ -28,7 +28,7 @@ export const funnel: CommandDef = {
     let steps: string[] | undefined;
     if (o.steps !== undefined) {
       steps = o.steps.split(",").map((s) => s.trim()).filter(Boolean);
-      for (const s of steps) refusePersonal("a --steps step", s.replace(/^(path|event):/, ""));
+      for (const s of steps) refusePersonal("a --steps step", s.replace(/^(path|event):/, ""), s.startsWith("event:") ? "name" : "value");
       const bad = steps.find((s) => !isOrderedStep(s));
       if (bad !== undefined || steps.length < 2 || steps.length > 8) throw usageError("BAD_VALUE", `--steps takes 2 to 8 steps, each path:/a (* allowed) or event:name${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
     }
