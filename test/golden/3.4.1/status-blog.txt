@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Umami http://lab.invalid (version 3.4.1, telemetry): heartbeat ok
+Umami https://lab.invalid (version 3.4.1, telemetry): heartbeat ok
 credential: api_key, user "lab-agent", role view-only; sees UNKNOWN website(s) (at least 0); least privilege NOT established by this listing: run `umami-harness provision check`
 website blog (22222222-3333-4444-8555-666666666666): NOT readable with this credential
 ! website 22222222-3333-4444-8555-666666666666 is NOT readable with this credential (GET /api/websites/22222222-3333-4444-8555-666666666666/daterange → HTTP 401 unauthorized: Unauthorized); Umami answers 401 both for a refused credential and for a user outside the team that owns the website, and /api/me worked, so it is the latter (or the website id is wrong)

@@ -115,7 +115,7 @@ describe("the JSON envelope", () => {
     const r = await cli(["traffic", "--json"]);
     expect(r.err).toBe("");
     const e = r.json();
-    expect(e).toMatchObject({ schema: "umami-harness.v1", ok: true, command: "traffic", umami: { flavor: "self-hosted", baseUrl: "http://lab.invalid", version: null }, website: { key: "shop" }, privacy: { profile: "strict", widened: false, affected: false, unlocked: [] } });
+    expect(e).toMatchObject({ schema: "umami-harness.v1", ok: true, command: "traffic", umami: { flavor: "self-hosted", baseUrl: "https://lab.invalid", version: null }, website: { key: "shop" }, privacy: { profile: "strict", widened: false, affected: false, unlocked: [] } });
   });
 
   it("status carries umami.version", async () => {

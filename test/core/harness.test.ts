@@ -24,9 +24,17 @@ describe("connect()", () => {
     expect(x.website).toEqual({ key: "shop", id: "11111111-2222-4333-8444-555555555555", hostnames: ["www.example.com"], timezone: "Europe/Paris" });
     expect(x.profile).toBe("strict");
     expect(x.credentialKind).toBe("api_key");
-    expect(x.instance).toEqual({ flavor: "self-hosted", baseUrl: "http://lab.invalid" });
+    expect(x.instance).toEqual({ flavor: "self-hosted", baseUrl: "https://lab.invalid" });
     expect(x.privacyFlag()).toEqual({ profile: "strict", widened: false, affected: false, unlocked: [], config: loaded.display });
     expect(JSON.stringify(x)).not.toContain("SENTINEL");
+  });
+
+  it("status flags plain http to another host (instance_cleartext), not https or loopback", async () => {
+    const at = (url: string) => ({ ...loaded, config: { ...loaded.config, instance: { ...loaded.config.instance, url } } as never });
+    const codes = async (url: string) => (await h(at(url)).status()).findings.map((f) => f.code);
+    expect(await codes("http://umami.example.com")).toContain("instance_cleartext");
+    expect(await codes("https://umami.example.com")).not.toContain("instance_cleartext");
+    expect(await codes("http://127.0.0.1:3451")).not.toContain("instance_cleartext");
   });
 
   it("a config passed in is validated again: a profile cannot be slipped in", () => {

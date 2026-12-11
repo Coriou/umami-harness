@@ -81,7 +81,7 @@ doctor:
   ✗ credential.present: no credential: UMAMI_API_KEY is not set in the environment or .env
       fix: add UMAMI_API_KEY=… to .env with the API key of a view-only Umami user; umami-harness provision agent (a dry run first; then --apply) makes one
   …
-  NOT READY: 7 passed, 0 warnings, 1 failed, 9 skipped
+  NOT READY: 8 passed, 0 warnings, 1 failed, 9 skipped
 
 next:
   add UMAMI_API_KEY=… to .env: the API key of a view-only Umami user (or, as the Umami admin: npm run --silent umami -- provision agent)
@@ -119,6 +119,7 @@ npm run --silent umami -- doctor
 ✓ dotenv.ignored: .env is git-ignored
 - token_cache.location: no password login
 - catalogue.readable [example]: no event catalogue configured (events cannot list never-fired events)
+✓ instance.tls: http to this machine (loopback)
 ✓ instance.reachable: http://127.0.0.1:3451 answers
 ✓ instance.is_umami: the heartbeat is Umami's ({"ok":true})
 ✓ instance.version: Umami 3.5.1 (exact; tested: 3.4.0, 3.4.1, 3.5.1)
@@ -129,7 +130,7 @@ npm run --silent umami -- doctor
     fix: add data-domains="www.example.com" to the tracker tag so only production sends, or add a hostname to websites.example.hostnames
 ✓ data.arriving [example]: last event 1.9 h ago; 6 production pageview(s) in 24 h
 
-ready, with warnings: 14 passed, 1 warning, 0 failed, 2 skipped
+ready, with warnings: 15 passed, 1 warning, 0 failed, 2 skipped
 ```
 
 **4. Ask questions:**

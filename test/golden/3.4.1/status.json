@@ -8,7 +8,7 @@
   },
   "umami": {
     "flavor": "self-hosted",
-    "baseUrl": "http://lab.invalid",
+    "baseUrl": "https://lab.invalid",
     "version": {
       "value": "3.4.1",
       "source": "telemetry"
@@ -27,7 +27,7 @@
   },
   "data": {
     "instance": {
-      "baseUrl": "http://lab.invalid",
+      "baseUrl": "https://lab.invalid",
       "flavor": "self-hosted",
       "heartbeat": true,
       "version": {

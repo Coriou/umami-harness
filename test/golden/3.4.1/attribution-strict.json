@@ -8,7 +8,7 @@
   },
   "umami": {
     "flavor": "self-hosted",
-    "baseUrl": "http://lab.invalid",
+    "baseUrl": "https://lab.invalid",
     "version": null
   },
   "website": {

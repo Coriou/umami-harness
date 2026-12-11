@@ -24,7 +24,7 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
   project code), declared known and legacy events, value
   properties, funnels, dated caveats, fix hints.
 - Onboarding: `init` (detects the tracker tag, writes the config, stores a key in `.env`, adds an npm script,
-  installs the agent skill), `doctor` (17 checks with fixes), `install-skill` (Claude Code, `.agents/skills`, an
+  installs the agent skill), `doctor` (18 checks with fixes), `install-skill` (Claude Code, `.agents/skills`, an
   AGENTS.md block).
 - `provision agent | check`: a least-privilege agent credential on a self-hosted instance (a view-only user in a
   team that owns only the configured websites, its API key written to `.env`, optionally the recorder off), with a

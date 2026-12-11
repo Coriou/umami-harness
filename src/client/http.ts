@@ -18,6 +18,18 @@ import { authHeaders, urlPath, type Flavor } from "./flavor.js";
 import { createLimiter, type Limiter } from "./throttle.js";
 
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+/**
+ * True when credentials would cross the network in clear: an `http:` URL to a host that is not this machine
+ * (localhost, *.localhost, 127.0.0.0/8, ::1).
+ */
+export function isCleartextRemote(url: string): boolean {
+  let u: URL;
+  try { u = new URL(url); } catch { return false; }
+  if (u.protocol !== "http:") return false;
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  return !(h === "localhost" || h.endsWith(".localhost") || /^127(?:\.\d{1,3}){3}$/.test(h) || h === "::1");
+}
+
 export const MAX_TRIES = 4;
 /** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
 export const MAX_TRIES_500 = 2;

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "instance": {
-    "url": "http://lab.invalid"
+    "url": "https://lab.invalid"
   },
   "dotenv": false,
   "defaultWebsite": "shop",

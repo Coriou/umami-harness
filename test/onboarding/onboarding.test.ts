@@ -16,7 +16,7 @@ const SITE = "11111111-2222-4333-8444-555555555555";
 const OTHER = "22222222-3333-4444-8555-666666666666";
 const KEY = `umami_${"a".repeat(32)}`;
 const NOW = Date.parse("2026-12-11T18:00:00Z");
-const URL_ = "http://umami.invalid";
+const URL_ = "https://umami.invalid";
 
 let dir: string;
 beforeEach(() => {
@@ -255,7 +255,7 @@ describe("doctor", () => {
     expect(d.ok).toBe(true);
     expect(check(d.data, "config.found")).toMatchObject({ status: "fail" });
     expect(d.data.summary).toMatchObject({ fail: 1, pass: 1 });
-    expect(d.data.checks.filter((c: { status: string }) => c.status === "skip").length).toBe(15);
+    expect(d.data.checks.filter((c: { status: string }) => c.status === "skip").length).toBe(16);
   });
 
   it("all good: ready, exit 0, the credential never printed", async () => {
@@ -268,7 +268,7 @@ describe("doctor", () => {
     expect(r.text).toContain("✓ credential.least_privilege");
     expect(r.text).toContain("✓ dotenv.ignored: .env is git-ignored");
     expect(r.text).toContain("✓ data.arriving [shop]: last event 1 h ago; 7 production pageview(s) in 24 h");
-    expect(r.text).toMatch(/\nready: 15 passed, 0 warnings, 0 failed, 2 skipped$/);
+    expect(r.text).toMatch(/\nready: 16 passed, 0 warnings, 0 failed, 2 skipped$/);
     expect(r.all).not.toContain(KEY);
   });
 
@@ -282,6 +282,18 @@ describe("doctor", () => {
     expect(check(r.json().data, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining("TRACKED by git") });
     expect(r.code).toBe(10);
     expect(r.all).not.toContain(KEY);
+  });
+
+  it("instance.tls warns on plain http to another host (the key crosses the network in clear), not on https or loopback", async () => {
+    const env = { UMAMI_API_KEY: KEY };
+    const tls = async (url: string) => {
+      write("umami-harness.config.json", JSON.stringify({ version: 1, instance: { url }, websites: { shop: { id: SITE, hostnames: ["www.example.com"] } } }));
+      return check((await cli(["doctor", "--json", "--offline"], { env })).json().data, "instance.tls");
+    };
+    expect(await tls("http://umami.example.com")).toMatchObject({ status: "warn", message: expect.stringContaining("unencrypted"), fix: expect.stringContaining("https://") });
+    expect(await tls("http://10.0.0.5:3000")).toMatchObject({ status: "warn" });
+    expect(await tls("https://umami.example.com")).toMatchObject({ status: "pass" });
+    for (const url of ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000", "http://umami.localhost"]) expect(await tls(url)).toMatchObject({ status: "pass" });
   });
 
   it("least privilege passes only on a complete, reliable listing: never on a failed one, a partial one or 3.4.x", async () => {

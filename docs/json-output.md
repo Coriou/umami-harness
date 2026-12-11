@@ -114,6 +114,7 @@ Failure:
 | `status` | `data_stale` | attention: no data for longer than `staleHours` |
 | `status` | `production_stale` | attention: no pageview from the production hostnames in `staleHours` |
 | `status` | `privacy_profile_widened` | attention: a profile other than strict is active |
+| `status` | `instance_cleartext` | attention: `instance.url` is plain `http://` to a host other than this machine, so the credential crosses the network unencrypted |
 | `privacy` | `identified_sessions` | attention: sessions carry an `identify()` id |
 | `privacy` | `session_properties` | attention: sessions carry `identify()` properties |
 | `privacy` | `identifier_event_properties` | attention: event properties whose names read as identifiers |
@@ -165,7 +166,7 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 
 `doctor` check ids, in order: `node.version`, `config.found`, `config.valid`, `privacy.profile`,
 `credential.present`, `credential.format`, `dotenv.ignored`, `token_cache.location`, `catalogue.readable`,
-`instance.reachable`, `instance.is_umami`, `instance.version`, `credential.works`, `credential.least_privilege`,
+`instance.tls`, `instance.reachable`, `instance.is_umami`, `instance.version`, `credential.works`, `credential.least_privilege`,
 `website.readable`, `website.hostnames`, `data.arriving` (the last three, and `catalogue.readable`, once per
 website).
 
