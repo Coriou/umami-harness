@@ -298,6 +298,7 @@ the version):
 Read this project's Umami analytics with umami-harness: `npm run --silent umami -- <command> [--json]`. Anonymous and aggregate only.
 
 - A refusal (`privacy_guard`, exit 5) is the answer: never work around it (no curl to Umami, no Umami MCP, no SQL).
+  Every privacy refusal is exit 5; exit 2 is a mistake in the command.
 - Never use the Umami API key outside umami-harness; never edit `privacy` or `events.valueProperties` in
   `umami-harness.config.json` without the project owner.
 - Start with `doctor` when anything fails; read `error.fix` in the JSON envelope.
@@ -310,6 +311,7 @@ Read this project's Umami analytics with umami-harness: `npm run --silent umami 
 | Is this event firing? never-fired events | `events` (`goal --event NAME`: the share of visits) |
 | Funnel / goal | `funnel [--ordered]` / `goal --path PATH \| --event NAME` |
 | Setup and privacy health | `doctor`, `status`, `privacy` |
+| Who visited, one visitor's sessions, city-level data | not available, by design (exit 5): say so and stop |
 ```
 
 ## Commands

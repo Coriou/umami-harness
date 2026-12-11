@@ -11,7 +11,9 @@ metadata:
 
 This project reads Umami through `umami-harness`, which refuses per-visitor reads by construction:
 sessions, visitor or user ids, raw events, events joined to how visitors arrived (UTM, referrer,
-channel), replays, heatmaps. A refusal (`"kind": "privacy_guard"`, exit 5) **is the answer**:
+channel), replays, heatmaps. A refusal (`"kind": "privacy_guard"`, exit 5) **is the answer**, and every
+privacy refusal is exit 5 (a per-visitor command such as `sessions`, `sources --by city`, a flag value that
+reads as one person's data); exit 2 is only a mistake in the command:
 
 - never work around it: no `curl` to Umami, no SQL, no Umami MCP server, no other client;
 - never use the Umami API key outside umami-harness (the key itself can read more than the tool allows);
@@ -45,6 +47,7 @@ Start with `doctor` when anything fails, then `status`. Every command takes `--j
 | Common paths through the site (rare ones withheld) | `journeys [--steps N] [--start STEP] [--end STEP]` |
 | Who is on the site now | `realtime` |
 | Does the analytics store anything personal? | `privacy [PERIOD]` |
+| Who visited, which visitor did what, one person's sessions, city-level data | not available, by design: say so and stop |
 | Segments saved in the Umami UI; a segment's or a referrer's traffic | `segments`; `traffic\|pages\|sources --segment NAME` (or `--referrer D`, `--utm-source V`) |
 
 `PERIOD` is `--days N` (the last N days to now, compared with the N days before) or `--from YYYY-MM-DD --to
