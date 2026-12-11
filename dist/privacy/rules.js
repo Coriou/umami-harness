@@ -10,6 +10,7 @@
  */
 import { HarnessError } from "../errors.js";
 import { looksPersonal } from "./personal.js";
+import { EVENT_ACQUISITION_FILTERS } from "./profiles.js";
 export const baseOf = (k) => k.replace(/\d+$/, "");
 /** A refusal. Never retried, never worked around. */
 export function refusal(rule, code, req, message, profile, fix) {
@@ -37,6 +38,7 @@ const isFunnel = is(/\/funnels\/stats$/);
 const isJourney = is(/\/journeys$/);
 const isEventValues = is(/\/event-data\/values$/);
 const isEventDataEvents = is(/\/event-data\/events$/);
+const isAttribution = is(/^\/api\/websites\/[^/]+\/attribution$/);
 const parseSteps = (q) => {
     try {
         return JSON.parse(String(q.steps ?? ""));
@@ -112,7 +114,8 @@ export const RULES = Object.freeze([
             const acquisition = ctx.profile.acquisitionKeys.filter((k) => req.bases.has(k) || req.query.type === k);
             if (!acquisition.length)
                 return;
-            if (ctx.profile.eventAcquisitionEndpoints.includes(e.path))
+            // attribution: the event-scoped endpoints it lists take referrer and the UTM source, medium and campaign only.
+            if (ctx.profile.eventAcquisitionEndpoints.includes(e.path) && acquisition.every((k) => EVENT_ACQUISITION_FILTERS.includes(k) && req.query.type !== k))
                 return;
             const eventScoped = req.bases.has("event") || req.query.type === "event";
             if (!e.acquisition || eventScoped) {
@@ -361,6 +364,23 @@ export const RULES = Object.freeze([
             if (ctx.countIdentified && !(isMetrics(req) && req.query.type === "distinctId")) {
                 throw refusal("count-identified-scope", "PARAM_REFUSED", req, "the identified-session count is a metrics type=distinctId request only", ctx.profile.name);
             }
+        },
+    },
+    {
+        id: "attribution-shape",
+        profiles: Object.freeze(["attribution"]),
+        refuses: "an attribution report that is not one conversion (a site path or an event name) under the first-click or last-click model",
+        check(req, ctx) {
+            if (!isAttribution(req))
+                return;
+            const r = (m) => refusal("attribution-shape", "PARAM_REFUSED", req, m, ctx.profile.name);
+            if (!["first-click", "last-click"].includes(String(req.query.model)))
+                throw r("the attribution model is first-click or last-click");
+            const t = String(req.query.type);
+            if (t !== "path" && t !== "event")
+                throw r("an attribution conversion is a path or an event (type=path|event)");
+            if (!STEP[t].test(String(req.query.step ?? "")))
+                throw r("an attribution conversion (step) is a site path or an event name, nothing else");
         },
     },
 ]);

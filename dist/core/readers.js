@@ -4,7 +4,7 @@
  * funnels, catalogue) passed in instead of constants.
  */
 import { HarnessError } from "../errors.js";
-import { BREAKDOWNS, SOURCE_DEFAULT, buildBreakdown, buildEventProperties, buildEventSeries, buildEventValues, buildEvents, buildEventsByPage, buildFunnel, buildGoal, buildJourneys, buildOrderedFunnel, buildPages, buildPrivacy, buildRealtime, buildSegments, buildSources, buildStatus, buildTraffic, } from "../report/build.js";
+import { BREAKDOWNS, SOURCE_DEFAULT, buildAttribution, buildBreakdown, buildEventProperties, buildEventSeries, buildEventValues, buildEvents, buildEventsByPage, buildFunnel, buildGoal, buildJourneys, buildOrderedFunnel, buildPages, buildPrivacy, buildRealtime, buildSegments, buildSources, buildStatus, buildTraffic, } from "../report/build.js";
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict } from "../client/detect.js";
 import { daysOf, isoRange, localDate, startOfDay } from "./period.js";
@@ -67,18 +67,19 @@ export async function readSegmentList(client) {
 export async function readSegments(client, profile) {
     return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });
 }
-const eventCounts = (client, range, hosts, page = null) => client.website("/metrics", { ...range, ...hostFilter(hosts), ...(page ? { path: page } : {}), type: "event", limit: 500 });
+const eventCounts = (client, range, hosts, page = null, scope = null) => client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: page } : {}), type: "event", limit: 500 });
 export async function readEvents(client, o) {
-    const { period, hosts, page = null } = o;
-    const [current, previous] = await Promise.all([eventCounts(client, period.current, hosts, page), eventCounts(client, period.previous, hosts, page)]);
-    const result = buildEvents({ period: periodOut(period), hosts: label(hosts), current, previous, catalogue: o.catalogue, catalogueKind: o.catalogueKind, rules: o.rules });
-    return page ? { ...result, page } : result;
+    const { period, hosts, page = null, scope = null } = o;
+    const [current, previous] = await Promise.all([eventCounts(client, period.current, hosts, page, scope), eventCounts(client, period.previous, hosts, page, scope)]);
+    const result = buildEvents({ period: periodOut(period), hosts: filtersOf(hosts, scope).hosts, current, previous, catalogue: o.catalogue, catalogueKind: o.catalogueKind, rules: o.rules });
+    return withFilter(page ? { ...result, page } : result, scope);
 }
 /** Occurrences per event per local day (Umami's /events/series, custom events only), optionally on one page. */
 export async function readEventSeries(client, o) {
-    const { period, hosts, tz, page = null } = o;
-    const rows = await client.website("/events/series", { ...period.current, ...hostFilter(hosts), ...(page ? { path: page } : {}), unit: "day", timezone: tz });
-    return buildEventSeries({ period: periodOut(period), hosts: label(hosts), rows, days: daysOf(period.current, tz), tz, page });
+    const { period, hosts, tz, page = null, scope = null } = o;
+    const f = filtersOf(hosts, scope);
+    const rows = await client.website("/events/series", { ...period.current, ...f.query, ...(page ? { path: page } : {}), unit: "day", timezone: tz });
+    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
 }
 /** The top pages by views, then the custom events recorded on each (one metrics request per page). */
 export async function readEventsByPage(client, o) {
@@ -116,15 +117,15 @@ export async function readEventValues(client, o) {
     return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties });
 }
 export async function readFunnel(client, o) {
-    const { period, hosts, funnel } = o;
-    const h = hostFilter(hosts);
+    const { period, hosts, funnel, scope = null } = o;
+    const f = filtersOf(hosts, scope);
     const side = async (range) => {
-        const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...h, path: funnel.pages.join(",") }), eventCounts(client, range, hosts)]);
+        const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...f.query, path: funnel.pages.join(",") }), eventCounts(client, range, hosts, null, scope)]);
         const rows = (Array.isArray(events) ? events : []);
         return { pageVisitors: num(stats?.visitors), events: new Map(rows.map((r) => [String(r.x), num(r.y)])) };
     };
     const [current, previous] = await Promise.all([side(period.current), side(period.previous)]);
-    return buildFunnel({ period: periodOut(period), hosts: label(hosts), current, previous, funnel });
+    return withFilter(buildFunnel({ period: periodOut(period), hosts: f.hosts, current, previous, funnel }), scope);
 }
 /** "path:/x" | "event:name" → Umami's funnel step. */
 export const funnelStep = (s) => {
@@ -132,20 +133,23 @@ export const funnelStep = (s) => {
     return { type, value: rest.join(":") };
 };
 export async function readOrderedFunnel(client, o) {
-    const { period, hosts, steps, windowMinutes } = o;
-    const rows = await client.website("/funnels/stats", { ...period.current, ...hostFilter(hosts), steps: JSON.stringify(steps.map(funnelStep)), window: windowMinutes });
-    return buildOrderedFunnel({ period: periodOut(period), hosts: label(hosts), name: o.name ?? null, steps: [...steps], windowMinutes, rows });
+    const { period, hosts, steps, windowMinutes, scope = null } = o;
+    const f = filtersOf(hosts, scope);
+    const rows = await client.website("/funnels/stats", { ...period.current, ...f.query, steps: JSON.stringify(steps.map(funnelStep)), window: windowMinutes });
+    return withFilter(buildOrderedFunnel({ period: periodOut(period), hosts: f.hosts, name: o.name ?? null, steps: [...steps], windowMinutes, rows }), scope);
 }
 export async function readGoal(client, o) {
-    const { period, hosts, goal } = o;
-    const ask = (range) => client.website("/goals/stats", { ...range, ...hostFilter(hosts), type: goal.type, value: goal.value });
+    const { period, hosts, goal, scope = null } = o;
+    const f = filtersOf(hosts, scope);
+    const ask = (range) => client.website("/goals/stats", { ...range, ...f.query, type: goal.type, value: goal.value });
     const [current, previous] = await Promise.all([ask(period.current), ask(period.previous)]);
-    return buildGoal({ period: periodOut(period), hosts: label(hosts), goal, current, previous });
+    return withFilter(buildGoal({ period: periodOut(period), hosts: f.hosts, goal, current, previous }), scope);
 }
 export async function readJourneys(client, o) {
-    const { period, hosts, steps, startStep = null, endStep = null } = o;
-    const answer = (await client.website("/journeys", { ...period.current, ...hostFilter(hosts), steps, ...(startStep ? { startStep } : {}), ...(endStep ? { endStep } : {}) }));
-    return buildJourneys({ period: periodOut(period), hosts: label(hosts), steps, startStep, endStep, answer });
+    const { period, hosts, steps, startStep = null, endStep = null, scope = null } = o;
+    const f = filtersOf(hosts, scope);
+    const answer = (await client.website("/journeys", { ...period.current, ...f.query, steps, ...(startStep ? { startStep } : {}), ...(endStep ? { endStep } : {}) }));
+    return withFilter(buildJourneys({ period: periodOut(period), hosts: f.hosts, steps, startStep, endStep, answer }), scope);
 }
 export async function readRealtime(client, o) {
     const [active, realtime] = await Promise.all([client.website("/active"), client.get(`/api/realtime/${client.websiteId}`, { timezone: o.tz, ...hostFilter(o.hosts) })]);
@@ -282,4 +286,10 @@ export async function readPrivacy(client, o) {
         identified, sessionProperties, eventProperties: eventData.rows, recorder, hostnames, productionHostnames: o.website.hostnames, incomplete,
         isIdentifierLike: o.names.isIdentifierLike, isAcquisitionLike: o.names.isAcquisitionLike, ...(o.fixHint ? { fixHint: o.fixHint } : {}),
     });
+}
+/** Conversions (one path or one event) credited to acquisition channels: Umami's attribution report (attribution profile). */
+export async function readAttribution(client, o) {
+    const { period, hosts, conversion, model } = o;
+    const answer = (await client.website("/attribution", { ...period.current, ...hostFilter(hosts), model, type: conversion.type, step: conversion.value }));
+    return buildAttribution({ period: periodOut(period), hosts: label(hosts), conversion, model, answer });
 }

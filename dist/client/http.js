@@ -88,7 +88,7 @@ const FINAL_NETWORK_CODES = new Set(["ENOTFOUND", "ECONNREFUSED"]);
 const TLS_CODES = /^(CERT_|ERR_TLS|UNABLE_TO_|SELF_SIGNED|DEPTH_ZERO|ERR_SSL|HOSTNAME_MISMATCH)/;
 const isWebsitePath = (path) => /^\/api\/(websites|realtime)\/[^/]+/.test(path);
 export function createUmamiClient(o) {
-    const { baseUrl, websiteId, auth, flavor = "self-hosted", profile = STRICT, valueProperties = [], names = nameFamilies(), journeyMinVisits = JOURNEY_MIN_VISITS, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now, log = () => { }, maxTries = MAX_TRIES, timeoutMs = TIMEOUT_MS, } = o;
+    const { baseUrl, websiteId, auth, flavor = "self-hosted", profile = STRICT, valueProperties = [], names = nameFamilies(), journeyMinVisits = JOURNEY_MIN_VISITS, minCount, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now, log = () => { }, maxTries = MAX_TRIES, timeoutMs = TIMEOUT_MS, } = o;
     const fetchImpl = o.fetch ?? defaultFetch(o.env ?? {});
     const limit = flavor === "cloud" ? createLimiter({ concurrency: 2, perSecond: 3, now, sleep }) : createLimiter({ concurrency: 4, now, sleep });
     const secrets = () => auth?.secrets() ?? [];
@@ -194,7 +194,7 @@ export function createUmamiClient(o) {
                         throw fail({ kind: "upstream", code: "UMAMI_NOT_JSON", method, path, what: `→ HTTP ${res.status}: the body is not JSON`, status: res.status, fix: "the URL does not answer like an Umami instance (a proxy or login page?): check instance.url in the config" });
                     }
                 }
-                const clean = sanitizeResponse(path, parsed, { query, journeyMinVisits, segmentFields: profile.segmentFields });
+                const clean = sanitizeResponse(path, parsed, { query, journeyMinVisits, segmentFields: profile.segmentFields, ...(minCount ? { minCount } : {}) });
                 return probe ? { status: res.status, body: clean, json: true } : clean;
             }
             if (res.status === 401 && bearer && auth && !retried401 && (await auth.refresh(login, bearer))) {

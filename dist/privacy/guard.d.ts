@@ -91,7 +91,32 @@ export interface SanitizeOptions {
     /** The journey minimum in force (max of the package floor and the project's journeyMinVisits). */
     journeyMinVisits?: number;
     segmentFields?: readonly string[];
+    /** The attribution profile's small-count floor (max of the package floor and the project's privacy.minCount). */
+    minCount?: number;
 }
+/** The dimensions of Umami's attribution answer the client keeps. */
+export declare const ATTRIBUTION_DIMENSIONS: readonly string[];
+export interface AttributionRow {
+    name: string;
+    value: number;
+}
+export interface SanitizedAttribution {
+    dimensions: Record<string, AttributionRow[]>;
+    total: {
+        pageviews: number;
+        visitors: number;
+        visits: number;
+    };
+    minCount: number;
+}
+/** The label of the row that sums the rows under the floor. */
+export declare const fewerThan: (min: number) => string;
+/**
+ * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
+ * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
+ * Totals are kept (aggregates of aggregates).
+ */
+export declare function sanitizeAttribution(body: unknown, min?: number): SanitizedAttribution;
 /** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */
 export declare const telemetryVersion: (text: unknown) => string | null;
 /**

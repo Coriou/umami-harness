@@ -9,7 +9,7 @@
  */
 import { nameFamilies } from "./names.js";
 import { WITHHELD, looksPersonal } from "./personal.js";
-import { JOURNEY_MIN_VISITS, STRICT } from "./profiles.js";
+import { JOURNEY_MIN_VISITS, MIN_COUNT, STRICT } from "./profiles.js";
 import { RULES, baseOf, isStep } from "./rules.js";
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const compiled = new WeakMap();
@@ -111,6 +111,33 @@ export function sanitizeSegment(s, segmentFields = STRICT.segmentFields) {
         },
     };
 }
+/** The dimensions of Umami's attribution answer the client keeps. */
+export const ATTRIBUTION_DIMENSIONS = Object.freeze(["referrer", "paidAds", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
+/** The label of the row that sums the rows under the floor. */
+export const fewerThan = (min) => `(fewer than ${min} each)`;
+/**
+ * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
+ * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
+ * Totals are kept (aggregates of aggregates).
+ */
+export function sanitizeAttribution(body, min = MIN_COUNT) {
+    const b = isObj(body) ? body : {};
+    const dimensions = {};
+    for (const d of ATTRIBUTION_DIMENSIONS) {
+        const rows = asList(b[d]).filter(isObj).map((r) => ({ name: looksPersonal(r.name) ? WITHHELD : String(r.name ?? ""), value: Number(r.value) || 0 }));
+        const kept = rows.filter((r) => r.value >= min);
+        const small = rows.filter((r) => r.value < min && r.value > 0);
+        const merged = new Map();
+        for (const r of kept)
+            merged.set(r.name, (merged.get(r.name) ?? 0) + r.value);
+        const out = [...merged].map(([name, value]) => ({ name, value })).sort((x, y) => y.value - x.value);
+        if (small.length)
+            out.push({ name: fewerThan(min), value: small.reduce((a, r) => a + r.value, 0) });
+        dimensions[d] = out;
+    }
+    const t = isObj(b.total) ? b.total : {};
+    return { dimensions, total: { pageviews: Number(t.pageviews) || 0, visitors: Number(t.visitors) || 0, visits: Number(t.visits) || 0 }, minCount: min };
+}
 /** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */
 export const telemetryVersion = (text) => /[?&]v=(\d+\.\d+\.\d+)/.exec(String(text ?? ""))?.[1] ?? null;
 /**
@@ -151,6 +178,8 @@ export function sanitizeResponse(path, body, o = {}) {
         return asList(body).map((r) => pick(r, ["eventName", "propertyName", "dataType", "total"]));
     if (/\/goals\/stats$/.test(path))
         return pick(body, ["num", "total"]);
+    if (/^\/api\/websites\/[^/]+\/attribution$/.test(path))
+        return sanitizeAttribution(body, Math.max(MIN_COUNT, o.minCount ?? MIN_COUNT));
     if (/\/funnels\/stats$/.test(path))
         return asList(body).map((r) => pick(r, ["type", "value", "visitors", "previous", "dropped", "dropoff", "remaining"]));
     if (/\/journeys$/.test(path))

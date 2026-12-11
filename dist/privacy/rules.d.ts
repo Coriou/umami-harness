@@ -10,7 +10,7 @@
  */
 import { HarnessError } from "../errors.js";
 import type { NameFamilies } from "./names.js";
-import type { Endpoint, Profile, ProfileName } from "./profiles.js";
+import { type Endpoint, type Profile, type ProfileName } from "./profiles.js";
 export type QueryValue = string | number | boolean;
 /** A request as the rules see it (computed once by checkRequest). */
 export interface GuardRequest {

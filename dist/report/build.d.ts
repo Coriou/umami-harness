@@ -5,7 +5,7 @@
  * (a bigint; seen on 3.4.1 and 3.5.1). Everything goes through `num`.
  */
 import { type NameMatcher } from "../privacy/names.js";
-import type { SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
+import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
 import type { Refusal } from "../core/segments.js";
 import { type Change } from "./format.js";
 export type HostScope = readonly string[] | string;
@@ -615,4 +615,36 @@ export declare function buildSegments({ segments, refusalOf }: {
     segments: readonly SanitizedSegment[];
     refusalOf: (s: SanitizedSegment) => Refusal | null;
 }): SegmentsData;
+export declare const ATTRIBUTION_LABELS: Readonly<Record<string, string>>;
+export interface AttributionData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    conversion: {
+        type: "path" | "event";
+        value: string;
+    };
+    model: "first-click" | "last-click";
+    meaning: string;
+    total: {
+        occurrences: number;
+        visitors: number;
+        visits: number;
+    };
+    dimensions: {
+        key: string;
+        label: string;
+        rows: {
+            name: string;
+            sessions: number;
+        }[];
+    }[];
+    minCount: number;
+}
+export declare function buildAttribution(o: {
+    period: PeriodOut;
+    hosts: HostScope;
+    conversion: AttributionData["conversion"];
+    model: AttributionData["model"];
+    answer: SanitizedAttribution;
+}): AttributionData;
 export {};

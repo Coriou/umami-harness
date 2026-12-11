@@ -15,6 +15,8 @@ import { parseArgs, sniff } from "./args.js";
 import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
 import { asHarnessError, errorEnvelope, errorText, successEnvelope } from "./envelope.js";
 import { commandHelp, generalHelp } from "./help.js";
+import { withFilterHead } from "./commands/traffic.js";
+import { renderFilter } from "../report/render.js";
 const FILTER_FLAGS = ["segment", "referrer", "utm-source"];
 const GLOBAL_VALUES = new Set(["--config", "--website", "--dotenv"]);
 /** The command word: the first argument that is neither an option nor a global option's value. */
@@ -112,7 +114,7 @@ export async function runCli(argv, deps = {}) {
             }
             // Before any request: an answer about events restricted to how visitors arrived joins events to acquisition.
             const filterGiven = FILTER_FLAGS.filter((f) => f in args.opts);
-            if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && harness.profile === "strict") {
+            if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && (harness.profile === "strict" || command.name === "realtime")) {
                 const opts = filterGiven.map((f) => `--${f}`).join(", ");
                 throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
             }
@@ -121,6 +123,17 @@ export async function runCli(argv, deps = {}) {
         }
         if (head.umami && result.version !== undefined)
             head.umami = { ...head.umami, version: result.version ?? null };
+        // An event command restricted by how visitors arrived (only a wider profile lets it through) used the unlock.
+        const usedUnlock = EVENT_COMMANDS.includes(command.name) && FILTER_FLAGS.some((f) => f in args.opts);
+        if (usedUnlock && result.affected === undefined) {
+            const d = result.data;
+            result = {
+                ...result,
+                affected: true,
+                text: withFilterHead(renderFilter(d?.filter), result.text),
+                warnings: [...(result.warnings ?? []), ...(d?.suppressed?.withheld ? [{ code: "small_counts_withheld", message: `${d.suppressed.withheld} count(s) withheld: ${d.suppressed.note}` }] : [])],
+            };
+        }
         if (harness)
             head.privacy = harness.privacyFlag(result.affected ?? false);
         const allWarnings = [...warnings, ...(result.warnings ?? [])];

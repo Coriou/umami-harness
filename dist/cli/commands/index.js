@@ -1,3 +1,4 @@
+import { attribution } from "./attribution.js";
 import { events } from "./events.js";
 import { funnel } from "./funnel.js";
 import { goal } from "./goal.js";
@@ -13,6 +14,6 @@ import { segments } from "./segments.js";
 import { sources } from "./sources.js";
 import { status } from "./status.js";
 import { traffic } from "./traffic.js";
-export const COMMANDS = Object.freeze([status, segments, traffic, pages, sources, events, funnel, goal, journeys, realtime, privacy, init, doctor, installSkillCommand, provision]);
+export const COMMANDS = Object.freeze([status, segments, traffic, pages, sources, events, funnel, goal, journeys, realtime, privacy, attribution, init, doctor, installSkillCommand, provision]);
 /** Commands whose answers are about events: an acquisition filter there joins events to how visitors arrived. */
 export const EVENT_COMMANDS = Object.freeze(["events", "funnel", "goal", "journeys", "realtime"]);

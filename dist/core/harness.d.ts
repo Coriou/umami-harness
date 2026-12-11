@@ -7,7 +7,7 @@ import { type ClientAuth } from "../client/http.js";
 import { type Env } from "../config/load.js";
 import { type LoadedConfig, type WebsiteConfig } from "../config/types.js";
 import { type ProfileName } from "../privacy/profiles.js";
-import type { Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "../report/build.js";
+import type { AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "../report/build.js";
 import { type PeriodInput } from "./period.js";
 export type Filter = {
     segment?: string;
@@ -116,6 +116,14 @@ export interface Harness {
     privacy(o?: {
         period?: PeriodInput;
     }): Promise<PrivacyData>;
+    /** Conversions credited to acquisition channels (attribution profile only; privacy_guard/PROFILE_REQUIRED otherwise). */
+    attribution(o: Common & {
+        conversion: {
+            type: "path" | "event";
+            value: string;
+        };
+        model?: "first-click" | "last-click";
+    }): Promise<AttributionData>;
     /** The privacy flag of an answer (affected only when it used a capability the profile unlocks). */
     privacyFlag(affected?: boolean): PrivacyFlag;
     /** The secrets in use (for scrubbing output); never print them. */

@@ -127,9 +127,39 @@ export const STRICT = freezeProfile({
     eventAcquisitionEndpoints: Object.freeze([]),
     unlocked: Object.freeze([]),
 });
-/**
- * The opt-in profiles. `attribution` is added by its own module (aggregate conversions joined to acquisition,
- * nothing per visitor), built as STRICT plus explicit deltas. Until it is defined here, selecting it in a config
- * fails at connect time with a clear message.
- */
-export const PROFILES = Object.freeze({ strict: STRICT });
+/* ------------------------------------------------------------------ attribution: strict plus deltas */
+/** The acquisition filters `attribution` allows on event-scoped endpoints (and their repeats, with `match`). */
+export const EVENT_ACQUISITION_FILTERS = Object.freeze(["referrer", "utmSource", "utmMedium", "utmCampaign"]);
+/** Counts below this are withheld in any answer that used an unlocked capability; a project may only raise it. */
+export const MIN_COUNT = 5;
+/** The endpoints whose events `attribution` lets the acquisition filters slice. Never event-data, session-data, realtime, active. */
+const EVENT_ACQUISITION_ENDPOINTS = Object.freeze([
+    "/api/websites/:id/metrics", "/api/websites/:id/metrics/expanded", "/api/websites/:id/events/series",
+    "/api/websites/:id/goals/stats", "/api/websites/:id/funnels/stats", "/api/websites/:id/journeys",
+]);
+/** The attribution report: aggregate conversions per acquisition channel (sessions counted, never listed). */
+export const ATTRIBUTION_ENDPOINT = ep({ path: "/api/websites/:id/attribution", params: [...RANGE, "model", "type", "step", "hostname"] });
+/** The whole unlock of `attribution` over `strict`, as data (docs/privacy.md renders it). */
+export const ATTRIBUTION_DELTAS = Object.freeze({
+    addEndpoints: Object.freeze([ATTRIBUTION_ENDPOINT]),
+    addParams: Object.freeze(Object.fromEntries(EVENT_ACQUISITION_ENDPOINTS.filter((p) => !/\/metrics/.test(p)).map((p) => [p, Object.freeze([...EVENT_ACQUISITION_FILTERS, "match"])]))),
+    eventAcquisitionEndpoints: EVENT_ACQUISITION_ENDPOINTS,
+    unlocked: Object.freeze(["attribution-report", "acquisition-on-events"]),
+});
+const ATTRIBUTION_REFUSED = Object.freeze(STRICT_REFUSED.map((r) => (String(r.pattern) === String(/\/reports\/attribution|\/attribution$/) ? Object.freeze({ pattern: /\/reports\/attribution/, reason: r.reason }) : r)));
+export const ATTRIBUTION = freezeProfile({
+    ...STRICT,
+    name: "attribution",
+    endpoints: Object.freeze([
+        ...STRICT_ENDPOINTS.map((e) => {
+            const add = ATTRIBUTION_DELTAS.addParams[e.path];
+            return add ? ep({ ...e, params: [...e.params, ...add] }) : e;
+        }),
+        ...ATTRIBUTION_DELTAS.addEndpoints,
+    ]),
+    refused: ATTRIBUTION_REFUSED,
+    eventAcquisitionEndpoints: ATTRIBUTION_DELTAS.eventAcquisitionEndpoints,
+    unlocked: ATTRIBUTION_DELTAS.unlocked,
+});
+/** The profiles. A config selects one (with its acknowledgement); nothing else can. */
+export const PROFILES = Object.freeze({ strict: STRICT, attribution: ATTRIBUTION });

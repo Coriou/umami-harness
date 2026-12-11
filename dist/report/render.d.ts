@@ -1,5 +1,5 @@
 /** Report objects → text. Pure. The JSON shapes are the report objects themselves (docs/json-output.md). */
-import type { EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FilterInfo, Finding, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "./build.js";
+import type { AttributionData, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FilterInfo, Finding, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "./build.js";
 export declare function renderTraffic(t: TrafficData, o?: {
     tz?: string;
 }): string;
@@ -28,3 +28,4 @@ export declare function renderPrivacy(p: PrivacyData): string;
 export declare function renderSegments(r: SegmentsData): string;
 /** The lines that head a filtered traffic answer (null when unfiltered). */
 export declare function renderFilter(filter: FilterInfo | undefined): string | null;
+export declare function renderAttribution(a: AttributionData): string;

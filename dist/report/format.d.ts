@@ -23,3 +23,7 @@ export declare function table(rows: readonly (readonly unknown[])[], { gap }?: {
 }): string;
 /** How a hostname scope reads: "all hostnames", "www.example.com, example.com", or a description. */
 export declare const hostsLabel: (hosts: readonly string[] | string) => string;
+/** A count that may be withheld (null under the attribution profile's small-count suppression): "<N". */
+export declare const fmtCount: (v: unknown, few: string) => string;
+/** The label of a withheld count in an answer: "<minCount" when it was suppressed, else "-". */
+export declare const fewOf: (d: object) => string;

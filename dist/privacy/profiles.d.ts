@@ -88,9 +88,19 @@ export declare const STRICT_ENDPOINTS: readonly Endpoint[];
 /** Per-visitor or identifying surfaces, with the reason each is refused (default deny covers them anyway). */
 export declare const STRICT_REFUSED: readonly RefusedSurface[];
 export declare const STRICT: Profile;
-/**
- * The opt-in profiles. `attribution` is added by its own module (aggregate conversions joined to acquisition,
- * nothing per visitor), built as STRICT plus explicit deltas. Until it is defined here, selecting it in a config
- * fails at connect time with a clear message.
- */
+/** The acquisition filters `attribution` allows on event-scoped endpoints (and their repeats, with `match`). */
+export declare const EVENT_ACQUISITION_FILTERS: readonly string[];
+/** Counts below this are withheld in any answer that used an unlocked capability; a project may only raise it. */
+export declare const MIN_COUNT = 5;
+/** The attribution report: aggregate conversions per acquisition channel (sessions counted, never listed). */
+export declare const ATTRIBUTION_ENDPOINT: Endpoint;
+/** The whole unlock of `attribution` over `strict`, as data (docs/privacy.md renders it). */
+export declare const ATTRIBUTION_DELTAS: Readonly<{
+    addEndpoints: readonly Endpoint[];
+    addParams: Readonly<Record<string, readonly string[]>>;
+    eventAcquisitionEndpoints: readonly string[];
+    unlocked: readonly string[];
+}>;
+export declare const ATTRIBUTION: Profile;
+/** The profiles. A config selects one (with its acknowledgement); nothing else can. */
 export declare const PROFILES: Readonly<Partial<Record<ProfileName, Profile>>>;

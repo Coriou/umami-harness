@@ -404,3 +404,21 @@ export function buildSegments({ segments, refusalOf }) {
         }),
     };
 }
+/* ------------------------------------------------------------------ attribution (attribution profile only) */
+export const ATTRIBUTION_LABELS = Object.freeze({
+    referrer: "Referrer domain", paidAds: "Paid ads (click ids)", utm_source: "UTM source", utm_medium: "UTM medium",
+    utm_campaign: "UTM campaign", utm_content: "UTM content", utm_term: "UTM term",
+});
+export function buildAttribution(o) {
+    const a = o.answer;
+    return {
+        period: o.period,
+        hostnames: o.hosts,
+        conversion: o.conversion,
+        model: o.model,
+        meaning: `sessions that reached the conversion, each credited to the referrer, ad click id and UTM values of its ${o.model === "first-click" ? "first event" : "last event before the conversion"} (Umami's ${o.model} model; a session whose credited event carries none is not listed); values under ${a.minCount} are merged into one row; Umami lists the top 20 per dimension`,
+        total: { occurrences: a.total.pageviews, visitors: a.total.visitors, visits: a.total.visits },
+        dimensions: Object.entries(a.dimensions).map(([key, rows]) => ({ key, label: ATTRIBUTION_LABELS[key] ?? key, rows: rows.map((r) => ({ name: r.name, sessions: r.value })) })),
+        minCount: a.minCount,
+    };
+}

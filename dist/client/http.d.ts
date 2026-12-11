@@ -52,6 +52,8 @@ export interface ClientOptions {
     valueProperties?: readonly string[];
     names?: NameFamilies;
     journeyMinVisits?: number;
+    /** The attribution profile's small-count floor (privacy.minCount). */
+    minCount?: number;
     fetch?: typeof fetch;
     env?: Readonly<Record<string, string | undefined>>;
     sleep?: (ms: number) => Promise<void>;

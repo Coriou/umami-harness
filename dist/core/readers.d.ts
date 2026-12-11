@@ -54,12 +54,16 @@ export declare function readEvents(client: UmamiClient, o: ReadOptions & {
     catalogueKind: string;
     rules: EventRules;
     page?: string | null;
-}): Promise<import("../report/build.js").EventsData>;
+}): Promise<import("../report/build.js").EventsData & {
+    filter?: FilterInfo;
+}>;
 /** Occurrences per event per local day (Umami's /events/series, custom events only), optionally on one page. */
 export declare function readEventSeries(client: UmamiClient, o: ReadOptions & {
     tz: string;
     page?: string | null;
-}): Promise<import("../report/build.js").EventSeriesData>;
+}): Promise<import("../report/build.js").EventSeriesData & {
+    filter?: FilterInfo;
+}>;
 /** The top pages by views, then the custom events recorded on each (one metrics request per page). */
 export declare function readEventsByPage(client: UmamiClient, o: ReadOptions & {
     limit: number;
@@ -80,7 +84,9 @@ export declare function readEventValues(client: UmamiClient, o: ReadOptions & {
 }): Promise<import("../report/build.js").EventValuesData>;
 export declare function readFunnel(client: UmamiClient, o: ReadOptions & {
     funnel: AggregateFunnel;
-}): Promise<import("../report/build.js").FunnelData>;
+}): Promise<import("../report/build.js").FunnelData & {
+    filter?: FilterInfo;
+}>;
 /** "path:/x" | "event:name" → Umami's funnel step. */
 export declare const funnelStep: (s: string) => {
     type: string;
@@ -90,18 +96,24 @@ export declare function readOrderedFunnel(client: UmamiClient, o: ReadOptions & 
     steps: readonly string[];
     windowMinutes: number;
     name?: string | null;
-}): Promise<import("../report/build.js").OrderedFunnelData>;
+}): Promise<import("../report/build.js").OrderedFunnelData & {
+    filter?: FilterInfo;
+}>;
 export declare function readGoal(client: UmamiClient, o: ReadOptions & {
     goal: {
         type: "path" | "event";
         value: string;
     };
-}): Promise<import("../report/build.js").GoalData>;
+}): Promise<import("../report/build.js").GoalData & {
+    filter?: FilterInfo;
+}>;
 export declare function readJourneys(client: UmamiClient, o: ReadOptions & {
     steps: number;
     startStep?: string | null;
     endStep?: string | null;
-}): Promise<import("../report/build.js").JourneysData>;
+}): Promise<import("../report/build.js").JourneysData & {
+    filter?: FilterInfo;
+}>;
 export declare function readRealtime(client: UmamiClient, o: {
     hosts: Hosts;
     tz: string;
@@ -181,4 +193,12 @@ export declare function readPrivacy(client: UmamiClient, o: {
     names: NameFamilies;
     fixHint?: string;
 }): Promise<import("../report/build.js").PrivacyData>;
+/** Conversions (one path or one event) credited to acquisition channels: Umami's attribution report (attribution profile). */
+export declare function readAttribution(client: UmamiClient, o: ReadOptions & {
+    conversion: {
+        type: "path" | "event";
+        value: string;
+    };
+    model: "first-click" | "last-click";
+}): Promise<import("../report/build.js").AttributionData>;
 export {};
