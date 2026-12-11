@@ -54,6 +54,14 @@ function gitDirOf(top: string): string | null {
   }
 }
 
+/** The repository's `info/exclude` text for the checkout at `top` (a worktree's is its common directory's), or "". */
+export function gitInfoExclude(top: string): string {
+  const dir = gitDirOf(top);
+  if (!dir) return "";
+  const common = readText(join(dir, "commondir"));
+  return readText(join(common ? resolve(dir, common.trim()) : dir, "info", "exclude")) ?? "";
+}
+
 /**
  * Whether git tracks `file` in the checkout at `top`, read from the index without running git: an index entry is
  * its path followed by NUL, preceded by flags whose low 12 bits are the path's length. (A version-4 index

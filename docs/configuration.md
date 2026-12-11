@@ -102,7 +102,9 @@ Nothing in this section can widen what strict allows except `profile` with its s
 - The process environment wins over the dotenv file. Only the variables the config names are read from the file,
   and nothing is put into `process.env`.
 - `init --key` and `provision agent --apply` write the key to the dotenv file with mode 0600. Keep that file out of
-  git (`doctor` checks `.gitignore`).
+  git (`doctor` and `provision agent --apply` ask `git check-ignore`, so every ignore source counts: `.gitignore`
+  files, `.git/info/exclude` and your global excludes file; without git on the PATH they read `.gitignore` files and
+  `.git/info/exclude` themselves).
 - Least privilege: a **view-only** user, member (`team-view-only`) of a team that owns only the configured websites.
   Umami keys have no scopes; the user's rights are the key's rights. `provision agent` sets this up.
 

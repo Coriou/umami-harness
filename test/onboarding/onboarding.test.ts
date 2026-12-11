@@ -18,6 +18,10 @@ const KEY = `umami_${"a".repeat(32)}`;
 const NOW = Date.parse("2026-12-11T18:00:00Z");
 const URL_ = "https://umami.invalid";
 
+// git (isGitIgnored asks it) must not read this machine's global or system ignore files.
+process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+process.env.GIT_CONFIG_NOSYSTEM = "1";
+
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "umami-harness-onboarding-"));
@@ -450,6 +454,38 @@ describe("doctor", () => {
     expect(isGitIgnored(join(dir, "config/secret.env"), dir)).toBe(true);
     expect(isGitIgnored(join(dir, "sub/.env"), dir)).toBe(true);
     expect(isGitIgnored(join(dir, ".env"), dir)).toBe(false);
+  });
+
+  it("isGitIgnored without git (modelled): a leading **/ matches at the root too, and .git/info/exclude counts", () => {
+    write(".gitignore", "**/.env\n");
+    expect(isGitIgnored(join(dir, ".env"), dir, { git: false })).toBe(true);
+    expect(isGitIgnored(join(dir, "a/b/.env"), dir, { git: false })).toBe(true);
+    expect(isGitIgnored(join(dir, "a/.envrc"), dir, { git: false })).toBe(false);
+    write(".gitignore", "**/config/creds.env\n");
+    expect(isGitIgnored(join(dir, "config/creds.env"), dir, { git: false })).toBe(true);
+    expect(isGitIgnored(join(dir, "x/config/creds.env"), dir, { git: false })).toBe(true);
+    write(".gitignore", "node_modules\n");
+    write(".git/info/exclude", "# local\n.env\n");
+    expect(isGitIgnored(join(dir, ".env"), dir, { git: false })).toBe(true);
+    write(".gitignore", "!.env\n"); // a .gitignore outranks info/exclude
+    expect(isGitIgnored(join(dir, ".env"), dir, { git: false })).toBe(false);
+  });
+
+  it("isGitIgnored asks git when it can: **/.env, info/exclude and core.excludesFile, as git check-ignore says", () => {
+    const git = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { stdio: "pipe" });
+    git("init", "-q");
+    expect(isGitIgnored(join(dir, ".env"), dir)).toBe(false);
+    write(".gitignore", "**/.env\n");
+    expect(isGitIgnored(join(dir, ".env"), dir)).toBe(true);
+    write(".gitignore", "");
+    write(".git/info/exclude", ".env\n");
+    expect(isGitIgnored(join(dir, ".env"), dir)).toBe(true);
+    write(".git/info/exclude", "");
+    // a global ignore file is git's to model, not ours: only the git route sees it
+    write("global-ignore", "*.env\n.env\n");
+    git("config", "core.excludesFile", join(dir, "global-ignore"));
+    expect(isGitIgnored(join(dir, ".env"), dir)).toBe(true);
+    expect(isGitIgnored(join(dir, ".env"), dir, { git: false })).toBe(false);
   });
 });
 

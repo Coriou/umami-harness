@@ -4,6 +4,7 @@
  * local checks. Runs without a config (that is its first check).
  */
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { createAuth } from "../client/auth.js";
@@ -11,7 +12,7 @@ import { detectVersion, versionVerdict, type UmamiVersion } from "../client/dete
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient, isCleartextRemote, type ClientAuth, type UmamiClient } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor, type Env } from "../config/load.js";
-import { gitTop, isGitTracked } from "../config/paths.js";
+import { gitInfoExclude, gitTop, isGitTracked } from "../config/paths.js";
 import { isCloud, type LoadedConfig } from "../config/types.js";
 import { readCatalogue } from "../core/catalogue/index.js";
 import { hostFilter } from "../core/segments.js";
@@ -58,6 +59,9 @@ const firstLine = (e: unknown): string => (e instanceof Error ? (e.message.split
 /** A .gitignore pattern as a regular expression over a path relative to the .gitignore's directory. */
 function ignoreRegex(pattern: string): RegExp {
   let p = pattern.replace(/\/$/, "");
+  // A leading "**/" matches in every directory, the top one included.
+  const anyDepth = p.startsWith("**/");
+  if (anyDepth) p = p.slice(3);
   const anchored = p.startsWith("/") || p.slice(0, -1).includes("/");
   p = p.replace(/^\//, "");
   const body = p.split("").map((c, i, all) => {
@@ -65,12 +69,44 @@ function ignoreRegex(pattern: string): RegExp {
     if (c === "?") return "[^/]";
     return /[.+^${}()|[\]\\]/.test(c) ? `\\${c}` : c;
   }).join("");
-  return new RegExp(`${anchored ? "^" : "(^|/)"}${body}(/|$)`);
+  return new RegExp(`${anyDepth ? "(^|.*/)" : anchored ? "^" : "(^|/)"}${body}(/|$)`);
 }
 
-/** Whether `file` is covered by a .gitignore between its directory and the repository top (simple matching). */
-export function isGitIgnored(file: string, top: string): boolean {
-  let ignored = false;
+/**
+ * git's own answer, `git check-ignore -q --no-index` (read-only; every ignore source: .gitignore files,
+ * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here.
+ */
+function gitCheckIgnore(file: string, top: string): boolean | null {
+  try {
+    const r = spawnSync("git", ["check-ignore", "-q", "--no-index", "--", relative(top, file).split(sep).join("/")], { cwd: top, stdio: "ignore", timeout: 5000, windowsHide: true });
+    if (r.error) return null;
+    return r.status === 0 ? true : r.status === 1 ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the lines of one ignore file decide `rel` (true: ignored, false: re-included, null: no match). */
+function lastMatch(text: string, rel: string): boolean | null {
+  let out: boolean | null = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const negate = line.startsWith("!");
+    if (ignoreRegex(negate ? line.slice(1) : line).test(rel)) out = !negate;
+  }
+  return out;
+}
+
+/**
+ * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a
+ * model: `.git/info/exclude`, then each .gitignore from the top down to the file's directory (a later match wins).
+ * The model does not read core.excludesFile. `git: false` forces the model (tests).
+ */
+export function isGitIgnored(file: string, top: string, o: { git?: boolean } = {}): boolean {
+  const viaGit = o.git === false ? null : gitCheckIgnore(file, top);
+  if (viaGit !== null) return viaGit;
+  let ignored = lastMatch(gitInfoExclude(top), relative(top, file).split(sep).join("/")) ?? false;
   const dirs: string[] = [];
   for (let d = dirname(file); ; d = dirname(d)) {
     dirs.unshift(d);
@@ -79,13 +115,8 @@ export function isGitIgnored(file: string, top: string): boolean {
   for (const d of dirs) {
     const gi = join(d, ".gitignore");
     if (!existsSync(gi)) continue;
-    const rel = relative(d, file).split(sep).join("/");
-    for (const raw of readFileSync(gi, "utf8").split(/\r?\n/)) {
-      const line = raw.trim();
-      if (!line || line.startsWith("#")) continue;
-      const negate = line.startsWith("!");
-      if (ignoreRegex(negate ? line.slice(1) : line).test(rel)) ignored = !negate;
-    }
+    const m = lastMatch(readFileSync(gi, "utf8"), relative(d, file).split(sep).join("/"));
+    if (m !== null) ignored = m;
   }
   return ignored;
 }
