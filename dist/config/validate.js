@@ -261,13 +261,15 @@ export function parseConfigJson(text, file) {
     catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         const where = lineColumn(body, Math.min(jsonErrorOffset(body, msg), body.length));
-        const src = body.split("\n")[where.line - 1] ?? "";
+        // The source line is shown for a .json file only, with KEY=VALUE shapes masked: an env file passed as the
+        // config (--config .env) must not have its secrets printed.
+        const src = /\.json$/i.test(file) ? (body.split("\n")[where.line - 1] ?? "").replace(/\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\S+/g, "$1=…") : null;
         const reason = msg.replace(/\s*\(line \d+ column \d+\)/, "").replace(/ in JSON at position \d+/, "").replace(/, ".*" is not valid JSON$/s, "").replace(/\r/g, "\\r").replace(/\n/g, "\\n");
         throw new HarnessError({
             kind: "config",
             code: "CONFIG_INVALID_JSON",
-            message: `${file}:${where.line}:${where.column} is not valid JSON: ${reason}\n  ${src}\n  ${" ".repeat(Math.max(0, where.column - 1))}^`,
-            fix: "fix the JSON syntax (no comments, no trailing commas, double quotes)",
+            message: `${file}:${where.line}:${where.column} is not valid JSON: ${reason}${src === null ? "" : `\n  ${src}\n  ${" ".repeat(Math.max(0, where.column - 1))}^`}`,
+            fix: src === null ? "the config is a JSON file (umami-harness.config.json); an env file goes in --dotenv, never --config" : "fix the JSON syntax (no comments, no trailing commas, double quotes)",
         });
     }
 }

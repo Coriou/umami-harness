@@ -35,6 +35,14 @@ export interface DoctorOptions {
 }
 /** Whether `file` is covered by a .gitignore between its directory and the repository top (simple matching). */
 export declare function isGitIgnored(file: string, top: string): boolean;
+/**
+ * How a file that holds a credential could reach git: null when it cannot (outside a repository, or ignored and
+ * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.
+ */
+export declare function secretFileExposure(file: string): {
+    kind: "tracked" | "not_ignored";
+    top: string;
+} | null;
 export declare function runDoctor(o: DoctorOptions): Promise<{
     data: DoctorData;
     loaded: LoadedConfig | null;

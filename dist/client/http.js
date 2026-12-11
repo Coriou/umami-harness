@@ -46,13 +46,19 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 export function scrub(text, secrets = []) {
     let out = String(text);
-    for (const s of [...secrets].filter((x) => x && x.length >= 4).sort((a, b) => b.length - a.length)) {
+    // A secret inside a JSON document is escaped there (a password with " or \): cut out both spellings.
+    const all = [...new Set(secrets.flatMap((x) => (x ? [x, JSON.stringify(x).slice(1, -1)] : [])))];
+    for (const s of all.filter((x) => x && x.length >= 4).sort((a, b) => b.length - a.length)) {
         out = s.length >= SUBSTRING_SECRET_MIN
             ? out.split(s).join("[redacted]")
             : out.replace(new RegExp(`(^|[${EDGE}])${escapeRe(s)}(?=$|[${EDGE}]|\\.(?:$|[${EDGE}]))`, "g"), "$1[redacted]");
     }
-    return out;
+    // Whatever its source (a key pasted where a variable name belongs, an env file passed as the config…), nothing
+    // shaped like an Umami key leaves the process.
+    return out.replace(KEY_SHAPES, "[redacted]");
 }
+/** Self-hosted keys (umami_ + 32 alphanumerics) and Umami Cloud keys (api_…), wherever they appear. */
+export const KEY_SHAPES = /\bumami_[0-9A-Za-z]{32}\b|\bapi_[A-Za-z0-9_-]{12,}/g;
 /** Umami's error envelope → { message, code }. Also takes a plain-text or HTML body. */
 export function parseUmamiError(text) {
     try {

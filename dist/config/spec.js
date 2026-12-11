@@ -20,6 +20,20 @@ const opt = (s, def) => (def === undefined ? s : { ...s, default: def });
 export const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 export const KEY_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** The longest variable name a `*Env` field takes: a longer value is far more likely a pasted secret. */
+export const ENV_NAME_MAX = 40;
+/**
+ * A `*Env` field holds the NAME of an environment variable. Its value is never echoed in an error: an easy
+ * mistake is to paste the key or the password itself there, and the error would print it.
+ */
+export function envNameProblem(v) {
+    if (/^umami_[0-9A-Za-z]{32}$/.test(v) || /^api_\S{8,}$/.test(v))
+        return "this looks like the key itself: put the variable's NAME here (e.g. UMAMI_API_KEY) and the key in .env";
+    if (v.length > ENV_NAME_MAX || !ENV_NAME_RE.test(v))
+        return `must be an environment variable name (letters, digits and _, at most ${ENV_NAME_MAX} characters; the value itself goes in .env, never in the config)`;
+    return null;
+}
+const envName = () => str({ description: "an environment variable name (the value goes in .env)", schemaPattern: /^[A-Za-z_][A-Za-z0-9_]{0,39}$/, check: envNameProblem });
 export const EVENT_NAME_RE = /^[A-Za-z0-9_.:-]{1,50}$/;
 export const HOSTNAME_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/;
 export const SITE_PATH_RE = /^\/[^\s?#]{0,300}$/;
@@ -129,9 +143,9 @@ export const CONFIG_SPEC = obj({
         ],
     }),
     credentials: opt(obj({
-        apiKeyEnv: opt(str({ pattern: ENV_NAME_RE, patternDescription: "an environment variable name" }), "UMAMI_API_KEY"),
-        usernameEnv: opt(str({ pattern: ENV_NAME_RE, patternDescription: "an environment variable name" }), "UMAMI_USERNAME"),
-        passwordEnv: opt(str({ pattern: ENV_NAME_RE, patternDescription: "an environment variable name" }), "UMAMI_PASSWORD"),
+        apiKeyEnv: opt(envName(), "UMAMI_API_KEY"),
+        usernameEnv: opt(envName(), "UMAMI_USERNAME"),
+        passwordEnv: opt(envName(), "UMAMI_PASSWORD"),
     }, "names of environment variables, never values"), {}),
     dotenv: opt({
         kind: "oneOf",
@@ -157,7 +171,7 @@ export const CONFIG_SPEC = obj({
         teamName: opt(str({ minLength: 1, maxLength: 80 })),
         keyNamePrefix: opt(str({ pattern: /^[A-Za-z0-9_.-]{1,40}$/, patternDescription: "letters, digits, _ . -" }), "umami-harness-"),
         adminUsername: opt(str({ minLength: 1, maxLength: 60 }), "admin"),
-        adminPasswordFileEnv: opt(str({ pattern: ENV_NAME_RE, patternDescription: "an environment variable name" }), "UMAMI_ADMIN_PASSWORD_FILE"),
+        adminPasswordFileEnv: opt(envName(), "UMAMI_ADMIN_PASSWORD_FILE"),
     }, "self-hosted only: names used by provision agent"), {}),
 });
 /** The JSON Schema (draft 2020-12) of a spec. */
@@ -185,7 +199,7 @@ export function toJsonSchema(spec) {
         case "string":
             return {
                 type: "string", ...d(spec),
-                ...(spec.pattern ? { pattern: spec.pattern.source } : {}),
+                ...(spec.pattern || spec.schemaPattern ? { pattern: (spec.pattern ?? spec.schemaPattern)?.source } : {}),
                 ...(spec.enum ? { enum: [...spec.enum] } : {}),
                 ...(spec.minLength !== undefined ? { minLength: spec.minLength } : {}),
                 ...(spec.maxLength !== undefined ? { maxLength: spec.maxLength } : {}),

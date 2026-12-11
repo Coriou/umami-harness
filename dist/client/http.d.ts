@@ -37,6 +37,8 @@ export declare const SUBSTRING_SECRET_MIN = 8;
  * characters nothing can be redacted safely.
  */
 export declare function scrub(text: string, secrets?: readonly string[]): string;
+/** Self-hosted keys (umami_ + 32 alphanumerics) and Umami Cloud keys (api_…), wherever they appear. */
+export declare const KEY_SHAPES: RegExp;
 /** Umami's error envelope → { message, code }. Also takes a plain-text or HTML body. */
 export declare function parseUmamiError(text: string): {
     message: string | undefined;

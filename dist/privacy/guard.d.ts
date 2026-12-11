@@ -120,7 +120,8 @@ export declare function sanitizeAttribution(body: unknown, min?: number): Saniti
 /** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */
 export declare const telemetryVersion: (text: unknown) => string | null;
 /**
- * What the client keeps of an answer. Drops, before any caller sees them: realtime's per-visitor `events[]`,
+ * What the client keeps of an answer. Withholds personal-looking dimension values (metrics rows, realtime URLs and
+ * referrers, segment filter values). Drops, before any caller sees them: realtime's per-visitor `events[]`,
  * /api/me's echoed bearer token (and authKey / shareToken), website rows' share ids, segment owner ids, any value
  * in event-data name answers, personal-looking values, rare journeys; reduces identified-user ids to a count.
  */

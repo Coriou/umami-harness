@@ -28,6 +28,7 @@ export type Spec = {
     description?: string;
     pattern?: RegExp;
     patternDescription?: string;
+    schemaPattern?: RegExp;
     enum?: readonly string[];
     minLength?: number;
     maxLength?: number;
@@ -66,6 +67,13 @@ export type Prop = Spec & PropMeta;
 export declare const UUID_RE: RegExp;
 export declare const KEY_RE: RegExp;
 export declare const ENV_NAME_RE: RegExp;
+/** The longest variable name a `*Env` field takes: a longer value is far more likely a pasted secret. */
+export declare const ENV_NAME_MAX = 40;
+/**
+ * A `*Env` field holds the NAME of an environment variable. Its value is never echoed in an error: an easy
+ * mistake is to paste the key or the password itself there, and the error would print it.
+ */
+export declare function envNameProblem(v: string): string | null;
 export declare const EVENT_NAME_RE: RegExp;
 export declare const HOSTNAME_RE: RegExp;
 export declare const SITE_PATH_RE: RegExp;

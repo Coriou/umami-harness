@@ -10,7 +10,7 @@ import { detectVersion, versionVerdict } from "../client/detect.js";
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor } from "../config/load.js";
-import { gitTop } from "../config/paths.js";
+import { gitTop, isGitTracked } from "../config/paths.js";
 import { isCloud } from "../config/types.js";
 import { readCatalogue } from "../core/catalogue/index.js";
 import { hostFilter } from "../core/segments.js";
@@ -60,6 +60,18 @@ export function isGitIgnored(file, top) {
         }
     }
     return ignored;
+}
+/**
+ * How a file that holds a credential could reach git: null when it cannot (outside a repository, or ignored and
+ * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.
+ */
+export function secretFileExposure(file) {
+    const top = gitTop(dirname(file));
+    if (!top)
+        return null;
+    if (isGitTracked(file, top))
+        return { kind: "tracked", top };
+    return isGitIgnored(file, top) ? null : { kind: "not_ignored", top };
 }
 /* ------------------------------------------------------------------ the checks */
 export async function runDoctor(o) {
@@ -134,6 +146,8 @@ export async function runDoctor(o) {
         const rel = relative(loaded.root, creds.dotenvFile) || creds.dotenvFile;
         if (!top)
             add({ id: "dotenv.ignored", status: "pass", message: `${rel} (not in a git repository)` });
+        else if (isGitTracked(creds.dotenvFile, top))
+            add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is TRACKED by git (a .gitignore line does not untrack it)`, fix: `git rm --cached ${relative(top, creds.dotenvFile).split(sep).join("/")}, make sure it is git-ignored, and rotate the key if it was ever pushed` });
         else if (isGitIgnored(creds.dotenvFile, top))
             add({ id: "dotenv.ignored", status: "pass", message: `${rel} is git-ignored` });
         else
