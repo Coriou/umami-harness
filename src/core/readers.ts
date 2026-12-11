@@ -9,6 +9,7 @@ import type { UmamiClient } from "../client/http.js";
 import type { NameFamilies } from "../privacy/names.js";
 import type { SanitizedAttribution, SanitizedJourneys, SanitizedSegment } from "../privacy/guard.js";
 import type { Profile } from "../privacy/profiles.js";
+import { WITHHELD } from "../privacy/personal.js";
 import {
   BREAKDOWNS, SOURCE_DEFAULT, buildAttribution, buildBreakdown, buildEventProperties, buildEventSeries, buildEventValues, buildEvents, buildEventsByPage, buildFunnel, buildGoal,
   buildJourneys, buildOrderedFunnel, buildPages, buildPrivacy, buildRealtime, buildSegments, buildSources, buildStatus, buildTraffic,
@@ -149,7 +150,8 @@ export async function readEventsByPage(client: UmamiClient, o: ReadOptions & { l
   const top = (await client.website("/metrics", { ...period.current, ...hostFilter(hosts), type: "path", limit })) as { x?: unknown; y?: unknown }[] | null;
   const pages = [];
   for (const r of (Array.isArray(top) ? top : []).slice(0, limit)) {
-    pages.push({ path: String(r.x), views: r.y, events: await eventCounts(client, period.current, hosts, String(r.x)) });
+    // A withheld path is never sent back as a filter.
+    pages.push({ path: String(r.x), views: r.y, events: String(r.x) === WITHHELD ? [] : await eventCounts(client, period.current, hosts, String(r.x)) });
   }
   return buildEventsByPage({ period: periodOut(period), hosts: label(hosts), pages });
 }

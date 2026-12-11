@@ -149,7 +149,7 @@ export function sanitizeSegment(s: unknown, segmentFields: readonly string[] = S
   return {
     ...pick(s, ["id", "name", "type", "createdAt", "updatedAt"]),
     parameters: {
-      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) ? String(f.value) : WITHHELD })),
+      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !looksPersonal(f.value) ? String(f.value) : WITHHELD })),
       sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
       ...(p.match ? { match: String(p.match) } : {}),
       ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
@@ -206,18 +206,32 @@ export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): San
   return { dimensions, total: { pageviews: Number(t.pageviews) || 0, visitors: Number(t.visitors) || 0, visits: Number(t.visits) || 0 }, minCount: min };
 }
 
+/** An object of { key: count } with personal-looking keys merged into one WITHHELD key (realtime's urls and referrers). */
+function withholdKeys(o: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(o)) {
+    if (!looksPersonal(k)) out[k] = v;
+    else out[WITHHELD] = (Number(out[WITHHELD]) || 0) + (Number(v) || 0);
+  }
+  return out;
+}
+
 /** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */
 export const telemetryVersion = (text: unknown): string | null => /[?&]v=(\d+\.\d+\.\d+)/.exec(String(text ?? ""))?.[1] ?? null;
 
 /**
- * What the client keeps of an answer. Drops, before any caller sees them: realtime's per-visitor `events[]`,
+ * What the client keeps of an answer. Withholds personal-looking dimension values (metrics rows, realtime URLs and
+ * referrers, segment filter values). Drops, before any caller sees them: realtime's per-visitor `events[]`,
  * /api/me's echoed bearer token (and authKey / shareToken), website rows' share ids, segment owner ids, any value
  * in event-data name answers, personal-looking values, rare journeys; reduces identified-user ids to a count.
  */
 export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions = {}): unknown {
   if (path === "/api/scripts/telemetry") return { version: telemetryVersion(body) };
   if (path === "/api/config") return { present: true };
-  if (/^\/api\/realtime\//.test(path)) return pick(body, ["countries", "urls", "referrers", "series", "totals", "timestamp"]);
+  if (/^\/api\/realtime\//.test(path)) {
+    const b = pick(body, ["countries", "urls", "referrers", "series", "totals", "timestamp"]);
+    return { ...b, ...(isObj(b.urls) ? { urls: withholdKeys(b.urls) } : {}), ...(isObj(b.referrers) ? { referrers: withholdKeys(b.referrers) } : {}) };
+  }
   if (path === "/api/me") {
     const b = isObj(body) ? body : {};
     return { user: pick(b.user, ["id", "username", "role", "isAdmin"]), authType: b.authType ?? null };
@@ -233,6 +247,10 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
     return { data: Array.isArray(b.data) ? b.data.map((s) => sanitizeSegment(s, o.segmentFields)) : null, count: b.count ?? null, page: b.page ?? null, pageSize: b.pageSize ?? null };
   }
   if (/\/metrics$/.test(path) && o.query?.type === "distinctId") return { count: asList(body).length };
+  // A dimension value (a path, a referrer, an event name) that looks personal (an e-mail or a token in a URL) is
+  // withheld; its counts stay.
+  if (/\/metrics$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && looksPersonal(r.x) ? { ...r, x: WITHHELD } : r));
+  if (/\/metrics\/expanded$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && looksPersonal(r.name) ? { ...r, name: WITHHELD } : r));
   if (/\/event-data\/values$/.test(path)) {
     return asList(body).map((r) => {
       const row = isObj(r) ? r : {};

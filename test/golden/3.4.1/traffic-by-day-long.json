@@ -40,33 +40,33 @@
     "meaning": "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade",
     "metrics": {
       "visitors": {
-        "current": 225,
+        "current": 226,
         "previous": 0,
-        "delta": 225,
+        "delta": 226,
         "pct": null
       },
       "visits": {
-        "current": 231,
+        "current": 232,
         "previous": 0,
-        "delta": 231,
+        "delta": 232,
         "pct": null
       },
       "views": {
-        "current": 449,
+        "current": 450,
         "previous": 0,
-        "delta": 449,
+        "delta": 450,
         "pct": null
       },
       "bounceRate": {
-        "current": 0.1082,
+        "current": 0.1121,
         "previous": 0,
         "delta": 0.11,
         "pct": null
       },
       "avgVisitSeconds": {
-        "current": 81,
+        "current": 80.7,
         "previous": 0,
-        "delta": 81,
+        "delta": 80.7,
         "pct": null
       },
       "viewsPerVisit": {
@@ -94,8 +94,8 @@
       },
       {
         "date": "2026-10-10",
-        "views": 2,
-        "visitors": 1
+        "views": 3,
+        "visitors": 2
       },
       {
         "date": "2026-10-11",

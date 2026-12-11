@@ -175,6 +175,16 @@
   ]
  },
  {
+  "name": "pages-personal-path",
+  "argv": [
+   "pages",
+   "--from",
+   "2026-10-10",
+   "--to",
+   "2026-10-10"
+  ]
+ },
+ {
   "name": "sources",
   "argv": [
    "sources"

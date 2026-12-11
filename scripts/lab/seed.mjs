@@ -18,7 +18,7 @@
  *   distinct leftmost X-Forwarded-For per visitor: pageviews on www.example.com (most), localhost and
  *   preview.example.net (a few); 8 catalogue events, one known-uncatalogued, one legacy_*, one unknown; events with
  *   userId / email / utm_source properties; a personal-looking value in a value property; two identify() sessions
- *   with session data; journeys followed by many visits and one rare one.
+ *   with session data; journeys followed by many visits and one rare one; one pageview whose path holds an e-mail.
  *
  * The traffic is a pure function of --now (a seeded PRNG), so two runs on fresh labs give the same numbers.
  */
@@ -258,7 +258,15 @@ async function traffic() {
   // 11. Realtime: a few hits in the last minutes of the REAL clock (Umami's realtime window is wall-clock time).
   const wall = Math.floor(Date.now() / 60_000) * 60_000;
   for (let i = 0; i < 3; i++) await visit(visitor(), wall - (10 - i * 3) * 60_000, [{ url: "/" }, { url: "/pricing" }]);
+
+  // 12. A personal-looking URL path (an e-mail in it), 62 days back so the 28-day windows keep their numbers: the
+  //     guard withholds it in every answer (pages --from/--to on that day).
+  await visit(PERSONAL_PATH_VISITOR, at(62, 13), [{ url: PERSONAL_PATH }]);
 }
+
+/** Item 12, also replayed on a running lab by hand (see CONTRIBUTING.md): a fixed visitor, no PRNG draw. */
+export const PERSONAL_PATH = "/account/jane.doe@example.com/orders";
+const PERSONAL_PATH_VISITOR = { ip: "203.0.120.250, 198.51.100.7", ua: UA, country: "FR", n: 0 };
 
 /* ------------------------------------------------------------------ verify */
 

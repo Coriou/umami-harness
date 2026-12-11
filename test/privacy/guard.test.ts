@@ -310,6 +310,21 @@ describe("sanitizeResponse", () => {
     expect(JSON.stringify(s)).not.toContain("sessionId");
   });
 
+  it("withholds personal-looking dimension values: metrics rows, expanded rows, realtime URLs and referrers, segment filter values", () => {
+    const email = "/account/jane.doe@example.com/orders";
+    const token = "/reset/9f8e7d6c5b4a39281706f5e4d3c2b1a0";
+    const metrics = sanitizeResponse(`/api/websites/${W}/metrics`, [{ x: email, y: 1 }, { x: token, y: 1 }, { x: "/pricing", y: 9 }], { query: { type: "path" } });
+    expect(metrics).toEqual([{ x: "(withheld)", y: 1 }, { x: "(withheld)", y: 1 }, { x: "/pricing", y: 9 }]);
+    const expanded = sanitizeResponse(`/api/websites/${W}/metrics/expanded`, [{ name: "/u/+33 6 12 34 56 78", pageviews: 2, visitors: 1 }, { name: "/", pageviews: 5, visitors: 4 }], { query: { type: "entry" } });
+    expect(expanded).toEqual([{ name: "(withheld)", pageviews: 2, visitors: 1 }, { name: "/", pageviews: 5, visitors: 4 }]);
+    const rt = sanitizeResponse(`/api/realtime/${W}`, { urls: { [email]: 1, [token]: 2, "/": 3 }, referrers: { "mail.example.com/?to=jane.doe@example.com": 1, "news.example.org": 2 } }) as { urls: object; referrers: object };
+    expect(rt.urls).toEqual({ "(withheld)": 3, "/": 3 });
+    expect(rt.referrers).toEqual({ "(withheld)": 1, "news.example.org": 2 });
+    const seg = sanitizeSegment({ id: "s", name: "x", type: "segment", parameters: { filters: [{ name: "title", operator: "eq", value: "Invoice for jane.doe@example.com" }, { name: "path", operator: "eq", value: "/pricing" }] } });
+    expect(seg?.parameters.filters.map((f) => f.value)).toEqual(["(withheld)", "/pricing"]);
+    expect(JSON.stringify([metrics, expanded, rt, seg])).not.toMatch(/jane|9f8e7d|33 6 12/);
+  });
+
   it("drops the bearer token /api/me echoes", () => {
     const s = sanitizeResponse("/api/me", { token: "SENTINEL-TOKEN", authKey: "k", shareToken: null, user: { id: "u", username: "agent", role: "view-only", isAdmin: false, createdAt: "x" }, authType: "api-key" });
     expect(s).toEqual({ user: { id: "u", username: "agent", role: "view-only", isAdmin: false }, authType: "api-key" });

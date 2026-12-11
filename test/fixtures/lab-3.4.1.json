@@ -55,7 +55,7 @@
      "events": 0,
      "countries": 0
     },
-    "timestamp": 1797026033461
+    "timestamp": 1797026723563
    }
   },
   "GET /api/scripts/telemetry": {
@@ -3887,7 +3887,7 @@
    "body": [
     {
      "x": "www.example.com",
-     "y": 228
+     "y": 229
     },
     {
      "x": "localhost",
@@ -3985,6 +3985,35 @@
      "pageviews": "2",
      "visitors": 2,
      "visits": 2,
+     "bounces": 0,
+     "totaltime": 0
+    }
+   ]
+  },
+  "GET /api/websites/:id/metrics/expanded?hostname=eq.www.example.com&limit=20&type=path [1510h..1486h]": {
+   "status": 200,
+   "body": [
+    {
+     "name": "/",
+     "pageviews": "1",
+     "visitors": 1,
+     "visits": 1,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/about",
+     "pageviews": "1",
+     "visitors": 1,
+     "visits": 1,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/account/jane.doe@example.com/orders",
+     "pageviews": "1",
+     "visitors": 1,
+     "visits": 1,
      "bounces": 0,
      "totaltime": 0
     }
@@ -4203,7 +4232,7 @@
      },
      {
       "x": "2026-10-10T00:00:00Z",
-      "y": 2
+      "y": 3
      },
      {
       "x": "2026-10-11T00:00:00Z",
@@ -4405,7 +4434,7 @@
      },
      {
       "x": "2026-10-10T00:00:00Z",
-      "y": 1
+      "y": 2
      },
      {
       "x": "2026-10-11T00:00:00Z",
@@ -4902,10 +4931,10 @@
     "bounces": 11,
     "totaltime": 6840,
     "comparison": {
-     "pageviews": 23,
-     "visitors": 11,
-     "visits": 11,
-     "bounces": 0,
+     "pageviews": 24,
+     "visitors": 12,
+     "visits": 12,
+     "bounces": 1,
      "totaltime": 840
     }
    }
@@ -4936,10 +4965,10 @@
     "bounces": 3,
     "totaltime": 1140,
     "comparison": {
-     "pageviews": 2,
-     "visitors": 1,
-     "visits": 1,
-     "bounces": 0,
+     "pageviews": 3,
+     "visitors": 2,
+     "visits": 2,
+     "bounces": 1,
      "totaltime": 60
     }
    }
@@ -4970,10 +4999,10 @@
     "bounces": 11,
     "totaltime": 6840,
     "comparison": {
-     "pageviews": 23,
-     "visitors": 11,
-     "visits": 11,
-     "bounces": 0,
+     "pageviews": 24,
+     "visitors": 12,
+     "visits": 12,
+     "bounces": 1,
      "totaltime": 840
     }
    }
@@ -5015,10 +5044,10 @@
   "GET /api/websites/:id/stats?hostname=eq.www.example.com [1702h..981h]": {
    "status": 200,
    "body": {
-    "pageviews": 98,
-    "visitors": 46,
-    "visits": 46,
-    "bounces": 5,
+    "pageviews": 99,
+    "visitors": 47,
+    "visits": 47,
+    "bounces": 6,
     "totaltime": 4440,
     "comparison": {
      "pageviews": 0,
@@ -5083,10 +5112,10 @@
   "GET /api/websites/:id/stats?hostname=eq.www.example.com [6861h..21h]": {
    "status": 200,
    "body": {
-    "pageviews": 449,
-    "visitors": 225,
-    "visits": 231,
-    "bounces": 25,
+    "pageviews": 450,
+    "visitors": 226,
+    "visits": 232,
+    "bounces": 26,
     "totaltime": 18720,
     "comparison": {
      "pageviews": 0,
@@ -5106,10 +5135,10 @@
     "bounces": 15,
     "totaltime": 9960,
     "comparison": {
-     "pageviews": 98,
-     "visitors": 46,
-     "visits": 46,
-     "bounces": 5,
+     "pageviews": 99,
+     "visitors": 47,
+     "visits": 47,
+     "bounces": 6,
      "totaltime": 4440
     }
    }

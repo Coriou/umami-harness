@@ -39,6 +39,7 @@ describe("refusalOf / pickSegment: what a segment may be applied with", () => {
     seg("8", "Odd", { filters: [{ name: "screen", operator: "eq", value: "1x1" }] }),
     seg("9", "Twin", { filters: [{ name: "path", operator: "eq", value: "/a" }] }),
     seg("10", "twin", { filters: [{ name: "path", operator: "eq", value: "/b" }] }),
+    seg("12", "One invite", { filters: [{ name: "path", operator: "eq", value: "/invite/9f8e7d6c5b4a39281706f5e4d3c2b1a0" }] }),
     seg("11", "Readers by id", { action: { type: "path", value: "/blog" }, dateRange: "30day", filters: [{ name: "distinctId", operator: "s", value: "" }] }, "cohort"),
   ];
 
@@ -55,6 +56,7 @@ describe("refusalOf / pickSegment: what a segment may be applied with", () => {
       expect(e.code).toBe("SEGMENT_REFUSED");
       return e.message;
     };
+    expect(refused("One invite")).toMatch(/its path filter value looks personal.*could select one visitor/);
     expect(refused("Identified")).toMatch(/segment "Identified" is not applied: it filters on distinctId: identified-user ids/);
     expect(refused("Props")).toMatch(/session properties \(plan\).*identify\(\)/);
     expect(refused("Converters")).toMatch(/cohort of visitors who fired the event "signup_done".*conversion attribution/);

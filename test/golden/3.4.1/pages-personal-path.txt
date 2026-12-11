@@ -1,0 +1,10 @@
+exit: 0
+--- stdout
+Top pages viewed, 2026-10-10 → 2026-10-10 (Europe/Paris) (www.example.com)
+page        visitors  visits  views
+/           1         1       1
+/about      1         1       1
+(withheld)  1         1       1
+· visitors = distinct visitors who viewed the page; visits = distinct visits; views = pageviews
+--- stderr
+

@@ -21,6 +21,7 @@
 
 import { HarnessError, usageError } from "../errors.js";
 import type { SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
+import { WITHHELD } from "../privacy/personal.js";
 import { SEGMENT_FIELDS } from "../privacy/profiles.js";
 
 /** Umami's filter operators a segment filter may use here, with a label. */
@@ -69,6 +70,7 @@ export function refusalOf(s: SanitizedSegment | null | undefined, segmentFields:
   }
   for (const f of p.filters ?? []) {
     if (!segmentFields.includes(f.name)) return { privacy: true, reason: `it filters on ${f.name}: ${REFUSED_FIELDS[f.name] ?? "a field this tool does not apply"}` };
+    if (f.value === WITHHELD) return { privacy: true, reason: `its ${f.name} filter value looks personal (an e-mail, a phone number or a token): applying it could select one visitor` };
   }
   if (s?.type === "cohort") {
     return p.action?.type === "event"
