@@ -22,6 +22,13 @@ describe("periods", () => {
     expect(startOfDay("2026-07-14", P)).toBe(Date.parse("2026-07-13T22:00:00Z"));
     expect(startOfDay("2026-07-14", "UTC")).toBe(Date.parse("2026-07-14T00:00:00Z"));
     expect(startOfDay("2026-07-14", "America/New_York")).toBe(Date.parse("2026-07-14T04:00:00Z"));
+    // Where local midnight does not exist (the clocks jump 00:00 → 01:00), the day starts at the jump, not the day before.
+    expect(startOfDay("2026-09-06", "America/Santiago")).toBe(Date.parse("2026-09-06T04:00:00Z"));
+    expect(startOfDay("2026-03-08", "America/Havana")).toBe(Date.parse("2026-03-08T05:00:00Z"));
+    for (const [d, tz] of [["2026-09-06", "America/Santiago"], ["2026-03-08", "America/Havana"], ["2026-03-29", P], ["2026-10-25", P]] as const) {
+      expect(localDate(startOfDay(d, tz), tz)).toBe(d);
+      expect(localDate(startOfDay(d, tz) - 60_000, tz)).not.toBe(d);
+    }
     const spring = resolvePeriod({ from: "2026-03-29", to: "2026-03-29", now: NOW, tz: P });
     expect(spring.current).toEqual({ startAt: Date.parse("2026-03-28T23:00:00Z"), endAt: Date.parse("2026-03-29T22:00:00Z") - 1 });
     const autumn = resolvePeriod({ from: "2026-10-25", to: "2026-10-25", now: NOW, tz: P });
