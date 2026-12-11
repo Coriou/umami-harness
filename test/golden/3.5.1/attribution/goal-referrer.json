@@ -27,14 +27,14 @@
   },
   "data": {
     "period": {
-      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "label": "2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as every answer joined to how visitors arrived)",
       "current": {
-        "start": "2026-11-13T19:30:00.000Z",
-        "end": "2026-12-11T19:30:00.000Z"
+        "start": "2026-11-12T23:00:00.000Z",
+        "end": "2026-12-10T22:59:59.999Z"
       },
       "previous": {
-        "start": "2026-10-16T19:29:59.999Z",
-        "end": "2026-11-13T19:29:59.999Z"
+        "start": "2026-10-15T22:00:00.000Z",
+        "end": "2026-11-12T22:59:59.999Z"
       }
     },
     "hostnames": [
@@ -53,10 +53,10 @@
       "withheld": "<15"
     },
     "sessions": {
-      "current": 34,
-      "previous": 19,
+      "current": 35,
+      "previous": 20,
       "delta": 15,
-      "pct": 78.9
+      "pct": 75
     },
     "rate": {
       "current": null,

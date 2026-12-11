@@ -45,6 +45,8 @@ describe("sanitizeAttribution", () => {
     expect(s.total).toEqual({ pageviews: 20, visitors: 12, visits: 13 });
     expect(JSON.stringify(s)).not.toContain("leak");
     expect(sanitizeAttribution(null).total).toEqual({ pageviews: 0, visitors: 0, visits: 0 });
+    // A total under the floor is withheld like any small count.
+    expect(sanitizeAttribution({ total: { pageviews: 14, visitors: 3, visits: 15 } }, 15).total).toEqual({ pageviews: null, visitors: null, visits: 15 });
   });
 
   it("through sanitizeResponse, the floor is the package's or the project's, whichever is higher", () => {

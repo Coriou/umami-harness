@@ -4,7 +4,7 @@ exit: 0
 Filtered: utmSource is newsletter
 · Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
 
-Events, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com); counts = occurrences (not visitors)
+Events, 2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as every answer joined to how visitors arrived) (www.example.com); counts = occurrences (not visitors)
 no events
 
 Never fired in the period (8 catalogue event(s)): signup_click, signup_done, plan_select, video_play, newsletter_subscribe, pricing_view, checkout_start, checkout_done

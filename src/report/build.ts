@@ -443,10 +443,12 @@ export interface JourneysData {
   endStep?: string;
   meaning: string;
   journeys: { items: (string | null)[]; count: number }[];
-  withheld: { journeys: number; visits: number };
+  /** visits: null when under minVisits (a sum over one rare journey would be its count). */
+  withheld: { journeys: number; visits: number | null };
+  minVisits: number;
 }
 
-export function buildJourneys({ period, hosts, steps, startStep = null, endStep = null, answer }: { period: PeriodOut; hosts: HostScope; steps: number; startStep?: string | null; endStep?: string | null; answer: { journeys: { items: (string | null)[]; count: number }[]; withheld: { journeys: number; visits: number }; minVisits: number } }): JourneysData {
+export function buildJourneys({ period, hosts, steps, startStep = null, endStep = null, answer }: { period: PeriodOut; hosts: HostScope; steps: number; startStep?: string | null; endStep?: string | null; answer: { journeys: { items: (string | null)[]; count: number }[]; withheld: { journeys: number; visits: number | null }; minVisits: number } }): JourneysData {
   return {
     period,
     hostnames: hosts,
@@ -456,6 +458,7 @@ export function buildJourneys({ period, hosts, steps, startStep = null, endStep 
     meaning: `the most common sequences of a visit's first ${steps} hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than ${answer.minVisits} visits is withheld (it would describe a person, not a common path); never by source`,
     journeys: answer.journeys,
     withheld: answer.withheld,
+    minVisits: answer.minVisits,
   };
 }
 
@@ -731,7 +734,7 @@ export interface AttributionData {
   conversion: { type: "path" | "event"; value: string };
   model: "first-click" | "last-click";
   meaning: string;
-  total: { occurrences: number; visitors: number; visits: number };
+  total: { occurrences: number | null; visitors: number | null; visits: number | null };
   dimensions: { key: string; label: string; rows: { name: string; sessions: number }[] }[];
   minCount: number;
 }

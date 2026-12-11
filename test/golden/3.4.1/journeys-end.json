@@ -43,8 +43,9 @@
     "journeys": [],
     "withheld": {
       "journeys": 1,
-      "visits": 1
-    }
+      "visits": null
+    },
+    "minVisits": 5
   },
   "warnings": []
 }

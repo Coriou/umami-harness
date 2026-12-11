@@ -1,12 +1,12 @@
 exit: 0
 --- stdout
 ! privacy profile "attribution" (umami-harness.config.json): this answer joins events to how visitors arrived
-Attribution of path:/pricing (first-click), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
-conversions: 57 pageview(s), 57 session(s), 57 visit(s)
+Attribution of path:/pricing (first-click), 2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as every answer joined to how visitors arrived) (www.example.com)
+conversions: 56 pageview(s), 56 session(s), 56 visit(s)
 
 Referrer domain:
                         sessions
-  search.example        17
+  search.example        18
   (fewer than 15 each)  15
 
 Paid ads (click ids):

@@ -4,7 +4,7 @@ exit: 0
 Filtered: referrer is search.example
 · Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
 
-Signup path, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Signup path, 2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as every answer joined to how visitors arrived) (www.example.com)
 step                         period  of step 1  previous  change
 visitors of /pricing         <15     -          <15       -
 pricing_view                 0       -          0         -

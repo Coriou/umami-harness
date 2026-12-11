@@ -54,7 +54,8 @@
     "withheld": {
       "journeys": 0,
       "visits": 0
-    }
+    },
+    "minVisits": 5
   },
   "warnings": []
 }

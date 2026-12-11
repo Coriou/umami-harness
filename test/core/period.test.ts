@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HarnessError } from "../../src/errors.js";
-import { DAY_SERIES_WINDOW_DAYS, dayWindows, daysOf, isoRange, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs } from "../../src/core/period.js";
+import { DAY_SERIES_WINDOW_DAYS, dayWindows, daysOf, isoRange, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs, wholePastDays } from "../../src/core/period.js";
 
 const NOW = Date.parse("2026-12-08T11:00:00Z");
 const DAY = 86_400_000;
@@ -107,5 +107,30 @@ describe("dayWindows: a long daily series is read in windows Umami serves in day
   it("a short range is one window, unchanged; a --days range keeps its partial first and last days", () => {
     const r = { startAt: Date.parse("2026-12-04T19:30:00Z"), endAt: Date.parse("2026-12-11T19:30:00Z") };
     expect(dayWindows(r, "Europe/Paris")).toEqual([r]);
+  });
+});
+
+describe("wholePastDays: answers joined to acquisition cover whole past local days", () => {
+  const now = Date.parse("2026-12-11T19:30:00Z");
+  it("--days 7 becomes the 7 whole local days to yesterday; the previous period the 7 before", () => {
+    const p = wholePastDays(resolvePeriod({ days: 7, now, tz: P }), { now, tz: P });
+    expect(isoRange(p.current)).toEqual({ start: "2026-12-03T23:00:00.000Z", end: "2026-12-10T22:59:59.999Z" });
+    expect(isoRange(p.previous)).toEqual({ start: "2026-11-26T23:00:00.000Z", end: "2026-12-03T22:59:59.999Z" });
+    expect(p.days).toBe(7);
+  });
+
+  it("two windows a minute apart (a conversion in between) give the SAME period: no differencing below a day", () => {
+    const a = wholePastDays(resolvePeriod({ days: 7, now, tz: P }), { now, tz: P });
+    const b = wholePastDays(resolvePeriod({ days: 7, now: now + 60_000, tz: P }), { now: now + 60_000, tz: P });
+    expect(b).toEqual(a);
+    const lib = (endAt: number) => wholePastDays({ current: { startAt: endAt - 3 * DAY, endAt }, previous: { startAt: endAt - 6 * DAY, endAt: endAt - 3 * DAY - 1 }, label: "x", days: 3 }, { now, tz: P });
+    expect(lib(Date.parse("2026-12-08T10:00:00Z"))).toEqual(lib(Date.parse("2026-12-08T10:01:00Z")));
+  });
+
+  it("calendar days already whole are kept; today is dropped; a period of today only is refused", () => {
+    const whole = resolvePeriod({ from: "2026-11-01", to: "2026-11-30", now, tz: P });
+    expect(wholePastDays(whole, { now, tz: P })).toBe(whole);
+    expect(wholePastDays(resolvePeriod({ from: "2026-12-09", to: "2026-12-11", now, tz: P }), { now, tz: P }).days).toBe(2);
+    expect(() => wholePastDays(resolvePeriod({ from: "2026-12-11", to: "2026-12-11", now, tz: P }), { now, tz: P })).toThrow(/whole past days only/);
   });
 });

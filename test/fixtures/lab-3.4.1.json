@@ -55,7 +55,7 @@
      "events": 0,
      "countries": 0
     },
-    "timestamp": 1797026723563
+    "timestamp": 1797026807724
    }
   },
   "GET /api/scripts/telemetry": {
@@ -78,13 +78,13 @@
     "visitors": 0
    }
   },
-  "GET /api/websites/:id/attribution?hostname=eq.www.example.com&model=first-click&step=/pricing&type=path [672h..0h]": {
+  "GET /api/websites/:id/attribution?hostname=eq.www.example.com&model=first-click&step=/pricing&type=path [693h..21h]": {
    "status": 200,
    "body": {
     "referrer": [
      {
       "name": "search.example",
-      "value": 17
+      "value": 18
      },
      {
       "name": "news.example.org",
@@ -102,13 +102,13 @@
     "utm_content": [],
     "utm_term": [],
     "total": {
-     "pageviews": 57,
-     "visitors": 57,
-     "visits": 57
+     "pageviews": 56,
+     "visitors": 56,
+     "visits": 56
     }
    }
   },
-  "GET /api/websites/:id/attribution?hostname=eq.www.example.com&model=last-click&step=signup_done&type=event [672h..0h]": {
+  "GET /api/websites/:id/attribution?hostname=eq.www.example.com&model=last-click&step=signup_done&type=event [693h..21h]": {
    "status": 200,
    "body": {
     "referrer": [],
@@ -375,7 +375,7 @@
     }
    ]
   },
-  "GET /api/websites/:id/events/series?hostname=eq.www.example.com&referrer=eq.search.example&timezone=Europe/Paris&unit=day [168h..0h]": {
+  "GET /api/websites/:id/events/series?hostname=eq.www.example.com&referrer=eq.search.example&timezone=Europe/Paris&unit=day [189h..21h]": {
    "status": 200,
    "body": []
   },
@@ -3067,7 +3067,7 @@
    "status": 200,
    "body": []
   },
-  "GET /api/websites/:id/funnels/stats?hostname=eq.www.example.com&steps=[{\"type\":\"path\",\"value\":\"/\"},{\"type\":\"path\",\"value\":\"/pricing\"}]&utmSource=eq.newsletter&window=60 [672h..0h]": {
+  "GET /api/websites/:id/funnels/stats?hostname=eq.www.example.com&steps=[{\"type\":\"path\",\"value\":\"/\"},{\"type\":\"path\",\"value\":\"/pricing\"}]&utmSource=eq.newsletter&window=60 [693h..21h]": {
    "status": 200,
    "body": [
     {
@@ -3204,18 +3204,18 @@
     }
    ]
   },
-  "GET /api/websites/:id/goals/stats?hostname=eq.www.example.com&referrer=eq.search.example&type=path&value=/pricing [1344h..672h]": {
+  "GET /api/websites/:id/goals/stats?hostname=eq.www.example.com&referrer=eq.search.example&type=path&value=/pricing [1366h..693h]": {
    "status": 200,
    "body": {
     "num": 8,
-    "total": 19
+    "total": 20
    }
   },
-  "GET /api/websites/:id/goals/stats?hostname=eq.www.example.com&referrer=eq.search.example&type=path&value=/pricing [672h..0h]": {
+  "GET /api/websites/:id/goals/stats?hostname=eq.www.example.com&referrer=eq.search.example&type=path&value=/pricing [693h..21h]": {
    "status": 200,
    "body": {
-    "num": 8,
-    "total": 34
+    "num": 9,
+    "total": 35
    }
   },
   "GET /api/websites/:id/goals/stats?hostname=eq.www.example.com&type=event&value=signup_done [1344h..672h]": {
@@ -3273,7 +3273,7 @@
     }
    ]
   },
-  "GET /api/websites/:id/journeys?hostname=eq.www.example.com&referrer=eq.search.example&steps=4 [672h..0h]": {
+  "GET /api/websites/:id/journeys?hostname=eq.www.example.com&referrer=eq.search.example&steps=4 [693h..21h]": {
    "status": 200,
    "body": [
     {
@@ -3298,7 +3298,7 @@
       null,
       null
      ],
-     "count": 8
+     "count": 9
     }
    ]
   },
@@ -3530,11 +3530,11 @@
     }
    ]
   },
-  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&referrer=eq.search.example&type=event [1344h..672h]": {
+  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&referrer=eq.search.example&type=event [1366h..693h]": {
    "status": 200,
    "body": []
   },
-  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&referrer=eq.search.example&type=event [672h..0h]": {
+  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&referrer=eq.search.example&type=event [693h..21h]": {
    "status": 200,
    "body": []
   },
@@ -3740,11 +3740,11 @@
     }
    ]
   },
-  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&type=event&utmSource=eq.newsletter [1344h..672h]": {
+  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&type=event&utmSource=eq.newsletter [1366h..693h]": {
    "status": 200,
    "body": []
   },
-  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&type=event&utmSource=eq.newsletter [672h..0h]": {
+  "GET /api/websites/:id/metrics?hostname=eq.www.example.com&limit=500&type=event&utmSource=eq.newsletter [693h..21h]": {
    "status": 200,
    "body": []
   },
@@ -5177,7 +5177,7 @@
     }
    }
   },
-  "GET /api/websites/:id/stats?hostname=eq.www.example.com&path=eq./pricing&referrer=eq.search.example [1344h..672h]": {
+  "GET /api/websites/:id/stats?hostname=eq.www.example.com&path=eq./pricing&referrer=eq.search.example [1366h..693h]": {
    "status": 200,
    "body": {
     "pageviews": 8,
@@ -5186,20 +5186,20 @@
     "bounces": 0,
     "totaltime": 0,
     "comparison": {
-     "pageviews": 1,
-     "visitors": 1,
-     "visits": 1,
+     "pageviews": 0,
+     "visitors": 0,
+     "visits": 0,
      "bounces": 0,
      "totaltime": 0
     }
    }
   },
-  "GET /api/websites/:id/stats?hostname=eq.www.example.com&path=eq./pricing&referrer=eq.search.example [672h..0h]": {
+  "GET /api/websites/:id/stats?hostname=eq.www.example.com&path=eq./pricing&referrer=eq.search.example [693h..21h]": {
    "status": 200,
    "body": {
-    "pageviews": 8,
-    "visitors": 8,
-    "visits": 8,
+    "pageviews": 9,
+    "visitors": 9,
+    "visits": 9,
     "bounces": 0,
     "totaltime": 0,
     "comparison": {
@@ -5279,7 +5279,7 @@
     }
    }
   },
-  "GET /api/websites/22222222-3333-4444-8555-666666666666/attribution?hostname=eq.blog.example.org&model=last-click&step=/&type=path [672h..0h]": {
+  "GET /api/websites/22222222-3333-4444-8555-666666666666/attribution?hostname=eq.blog.example.org&model=last-click&step=/&type=path [692h..20h]": {
    "status": 401,
    "body": {
     "error": {

@@ -128,7 +128,8 @@
     "withheld": {
       "journeys": 6,
       "visits": 10
-    }
+    },
+    "minVisits": 5
   },
   "warnings": []
 }

@@ -4,10 +4,10 @@ exit: 0
 Filtered: referrer is search.example
 · Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
 
-Goal path:/pricing, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Goal path:/pricing, 2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as every answer joined to how visitors arrived) (www.example.com)
                       period  previous  change
 sessions reaching it  <15     <15       -
-all sessions          34      19        +78.9%
+all sessions          35      20        +75.0%
 rate                  -       -
 · sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, restricted by the filter above)
 · 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept

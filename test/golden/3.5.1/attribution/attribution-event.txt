@@ -1,7 +1,7 @@
 exit: 0
 --- stdout
 ! privacy profile "attribution" (umami-harness.config.json): this answer joins events to how visitors arrived
-Attribution of event:signup_done (last-click), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Attribution of event:signup_done (last-click), 2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as every answer joined to how visitors arrived) (www.example.com)
 conversions: 15 occurrence(s), 15 session(s), 15 visit(s)
 
 Referrer domain:

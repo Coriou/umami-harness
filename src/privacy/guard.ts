@@ -88,7 +88,8 @@ export interface Journey {
 }
 export interface SanitizedJourneys {
   journeys: Journey[];
-  withheld: { journeys: number; visits: number };
+  /** visits: the withheld journeys' visits, null when under the minimum (a sum over one rare journey is its count). */
+  withheld: { journeys: number; visits: number | null };
   minVisits: number;
 }
 
@@ -112,7 +113,7 @@ export function sanitizeJourneys(body: unknown, min: number = JOURNEY_MIN_VISITS
       withheld.visits += count;
     }
   }
-  return { journeys: kept, withheld, minVisits: min };
+  return { journeys: kept, withheld: { journeys: withheld.journeys, visits: withheld.visits > 0 && withheld.visits < min ? null : withheld.visits }, minVisits: min };
 }
 
 export interface SegmentFilter {
@@ -177,7 +178,7 @@ export interface AttributionRow {
 }
 export interface SanitizedAttribution {
   dimensions: Record<string, AttributionRow[]>;
-  total: { pageviews: number; visitors: number; visits: number };
+  total: { pageviews: number | null; visitors: number | null; visits: number | null };
   minCount: number;
 }
 
@@ -187,7 +188,7 @@ export const fewerThan = (min: number): string => `(fewer than ${min} each)`;
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
  * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
- * Totals are kept (aggregates of aggregates).
+ * A total under `min` is withheld (null) like any small count.
  */
 export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): SanitizedAttribution {
   const b = isObj(body) ? body : {};
@@ -203,7 +204,12 @@ export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): San
     dimensions[d] = out;
   }
   const t = isObj(b.total) ? b.total : {};
-  return { dimensions, total: { pageviews: Number(t.pageviews) || 0, visitors: Number(t.visitors) || 0, visits: Number(t.visits) || 0 }, minCount: min };
+  // A total under the floor is a small count too (14 conversions in all says as much as one row of 14).
+  const floor = (v: unknown): number | null => {
+    const n = Number(v) || 0;
+    return n > 0 && n < min ? null : n;
+  };
+  return { dimensions, total: { pageviews: floor(t.pageviews), visitors: floor(t.visitors), visits: floor(t.visits) }, minCount: min };
 }
 
 /** An object of { key: count } with personal-looking keys merged into one WITHHELD key (realtime's urls and referrers). */

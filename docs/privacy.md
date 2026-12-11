@@ -18,8 +18,9 @@ consent-exempt analytics many sites rely on. The harness addresses three risks:
    (`client/http.ts`), which checks it against the active profile's allow-list **before** anything is sent.
    Anything not on the list is refused (default deny), with a reason.
 2. **An answer carries more than was asked.** Every answer goes through a sanitizer before anything else sees it:
-   realtime's per-visitor event list, `/api/me`'s echoed token, share ids, segment owner ids, personal-looking
-   values and rare journeys are dropped; identified-user ids are reduced to a count.
+   realtime's per-visitor event list, `/api/me`'s echoed token, share ids, owner ids and rare journeys are dropped;
+   personal-looking values (an e-mail, a phone number or a token in a path, a referrer, an event value or a segment
+   filter) are withheld; identified-user ids are reduced to a count.
 3. **Someone widens the view by accident.** A wider profile exists (`attribution`), but only the project owner can
    select it, in the config file, with an exact acknowledgement sentence. No flag, no environment variable and no
    library option selects a profile. Every answer under a wider profile says so.
@@ -70,7 +71,11 @@ What it changes in the commands:
   visitors from 1 to `minCount - 1` (default 5; `privacy.minCount` may only raise it) becomes `null`, with
   `"withheld": "<N"`, and what derives from it (a change, a share of step 1, a rate, a drop-off) goes with it. Zero is
   kept. In the attribution report, every channel under `minCount` is merged into one row
-  `(fewer than N each)`, and a personal-looking channel name is withheld.
+  `(fewer than N each)`, a personal-looking channel name is withheld, and a total under `minCount` is withheld too.
+- **Whole past days.** Every answer that used the unlock covers whole local days up to yesterday: `--days 7` reads
+  the 7 whole days to yesterday, `--to` today stops at yesterday, and a library period is snapped the same way. Two
+  runs a few minutes apart therefore read the same period, so the conversions in between cannot be isolated by
+  subtracting one answer from the other.
 
 ### Enabling it
 
@@ -140,7 +145,8 @@ Beyond the request guard:
 - **Name families**: a property whose name reads as an identifier (`userId`, `email`, `phone`…) or as acquisition
   (`utm_*`, `referrer`, `gclid`…) never has its values read, whatever the config says. `privacy.extraIdentifierNames`
   and `extraAcquisitionNames` add names; nothing removes one.
-- **Journeys** followed by fewer than 5 visits (`privacy.journeyMinVisits` may only raise it) are summed, never shown.
+- **Journeys** followed by fewer than 5 visits (`privacy.journeyMinVisits` may only raise it) are summed, never shown;
+  a sum under the minimum is withheld too.
 - **Segments** are applied by translating their filters into the allowed filter parameters; a segment with a
   `distinctId`, `city`, `region`, `query`, event or session-property filter is refused, and cohorts are never applied.
 
@@ -159,6 +165,17 @@ It does not guarantee:
 - what the key itself can do elsewhere. Use a least-privilege key (`provision agent`, then `doctor`).
 - that aggregates cannot be combined into something finer by someone with outside knowledge. Very small websites
   should keep journeys' threshold and, under attribution, `minCount` high.
+- that small counts cannot be recovered by **differencing**. Any suppression of small counts over windows the
+  caller chooses can be undone by subtracting two answers whose windows differ a little. Under attribution the
+  finest difference is one day (whole past days, above), so two answers for overlapping day ranges can still
+  isolate the conversions of one day; a site with few conversions a day should raise `minCount` or stay strict.
+- that a **narrow segment** stays anonymous under strict. Aggregate traffic by acquisition is part of the strict
+  contract, and `traffic`, `pages` and `sources` restricted by a segment or a filter show small counts as they are.
+  A segment narrow enough to select one visitor (a rare combination of country, device, browser and language, or a
+  UTM value sent to one recipient) therefore reads that visitor's pages and days. A segment whose filter value
+  looks personal (an e-mail, a phone number, a token) is refused; other narrow segments are not detected.
+- that **realtime** is coarse on a quiet site. With one visitor online, realtime's countries, URLs and referrers
+  describe that visitor. Small sites can turn it off: `"privacy": { "disabledCommands": ["realtime"] }`.
 - that your Umami instance collects only what you meant. The `privacy` command audits that: identified sessions,
   session properties, identifier-like and acquisition-like event properties, the recorder, non-production hostnames.
 - legal compliance. Whether your analytics need consent is a question for your own counsel; the tool keeps its own

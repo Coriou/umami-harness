@@ -393,7 +393,7 @@ describe("sanitizeResponse", () => {
 });
 
 describe("journeys", () => {
-  it("keeps sequences followed by at least the minimum, withholds and sums the rest", () => {
+  it("keeps sequences followed by at least the minimum, withholds the rest and sums them (unless the sum is small too)", () => {
     const body = [
       { e1: "/", e2: "/pricing", e3: null, count: 12 },
       { items: ["/", "signup_click"], count: 5 },
@@ -404,7 +404,7 @@ describe("journeys", () => {
     ];
     expect(sanitizeJourneys(body)).toEqual({
       journeys: [{ items: ["/", "/pricing", null], count: 12 }, { items: ["/", "signup_click"], count: 5 }, { items: ["/", "(withheld)"], count: 7 }],
-      withheld: { journeys: 2, visits: 3 },
+      withheld: { journeys: 2, visits: null }, // 3 visits in all: under the minimum, a small count itself
       minVisits: 5,
     });
     expect(sanitizeJourneys(body, 10).withheld).toEqual({ journeys: 4, visits: 15 });
