@@ -33,6 +33,8 @@ export const explicitPeriod = (args: ParsedArgs): boolean => ["days", "from", "t
 export const hostsArg = (args: ParsedArgs): HostChoice => (args.flags["all-hosts"] ? "all" : "production");
 
 export function filterArg(args: ParsedArgs): Filter | undefined {
+  // A referrer or UTM value sent to one recipient selects that visitor: refused on every command, like a page or a step.
+  for (const k of ["referrer", "utm-source"] as const) for (const v of (args.opts[k] ?? "").split(",")) refusePersonal(`--${k}`, v);
   const f: Filter = {
     ...(args.opts.segment !== undefined ? { segment: args.opts.segment } : {}),
     ...(args.opts.referrer !== undefined ? { referrer: args.opts.referrer } : {}),

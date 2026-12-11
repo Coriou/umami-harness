@@ -1,7 +1,7 @@
 /**
  * The personal-value rule end to end, through the CLI and the real client: ordinary pages, event names and
  * hostnames reach the answer whole; an event never reads as "never fired" because its name was withheld; goal,
- * journeys and funnel accept ordinary names.
+ * journeys and funnel accept ordinary names; a personal --utm-source or --referrer is refused on every command.
  */
 import { cpSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -81,5 +81,20 @@ describe("ordinary names are accepted as flags (no PERSONAL_VALUE refusal)", () 
     const r = await cli(argv);
     expect(r.env.error?.kind).not.toBe("privacy_guard");
     expect(r.urls.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a personal filter value is refused on every command, before any request", () => {
+  // traffic, pages and sources take acquisition filters in strict, so the value itself is refused; the event
+  // commands refuse any acquisition filter in strict (EVENTS_WITH_ACQUISITION), personal or not.
+  const commands = [["traffic"], ["pages"], ["sources"], ["pages", "--entry"]];
+  it.each(commands)("%s --utm-source / --referrer", async (...cmd) => {
+    for (const [flag, value] of [["--utm-source", "jane@example.com"], ["--utm-source", "ig,jane@example.com"], ["--referrer", "mail.example.com/?to=jane%40example.com"]] as const) {
+      const r = await cli([...cmd, flag, value]);
+      expect(r.code, `${cmd.join(" ")} ${flag}`).toBe(5);
+      expect(r.env.error).toMatchObject({ kind: "privacy_guard", code: "PERSONAL_VALUE" });
+      expect(JSON.stringify(r.env)).not.toContain("jane");
+      expect(r.urls).toEqual([]);
+    }
   });
 });
