@@ -1,0 +1,7 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: attribution joins conversions to how visitors arrived: it needs the "attribution" privacy profile
+  fix: only the project owner can enable it, in umami-harness.config.json: "privacy": { "profile": "attribution", "acknowledge": "I understand that attribution joins conversions to how visitors arrived, and that this may need consent." } (docs/privacy.md says what it unlocks; it may need consent)
+  policy: docs/analytics-policy.md

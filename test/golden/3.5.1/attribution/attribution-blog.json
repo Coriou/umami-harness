@@ -1,0 +1,37 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "attribution",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "blog",
+    "id": "22222222-3333-4444-8555-666666666666"
+  },
+  "privacy": {
+    "profile": "attribution",
+    "widened": true,
+    "affected": false,
+    "unlocked": [
+      "attribution-report",
+      "acquisition-on-events"
+    ],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "auth",
+    "code": "WEBSITE_NOT_READABLE",
+    "message": "GET /api/websites/22222222-3333-4444-8555-666666666666/attribution → HTTP 401 unauthorized: Unauthorized: the credential works (user \"lab-agent\"), but that user cannot view website \"blog\" (22222222-3333-4444-8555-666666666666)",
+    "fix": "make the user a member of the team that owns the website (as the Umami admin: umami-harness provision agent), or check websites.blog.id in umami-harness.config.json",
+    "status": 401,
+    "exitCode": 4
+  },
+  "warnings": []
+}

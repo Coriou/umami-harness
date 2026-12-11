@@ -111,6 +111,8 @@ export interface ClientOptions {
   valueProperties?: readonly string[];
   names?: NameFamilies;
   journeyMinVisits?: number;
+  /** The attribution profile's small-count floor (privacy.minCount). */
+  minCount?: number;
   fetch?: typeof fetch;
   env?: Readonly<Record<string, string | undefined>>;
   sleep?: (ms: number) => Promise<void>;
@@ -157,7 +159,7 @@ export interface UmamiClient {
 export function createUmamiClient(o: ClientOptions): UmamiClient {
   const {
     baseUrl, websiteId, auth, flavor = "self-hosted", profile = STRICT, valueProperties = [], names = nameFamilies(),
-    journeyMinVisits = JOURNEY_MIN_VISITS, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now,
+    journeyMinVisits = JOURNEY_MIN_VISITS, minCount, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now,
     log = () => {}, maxTries = MAX_TRIES, timeoutMs = TIMEOUT_MS,
   } = o;
   const fetchImpl = o.fetch ?? defaultFetch(o.env ?? {});
@@ -265,7 +267,7 @@ export function createUmamiClient(o: ClientOptions): UmamiClient {
             throw fail({ kind: "upstream", code: "UMAMI_NOT_JSON", method, path, what: `→ HTTP ${res.status}: the body is not JSON`, status: res.status, fix: "the URL does not answer like an Umami instance (a proxy or login page?): check instance.url in the config" });
           }
         }
-        const clean = sanitizeResponse(path, parsed, { query, journeyMinVisits, segmentFields: profile.segmentFields });
+        const clean = sanitizeResponse(path, parsed, { query, journeyMinVisits, segmentFields: profile.segmentFields, ...(minCount ? { minCount } : {}) });
         return probe ? ({ status: res.status, body: clean, json: true } satisfies ProbeResult) : clean;
       }
       if (res.status === 401 && bearer && auth && !retried401 && (await auth.refresh(login, bearer))) {

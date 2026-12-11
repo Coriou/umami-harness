@@ -43,3 +43,11 @@ export function table(rows: readonly (readonly unknown[])[], { gap = "  " } = {}
 
 /** How a hostname scope reads: "all hostnames", "www.example.com, example.com", or a description. */
 export const hostsLabel = (hosts: readonly string[] | string): string => (hosts === "all" ? "all hostnames" : Array.isArray(hosts) ? hosts.join(", ") : String(hosts));
+
+/** A count that may be withheld (null under the attribution profile's small-count suppression): "<N". */
+export const fmtCount = (v: unknown, few: string): string => (v === null || v === undefined ? few : String(v));
+/** The label of a withheld count in an answer: "<minCount" when it was suppressed, else "-". */
+export const fewOf = (d: object): string => {
+  const s = (d as { suppressed?: { minCount?: number } }).suppressed;
+  return s?.minCount ? `<${s.minCount}` : "-";
+};

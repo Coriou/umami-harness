@@ -10,17 +10,19 @@ import { createUmamiClient, type ClientAuth, type UmamiClient } from "../client/
 import { credentialEnv, loadConfig, processEnv, selectWebsite, tokenCacheFor, type Env } from "../config/load.js";
 import { isCloud, type HarnessConfig, type LoadedConfig, type WebsiteConfig } from "../config/types.js";
 import { validateConfig } from "../config/validate.js";
+import { ACKNOWLEDGEMENTS } from "../config/spec.js";
 import { HarnessError, usageError } from "../errors.js";
 import { nameFamilies, type NameFamilies } from "../privacy/names.js";
-import { PROFILES, type Profile, type ProfileName } from "../privacy/profiles.js";
+import { MIN_COUNT, PROFILES, type Profile, type ProfileName } from "../privacy/profiles.js";
+import { suppressSmallCounts } from "../privacy/suppress.js";
 import type {
-  Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData,
+  AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData,
   PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData,
 } from "../report/build.js";
 import { readCatalogue } from "./catalogue/index.js";
 import { periodOf, type PeriodInput, type ResolvedPeriod } from "./period.js";
 import {
-  readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages,
+  readAttribution, readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages,
   readPrivacy, readRealtime, readSegmentList, readSegments, readSources, readStatus, readTraffic, type WebsiteContext,
 } from "./readers.js";
 import { buildScope, directFilters, pickSegment, type Hosts, type Scope } from "./segments.js";
@@ -78,6 +80,8 @@ export interface Harness {
   journeys(o?: Common & { steps?: number; startStep?: string; endStep?: string; filter?: Filter }): Promise<JourneysData>;
   realtime(o?: { hosts?: HostChoice }): Promise<RealtimeData>;
   privacy(o?: { period?: PeriodInput }): Promise<PrivacyData>;
+  /** Conversions credited to acquisition channels (attribution profile only; privacy_guard/PROFILE_REQUIRED otherwise). */
+  attribution(o: Common & { conversion: { type: "path" | "event"; value: string }; model?: "first-click" | "last-click" }): Promise<AttributionData>;
   /** The privacy flag of an answer (affected only when it used a capability the profile unlocks). */
   privacyFlag(affected?: boolean): PrivacyFlag;
   /** The secrets in use (for scrubbing output); never print them. */
@@ -105,6 +109,7 @@ export function connect(o: ConnectOptions = {}): Harness {
   const profileName = config.privacy.profile;
   const profile: Profile | undefined = PROFILES[profileName];
   if (!profile) throw new HarnessError({ kind: "config", code: "CONFIG_INVALID", message: `the privacy profile "${profileName}" is not available in this version of umami-harness`, fix: 'set privacy.profile to "strict"' });
+  const minCount = Math.max(MIN_COUNT, config.privacy.minCount ?? MIN_COUNT);
   const names: NameFamilies = nameFamilies({ extraIdentifierNames: config.privacy.extraIdentifierNames, extraAcquisitionNames: config.privacy.extraAcquisitionNames });
   const cloud = isCloud(config.instance);
   const baseUrl = baseUrlOf(config.instance);
@@ -116,7 +121,7 @@ export function connect(o: ConnectOptions = {}): Harness {
   const theClient = (): UmamiClient =>
     (client ??= createUmamiClient({
       baseUrl, flavor: cloud ? "cloud" : "self-hosted", websiteId: w.id, auth, profile, valueProperties: w.events.valueProperties, names,
-      journeyMinVisits: config.privacy.journeyMinVisits, env, log,
+      journeyMinVisits: config.privacy.journeyMinVisits, minCount, env, log,
       ...(o.fetch ? { fetch: o.fetch } : {}), ...(o.sleep ? { sleep: o.sleep } : {}), ...(o.now ? { now: o.now } : {}),
     }));
   const now = (): number => (o.now ?? Date.now)();
@@ -129,16 +134,29 @@ export function connect(o: ConnectOptions = {}): Harness {
   };
   const period = (p: PeriodInput | undefined): ResolvedPeriod => periodOf(p, { now: now(), tz: w.timezone, defaultDays: w.defaultDays });
   const hostsOf = (h: HostChoice | undefined): Hosts => (h === "all" || !w.hostnames.length ? "all" : w.hostnames);
-  /** A filter on an answer about events joins events to how visitors arrived: refused before any request. */
-  const noAcquisition = (command: string, f: Filter | undefined): void => {
+  /**
+   * A filter on an answer about events joins events to how visitors arrived. Under strict: refused before any
+   * request. Under attribution: allowed (on the list and --by day forms only), and the answer's small counts are
+   * withheld.
+   */
+  const noAcquisition = (command: string, f: Filter | undefined, refusedForm?: string): void => {
     const keys = given(f);
     if (!keys.length) return;
     const opts = keys.map((k) => FILTER_OPTIONS[k]).join(", ");
+    if (profile.name !== "strict" && !refusedForm) return;
     throw new HarnessError({
       kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION",
-      message: `${command} restricted by ${opts} would join events to how visitors arrived`,
-      fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)`,
+      message: `${command}${refusedForm ? ` ${refusedForm}` : ""} restricted by ${opts} would join events to how visitors arrived${refusedForm ? `, which even the "${profile.name}" profile does not offer` : ""}`,
+      fix: refusedForm ? `drop ${refusedForm}, or ${opts}` : `read that audience's traffic with traffic, pages or sources (${opts} works there)`,
     });
+  };
+  /** An answer restricted by acquisition under a wider profile: small counts withheld, flagged as affected. */
+  const affected = <T extends object>(data: T, f: Filter | undefined): T => {
+    if (!given(f).length) return data;
+    const out = suppressSmallCounts(data, minCount) as T & { filter?: object; meaning?: unknown; note?: unknown };
+    if (typeof out.note === "string") out.note = out.note.replace(/; never broken down by source$/, "; restricted by the filter above");
+    if (typeof out.meaning === "string") out.meaning = out.meaning.replace(/; never by source$/, "; restricted by the filter above").replace(/; aggregate, never by source\)/, "; aggregate, restricted by the filter above)");
+    return { ...out, ...(out.filter ? { filter: { ...out.filter, privacy: flag(true) } } : {}), privacy: flag(true) };
   };
   const scopeOf = async (f: Filter | undefined, hosts: Hosts): Promise<Scope | null> => {
     if (!given(f).length || !f) return null;
@@ -173,7 +191,16 @@ export function connect(o: ConnectOptions = {}): Harness {
 
     async status() {
       enabled("status");
-      return readStatus(theClient(), { now: now(), credentialKind: auth.kind, website: site, configuredIds: Object.values(config.websites).map((x) => x.id), fixHints: w.fixHints });
+      const data = await readStatus(theClient(), { now: now(), credentialKind: auth.kind, website: site, configuredIds: Object.values(config.websites).map((x) => x.id), fixHints: w.fixHints });
+      if (profile.name === "strict") return data;
+      return {
+        ...data,
+        findings: [...data.findings, {
+          code: "privacy_profile_widened", severity: "attention" as const,
+          message: `the "${profile.name}" privacy profile is active (${loaded.display}): it unlocks ${profile.unlocked.join(", ")}; answers that use it are flagged and their small counts withheld`,
+          suggestion: 'keep it only if the site\'s consent covers it; "privacy": { "profile": "strict" } turns it off',
+        }],
+      };
     },
     async segments() {
       enabled("segments");
@@ -199,10 +226,11 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async events(x = {}) {
       enabled("events");
-      noAcquisition("events", x.filter);
+      noAcquisition("events", x.filter, x.page !== undefined ? "--page" : undefined);
       const p = period(x.period);
+      const hosts = hostsOf(x.hosts);
       const cat = await readCatalogue(w.events.catalogue, loaded.root);
-      return readEvents(theClient(), { period: p, hosts: hostsOf(x.hosts), catalogue: cat.names, catalogueKind: cat.kind, rules: w.events, page: x.page ?? null });
+      return affected(await readEvents(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), catalogue: cat.names, catalogueKind: cat.kind, rules: w.events, page: x.page ?? null }), x.filter);
     },
     async eventProperties(x) {
       enabled("events");
@@ -214,8 +242,9 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async eventSeries(x = {}) {
       enabled("events");
-      noAcquisition("events", x.filter);
-      return readEventSeries(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), tz: w.timezone, page: x.page ?? null });
+      noAcquisition("events --by day", x.filter, x.page !== undefined ? "--page" : undefined);
+      const hosts = hostsOf(x.hosts);
+      return affected(await readEventSeries(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), tz: w.timezone, page: x.page ?? null }), x.filter);
     },
     async eventsByPage(x = {}) {
       enabled("events");
@@ -227,7 +256,8 @@ export function connect(o: ConnectOptions = {}): Harness {
       const { key: k, funnel } = funnelOf(x.name);
       if (!funnel.aggregate) throw usageError("MISSING_OPTION", `the funnel "${k}" has no aggregate form (only ordered): pass --ordered`);
       const p = period(x.period);
-      return readFunnel(theClient(), { period: p, hosts: hostsOf(x.hosts), funnel: { label: funnel.label, ...funnel.aggregate } });
+      const hosts = hostsOf(x.hosts);
+      return affected(await readFunnel(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), funnel: { label: funnel.label, ...funnel.aggregate } }), x.filter);
     },
     async orderedFunnel(x = {}) {
       enabled("funnel");
@@ -242,17 +272,20 @@ export function connect(o: ConnectOptions = {}): Harness {
         windowMinutes ??= funnel.ordered.windowMinutes;
         name = funnel.label;
       }
-      return readOrderedFunnel(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), steps, windowMinutes: windowMinutes ?? 60, name });
+      const hosts = hostsOf(x.hosts);
+      return affected(await readOrderedFunnel(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), steps, windowMinutes: windowMinutes ?? 60, name }), x.filter);
     },
     async goal(x) {
       enabled("goal");
       noAcquisition("goal", x.filter);
-      return readGoal(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), goal: x.goal });
+      const hosts = hostsOf(x.hosts);
+      return affected(await readGoal(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), goal: x.goal }), x.filter);
     },
     async journeys(x = {}) {
       enabled("journeys");
       noAcquisition("journeys", x.filter);
-      return readJourneys(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), steps: x.steps ?? 4, startStep: x.startStep ?? null, endStep: x.endStep ?? null });
+      const hosts = hostsOf(x.hosts);
+      return affected(await readJourneys(theClient(), { period: period(x.period), hosts, scope: await scopeOf(x.filter, hosts), steps: x.steps ?? 4, startStep: x.startStep ?? null, endStep: x.endStep ?? null }), x.filter);
     },
     async realtime(x = {}) {
       enabled("realtime");
@@ -262,6 +295,19 @@ export function connect(o: ConnectOptions = {}): Harness {
       enabled("privacy");
       const p = x.period === undefined ? null : period(x.period);
       return readPrivacy(theClient(), { period: p, now: now(), website: site, names, ...(w.fixHints.privacy ? { fixHint: w.fixHints.privacy } : {}) });
+    },
+    async attribution(x) {
+      enabled("attribution");
+      if (profile.name !== "attribution") {
+        throw new HarnessError({
+          kind: "privacy_guard", code: "PROFILE_REQUIRED",
+          message: "attribution joins conversions to how visitors arrived: it needs the \"attribution\" privacy profile",
+          fix: `only the project owner can enable it, in ${loaded.display}: "privacy": { "profile": "attribution", "acknowledge": "${ACKNOWLEDGEMENTS.attribution}" } (docs/privacy.md says what it unlocks; it may need consent)`,
+        });
+      }
+      const hosts = hostsOf(x.hosts);
+      const data = await readAttribution(theClient(), { period: period(x.period), hosts, conversion: x.conversion, model: x.model ?? "last-click" });
+      return { ...data, privacy: flag(true) };
     },
   } satisfies Harness);
 }

@@ -1,0 +1,145 @@
+[
+ {
+  "name": "status",
+  "argv": [
+   "status"
+  ]
+ },
+ {
+  "name": "attribution-event",
+  "argv": [
+   "attribution",
+   "--event",
+   "signup_done"
+  ]
+ },
+ {
+  "name": "attribution-path-first-click",
+  "argv": [
+   "attribution",
+   "--path",
+   "/pricing",
+   "--model",
+   "first-click"
+  ]
+ },
+ {
+  "name": "attribution-blog",
+  "argv": [
+   "attribution",
+   "--path",
+   "/",
+   "--website",
+   "blog"
+  ]
+ },
+ {
+  "name": "events-utm-source",
+  "argv": [
+   "events",
+   "--utm-source",
+   "newsletter"
+  ]
+ },
+ {
+  "name": "events-by-day-referrer",
+  "argv": [
+   "events",
+   "--by",
+   "day",
+   "--days",
+   "7",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "goal-referrer",
+  "argv": [
+   "goal",
+   "--path",
+   "/pricing",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "funnel-referrer",
+  "argv": [
+   "funnel",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "funnel-ordered-utm-source",
+  "argv": [
+   "funnel",
+   "--ordered",
+   "--steps",
+   "path:/,path:/pricing",
+   "--utm-source",
+   "newsletter"
+  ]
+ },
+ {
+  "name": "journeys-referrer",
+  "argv": [
+   "journeys",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "journeys-segment",
+  "argv": [
+   "journeys",
+   "--segment",
+   "France"
+  ]
+ },
+ {
+  "name": "traffic-unaffected",
+  "argv": [
+   "traffic"
+  ]
+ },
+ {
+  "name": "events-event-refused",
+  "argv": [
+   "events",
+   "--event",
+   "signup_done",
+   "--utm-source",
+   "newsletter"
+  ]
+ },
+ {
+  "name": "events-page-refused",
+  "argv": [
+   "events",
+   "--page",
+   "/pricing",
+   "--referrer",
+   "search.example"
+  ]
+ },
+ {
+  "name": "realtime-refused",
+  "argv": [
+   "realtime",
+   "--utm-source",
+   "newsletter"
+  ]
+ },
+ {
+  "name": "attribution-bad-model",
+  "argv": [
+   "attribution",
+   "--event",
+   "signup_done",
+   "--model",
+   "linear"
+  ]
+ }
+]

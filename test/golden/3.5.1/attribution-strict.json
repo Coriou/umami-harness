@@ -1,0 +1,34 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "attribution",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "privacy_guard",
+    "code": "PROFILE_REQUIRED",
+    "message": "attribution joins conversions to how visitors arrived: it needs the \"attribution\" privacy profile",
+    "fix": "only the project owner can enable it, in umami-harness.config.json: \"privacy\": { \"profile\": \"attribution\", \"acknowledge\": \"I understand that attribution joins conversions to how visitors arrived, and that this may need consent.\" } (docs/privacy.md says what it unlocks; it may need consent)",
+    "policy": "docs/analytics-policy.md",
+    "exitCode": 5
+  },
+  "warnings": []
+}

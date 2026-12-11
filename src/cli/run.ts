@@ -17,6 +17,9 @@ import type { BaseContext, CommandDef, CommandResult, Prompt } from "./command.j
 import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
 import { asHarnessError, errorEnvelope, errorText, successEnvelope, type EnvelopeHead, type Warning } from "./envelope.js";
 import { commandHelp, generalHelp } from "./help.js";
+import { withFilterHead } from "./commands/traffic.js";
+import { renderFilter } from "../report/render.js";
+import type { FilterInfo } from "../report/build.js";
 
 export interface CliDeps {
   env?: Env;
@@ -123,7 +126,7 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
 
       // Before any request: an answer about events restricted to how visitors arrived joins events to acquisition.
       const filterGiven = FILTER_FLAGS.filter((f) => f in args.opts);
-      if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && harness.profile === "strict") {
+      if (filterGiven.length && EVENT_COMMANDS.includes(command.name) && (harness.profile === "strict" || command.name === "realtime")) {
         const opts = filterGiven.map((f) => `--${f}`).join(", ");
         throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
       }
@@ -131,6 +134,17 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
       secrets.push(...harness.secrets()); // a login may have added a token
     }
     if (head.umami && result.version !== undefined) head.umami = { ...head.umami, version: result.version ?? null };
+    // An event command restricted by how visitors arrived (only a wider profile lets it through) used the unlock.
+    const usedUnlock = EVENT_COMMANDS.includes(command.name) && FILTER_FLAGS.some((f) => f in args.opts);
+    if (usedUnlock && result.affected === undefined) {
+      const d = result.data as { filter?: FilterInfo; suppressed?: { withheld: number; note: string } } | null;
+      result = {
+        ...result,
+        affected: true,
+        text: withFilterHead(renderFilter(d?.filter), result.text),
+        warnings: [...(result.warnings ?? []), ...(d?.suppressed?.withheld ? [{ code: "small_counts_withheld", message: `${d.suppressed.withheld} count(s) withheld: ${d.suppressed.note}` }] : [])],
+      };
+    }
     if (harness) head.privacy = harness.privacyFlag(result.affected ?? false);
     const allWarnings = [...warnings, ...(result.warnings ?? [])];
     if (pre.json) {

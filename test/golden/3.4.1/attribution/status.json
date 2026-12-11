@@ -1,0 +1,78 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "status",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "attribution",
+    "widened": true,
+    "affected": false,
+    "unlocked": [
+      "attribution-report",
+      "acquisition-on-events"
+    ],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "instance": {
+      "baseUrl": "http://lab.invalid",
+      "flavor": "self-hosted",
+      "heartbeat": true,
+      "version": {
+        "value": "3.4.1",
+        "source": "telemetry"
+      }
+    },
+    "credential": {
+      "kind": "api_key",
+      "username": "lab-agent",
+      "role": "view-only",
+      "isAdmin": false,
+      "authType": "api-key"
+    },
+    "websites": {
+      "atLeast": 1,
+      "listed": false,
+      "configured": 2,
+      "note": "this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)"
+    },
+    "website": {
+      "key": "shop",
+      "id": "11111111-2222-4333-8444-555555555555",
+      "readable": true,
+      "firstEvent": "2026-10-07T10:02:00.000Z",
+      "lastEvent": "2026-12-11T19:14:00.000Z",
+      "hoursSinceLastEvent": 0.3,
+      "productionViewsLast24h": 6
+    },
+    "findings": [
+      {
+        "code": "website_not_listed",
+        "severity": "info",
+        "message": "website 11111111-2222-4333-8444-555555555555 is not in /api/websites for this user: this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)"
+      },
+      {
+        "code": "privacy_profile_widened",
+        "severity": "attention",
+        "message": "the \"attribution\" privacy profile is active (umami-harness.config.json): it unlocks attribution-report, acquisition-on-events; answers that use it are flagged and their small counts withheld",
+        "suggestion": "keep it only if the site's consent covers it; \"privacy\": { \"profile\": \"strict\" } turns it off"
+      }
+    ]
+  },
+  "warnings": []
+}

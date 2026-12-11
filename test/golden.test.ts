@@ -11,18 +11,21 @@ import { labFetch, loadLab } from "./lab.js";
 
 const HERE = import.meta.dirname;
 const PROJECT = join(HERE, "fixtures", "project");
+const PROJECT_ATTRIBUTION = join(HERE, "fixtures", "project-attribution");
 const CASES = JSON.parse(readFileSync(join(HERE, "golden", "cases.json"), "utf8")) as { name: string; argv: string[] }[];
+/** Cases run in the attribution project (privacy.profile "attribution", minCount 15): golden/<version>/attribution/. */
+const ATTRIBUTION_CASES = JSON.parse(readFileSync(join(HERE, "golden", "cases-attribution.json"), "utf8")) as { name: string; argv: string[] }[];
 const VERSIONS = ["3.4.1", "3.5.1"];
 /** A sentinel credential: it must never appear in any output. */
 export const SENTINEL_KEY = `umami_SENTINEL${"0123456789abcdefghijklmn"}`;
 const UPDATE = process.env.UPDATE_GOLDEN === "1";
 
-export async function runCase(version: string, argv: string[]) {
+export async function runCase(version: string, argv: string[], cwd: string = PROJECT) {
   const lab = loadLab(version);
   const { fetch, calls } = labFetch(lab);
   const stdout: string[] = [];
   const stderr: string[] = [];
-  const code = await runCli(argv, { env: { UMAMI_API_KEY: SENTINEL_KEY }, cwd: PROJECT, fetch, now: () => lab.now, sleep: async () => {}, stdout: (s) => void stdout.push(s), stderr: (s) => void stderr.push(s) });
+  const code = await runCli(argv, { env: { UMAMI_API_KEY: SENTINEL_KEY }, cwd, fetch, now: () => lab.now, sleep: async () => {}, stdout: (s) => void stdout.push(s), stderr: (s) => void stderr.push(s) });
   return { code, stdout: stdout.join("\n"), stderr: stderr.join("\n"), calls };
 }
 
@@ -37,22 +40,60 @@ function golden(file: string, actual: string): void {
   expect(actual).toBe(readFileSync(file, "utf8"));
 }
 
+async function check(version: string, name: string, argv: string[], cwd: string, dir: string): Promise<void> {
+  const text = await runCase(version, argv, cwd);
+  const json = await runCase(version, [...argv, "--json"], cwd);
+  for (const out of [text.stdout, text.stderr, json.stdout, json.stderr]) expect(out).not.toContain("SENTINEL");
+  const env = JSON.parse(json.stdout) as { schema: string; ok: boolean; error?: { exitCode: number } };
+  expect(env.schema).toBe(ENVELOPE_SCHEMA);
+  expect(json.code).toBe(text.code);
+  if (env.ok) {
+    expect(json.stderr).toBe("");
+    expect([0, 10]).toContain(json.code);
+  } else {
+    expect(env.error?.exitCode).toBe(json.code);
+  }
+  golden(join(dir, `${name}.txt`), normalise(`exit: ${text.code}\n--- stdout\n${text.stdout}\n--- stderr\n${text.stderr}\n`));
+  golden(join(dir, `${name}.json`), `${normalise(json.stdout)}\n`);
+}
+
 describe.each(VERSIONS)("golden outputs on lab %s", (version) => {
-  it.each(CASES)("$name", async ({ name, argv }) => {
-    const text = await runCase(version, argv);
-    const json = await runCase(version, [...argv, "--json"]);
-    for (const out of [text.stdout, text.stderr, json.stdout, json.stderr]) expect(out).not.toContain("SENTINEL");
-    const env = JSON.parse(json.stdout) as { schema: string; ok: boolean; error?: { exitCode: number } };
-    expect(env.schema).toBe(ENVELOPE_SCHEMA);
-    expect(json.code).toBe(text.code);
-    if (env.ok) {
-      expect(json.stderr).toBe("");
-      expect([0, 10]).toContain(json.code);
-    } else {
-      expect(env.error?.exitCode).toBe(json.code);
+  it.each(CASES)("$name", async ({ name, argv }) => check(version, name, argv, PROJECT, join(HERE, "golden", version)));
+});
+
+describe.each(VERSIONS)("golden outputs on lab %s, attribution profile", (version) => {
+  it.each(ATTRIBUTION_CASES)("$name", async ({ name, argv }) => check(version, name, argv, PROJECT_ATTRIBUTION, join(HERE, "golden", version, "attribution")));
+
+  it("every affected answer is flagged, its small counts withheld, and the strict refusals still hold", async () => {
+    const env = async (argv: string[]) => JSON.parse((await runCase(version, [...argv, "--json"], PROJECT_ATTRIBUTION)).stdout) as { ok: boolean; privacy: { affected: boolean; profile: string }; data: { suppressed?: { minCount: number }; privacy?: { affected: boolean } }; error?: { code: string } };
+    const goal = await env(["goal", "--path", "/pricing", "--referrer", "search.example"]);
+    expect(goal.privacy).toMatchObject({ profile: "attribution", affected: true });
+    expect(goal.data.suppressed?.minCount).toBe(15);
+    expect(goal.data.privacy?.affected).toBe(true);
+    expect((await env(["traffic"])).privacy.affected).toBe(false);
+    expect((await env(["attribution", "--event", "signup_done"])).privacy.affected).toBe(true);
+    for (const argv of [["events", "--event", "signup_done", "--utm-source", "x"], ["realtime", "--referrer", "x"]]) {
+      const r = await runCase(version, argv, PROJECT_ATTRIBUTION);
+      expect(r.code).toBe(5);
+      expect(r.calls).toEqual([]);
     }
-    golden(join(HERE, "golden", version, `${name}.txt`), normalise(`exit: ${text.code}\n--- stdout\n${text.stdout}\n--- stderr\n${text.stderr}\n`));
-    golden(join(HERE, "golden", version, `${name}.json`), `${normalise(json.stdout)}\n`);
+  });
+
+  it("a channel under minCount is merged, never named", async () => {
+    const a = JSON.parse((await runCase(version, ["attribution", "--path", "/pricing", "--model", "first-click", "--json"], PROJECT_ATTRIBUTION)).stdout) as { data: { dimensions: { rows: { name: string; sessions: number }[] }[] } };
+    const rows = a.data.dimensions.flatMap((d) => d.rows);
+    expect(rows.some((r) => r.name === "(fewer than 15 each)")).toBe(true);
+    for (const r of rows) if (r.name !== "(fewer than 15 each)") expect(r.sessions).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe("attribution under strict", () => {
+  it.each(VERSIONS)("lab %s: refused before any request, the fix quotes the sentence", async (version) => {
+    const r = await runCase(version, ["attribution", "--event", "signup_done"]);
+    expect(r.code).toBe(5);
+    expect(r.calls).toEqual([]);
+    expect(JSON.parse((await runCase(version, ["attribution", "--event", "signup_done", "--json"])).stdout).error.code).toBe("PROFILE_REQUIRED");
+    expect(r.stderr).toContain("I understand that attribution joins conversions to how visitors arrived, and that this may need consent.");
   });
 });
 

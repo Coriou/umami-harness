@@ -1,0 +1,35 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "attribution",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "attribution",
+    "widened": true,
+    "affected": false,
+    "unlocked": [
+      "attribution-report",
+      "acquisition-on-events"
+    ],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "usage",
+    "code": "BAD_VALUE",
+    "message": "--model is first-click or last-click (got \"linear\")",
+    "exitCode": 2
+  },
+  "warnings": []
+}

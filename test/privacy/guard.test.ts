@@ -437,7 +437,9 @@ describe("the rule table", () => {
       "plain-path", "refused-surface", "endpoint-allowlist", "website-binding", "scalar-params", "acquisition-on-events", "event-values-one-event",
       "event-values-name-families", "event-values-project-allowlist", "event-data-no-event", "param-allowlist", "suffix-repeat", "match-enum", "segments-type",
       "type-scope", "goal-shape", "funnel-shape", "funnel-filter-properties", "journey-shape", "metric-type", "distinct-id-count-only", "count-identified-scope",
+      "attribution-shape",
     ]);
+    expect(RULES.filter((r) => !r.profiles.includes("strict")).map((r) => r.id)).toEqual(["attribution-shape"]);
     expect(STRICT.unlocked).toEqual([]);
     expect(Object.isFrozen(STRICT) && Object.isFrozen(STRICT.endpoints) && Object.isFrozen(STRICT.metricTypes)).toBe(true);
   });

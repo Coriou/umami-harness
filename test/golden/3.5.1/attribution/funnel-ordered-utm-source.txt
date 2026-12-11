@@ -1,0 +1,14 @@
+exit: 0
+--- stdout
+! privacy profile "attribution" (umami-harness.config.json): this answer joins events to how visitors arrived
+Filtered: utmSource is newsletter
+· Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
+
+Ordered funnel, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com), window 60 min
+step           sessions  of step 1  dropped
+path:/         <15       -          -
+path:/pricing  0         -          <15
+· sessions that did each step after the previous ones, within 60 minutes of the previous step (Umami's funnel engine; aggregate, restricted by the filter above)
+· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
+--- stderr
+

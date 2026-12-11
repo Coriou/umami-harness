@@ -33,6 +33,15 @@ const ok = (method: string, path: string, query: Record<string, unknown> = {}, c
 
 const steps = (...s: unknown[]) => JSON.stringify(s);
 
+/** Under the attribution profile. */
+const ra = (ruleId: string, path: string, query: Record<string, unknown> = {}, note?: string): Reproduction => ({
+  ruleId, profile: "attribution", request: { method: "GET", path, query }, expect: "refused", ...(note ? { note } : {}),
+});
+const oka = (path: string, query: Record<string, unknown> = {}): Reproduction => ({
+  ruleId: "(none)", profile: "attribution", request: { method: "GET", path, query }, expect: "allowed",
+});
+const att = (q: Record<string, unknown> = {}) => ({ ...range, model: "last-click", type: "event", step: "signup_done", ...q });
+
 export const REPRODUCTIONS: readonly Reproduction[] = Object.freeze([
   r("plain-path", "GET", `${site("/stats")}?x=1`, range, undefined, "a query string inside the path"),
   r("plain-path", "GET", `${site("/%2e%2e/stats")}`, range),
@@ -89,4 +98,29 @@ export const REPRODUCTIONS: readonly Reproduction[] = Object.freeze([
   ok("GET", site("/event-data/values"), { ...range, eventName: "plan_select", propertyName: "size" }),
   ok("GET", site("/metrics"), { ...range, type: "distinctId", limit: 10000 }, { countIdentified: true }),
   ok("GET", site("/funnels/stats"), { ...range, steps: steps({ type: "path", value: "/a" }, { type: "event", value: "plan_select", filters: [{ property: "size", operator: "eq", value: "M" }] }), window: 60 }),
+  // attribution profile: what it unlocks, and what stays refused
+  oka(site("/attribution"), att()),
+  oka(site("/attribution"), att({ model: "first-click", type: "path", step: "/thank-you", hostname: "www.example.com" })),
+  oka(site("/metrics"), { ...range, type: "event", utmSource: "newsletter", hostname: "www.example.com" }),
+  oka(site("/events/series"), { ...range, unit: "day", timezone: "UTC", referrer: "eq.search.example", utmCampaign1: "eq.x", match: "all" }),
+  oka(site("/goals/stats"), { ...range, type: "event", value: "signup_done", utmMedium: "eq.email" }),
+  oka(site("/funnels/stats"), { ...range, steps: steps({ type: "path", value: "/" }, { type: "event", value: "signup_done" }), window: 60, utmSource: "eq.nl" }),
+  oka(site("/journeys"), { ...range, steps: 4, referrer: "eq.search.example" }),
+  ra("attribution-shape", site("/attribution"), att({ model: "linear" })),
+  ra("attribution-shape", site("/attribution"), att({ type: "revenue" })),
+  ra("attribution-shape", site("/attribution"), att({ step: "https://evil.example/x" })),
+  ra("attribution-shape", site("/attribution"), att({ type: "path", step: "signup_done" })),
+  ra("param-allowlist", site("/attribution"), att({ currency: "EUR" }), "revenue attribution is never asked"),
+  ra("acquisition-on-events", site("/attribution"), att({ utmSource: "eq.nl" }), "the report is not filtered by acquisition"),
+  ra("refused-surface", site("/reports/attribution"), range),
+  ra("refused-surface", site("/sessions"), range),
+  ra("acquisition-on-events", site("/event-data/events"), { ...range, utmSource: "eq.nl" }),
+  ra("acquisition-on-events", `/api/realtime/${W}`, { referrer: "eq.search.example" }),
+  ra("acquisition-on-events", site("/session-data/properties"), { ...range, utmCampaign: "eq.x" }),
+  ra("acquisition-on-events", site("/metrics"), { ...range, type: "event", utmContent: "eq.x" }, "only referrer and the UTM source, medium and campaign"),
+  ra("acquisition-on-events", site("/metrics"), { ...range, type: "event", channel: "eq.paid" }),
+  ra("acquisition-on-events", site("/goals/stats"), { ...range, type: "event", value: "signup_done", utmTerm: "eq.x" }),
+  ra("param-allowlist", site("/events/series"), { ...range, unit: "day", timezone: "UTC", event: "signup_done" }),
+  ra("website-binding", `/api/websites/${OTHER}/attribution`, att()),
+  r("refused-surface", "GET", site("/attribution"), att(), undefined, "strict: the attribution report is refused"),
 ]);

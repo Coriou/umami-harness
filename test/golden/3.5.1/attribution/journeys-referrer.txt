@@ -1,0 +1,16 @@
+exit: 0
+--- stdout
+! privacy profile "attribution" (umami-harness.config.json): this answer joins events to how visitors arrived
+Filtered: referrer is search.example
+· Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
+
+Journeys (first 4 hits), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+visits  sequence
+<15     /signup
+<15     /
+<15     /pricing
+withheld: 0 rarer sequence(s), 0 visit(s)
+· the most common sequences of a visit's first 4 hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than 5 visits is withheld (it would describe a person, not a common path); restricted by the filter above
+· 3 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
+--- stderr
+

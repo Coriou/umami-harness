@@ -1,0 +1,6 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: events --event restricted by how visitors arrived is not offered, even by the "attribution" profile (property names and values per channel come close to per-visitor data)
+  fix: use the events list or --by day with the filter

@@ -1,0 +1,6 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: realtime restricted by --utm-source would join events to how visitors arrived
+  fix: read that audience's traffic with traffic, pages or sources (--utm-source works there)

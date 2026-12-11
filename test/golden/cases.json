@@ -462,5 +462,13 @@
    "--city",
    "Paris"
   ]
+ },
+ {
+  "name": "attribution-strict",
+  "argv": [
+   "attribution",
+   "--event",
+   "signup_done"
+  ]
  }
 ]

@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "instance": {
+    "url": "http://lab.invalid"
+  },
+  "dotenv": false,
+  "defaultWebsite": "shop",
+  "websites": {
+    "shop": {
+      "id": "11111111-2222-4333-8444-555555555555",
+      "hostnames": [
+        "www.example.com"
+      ],
+      "timezone": "Europe/Paris",
+      "events": {
+        "catalogue": {
+          "kind": "json",
+          "path": "events.json"
+        },
+        "known": [
+          {
+            "name": "share_click",
+            "reason": "the shared share button"
+          }
+        ],
+        "legacy": [
+          {
+            "prefix": "legacy_",
+            "reason": "the old banner, removed"
+          }
+        ],
+        "valueProperties": [
+          "plan",
+          "source",
+          "section",
+          "size"
+        ]
+      },
+      "funnels": {
+        "signup": {
+          "label": "Signup",
+          "aggregate": {
+            "pages": [
+              "/pricing"
+            ],
+            "steps": [
+              "pricing_view",
+              "plan_select",
+              "checkout_start",
+              "checkout_done"
+            ],
+            "side": [
+              "newsletter_subscribe"
+            ]
+          },
+          "ordered": {
+            "steps": [
+              "path:/pricing",
+              "event:plan_select",
+              "path:/checkout",
+              "event:checkout_start"
+            ],
+            "windowMinutes": 60
+          }
+        }
+      },
+      "fixHints": {
+        "events": "the catalogue is events.json",
+        "privacy": "see the lab's privacy notes"
+      }
+    },
+    "blog": {
+      "id": "22222222-3333-4444-8555-666666666666",
+      "hostnames": [
+        "blog.example.org"
+      ],
+      "timezone": "UTC"
+    }
+  },
+  "privacy": {
+    "profile": "attribution",
+    "acknowledge": "I understand that attribution joins conversions to how visitors arrived, and that this may need consent.",
+    "minCount": 15
+  }
+}

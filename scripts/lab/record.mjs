@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Record a lab fixture: run every golden case (test/golden/cases.json) through the BUILT CLI against a seeded local
- * lab, with a fetch that records each answer, and write test/fixtures/lab-<version>.json.
+ * Record a lab fixture: run every golden case through the BUILT CLI against a seeded local lab, with a fetch that
+ * records each answer, and write test/fixtures/lab-<version>.json. The cases: test/golden/cases.json in
+ * test/fixtures/project (strict), and test/golden/cases-attribution.json in test/fixtures/project-attribution.
  *
  *   pnpm build
  *   node scripts/lab/record.mjs --lab <seed output file> [--now ISO]
@@ -56,26 +57,34 @@ const recordingFetch = async (url, init = {}) => {
 };
 
 const { runCli } = await import(new URL("dist/cli/run.js", ROOT));
-const cases = JSON.parse(readFileSync(new URL("test/golden/cases.json", ROOT), "utf8"));
-const dir = mkdtempSync(join(tmpdir(), "umami-harness-record-"));
+const SETS = [
+  { cases: "test/golden/cases.json", project: "test/fixtures/project/" },
+  { cases: "test/golden/cases-attribution.json", project: "test/fixtures/project-attribution/" },
+];
+const env = { UMAMI_API_KEY: lab.agentKey };
+let failed = 0;
+const dirs = [];
 try {
-  cpSync(new URL("test/fixtures/project/", ROOT), dir, { recursive: true });
-  const configFile = join(dir, "umami-harness.config.json");
-  const config = JSON.parse(readFileSync(configFile, "utf8"));
-  config.instance = { url: lab.url };
-  writeFileSync(configFile, JSON.stringify(config, null, 2));
-  const env = { UMAMI_API_KEY: lab.agentKey };
-  let failed = 0;
-  for (const c of cases) {
-    for (const json of [false, true]) {
-      const out = [];
-      const code = await runCli([...c.argv, ...(json ? ["--json"] : [])], { env, cwd: dir, fetch: recordingFetch, now: () => NOW, sleep: async () => {}, stdout: (s) => out.push(s), stderr: (s) => out.push(s) });
-      if (code === 1) {
-        failed++;
-        process.stderr.write(`${c.name}: internal error\n${out.join("\n")}\n`);
+  for (const set of SETS) {
+    const cases = JSON.parse(readFileSync(new URL(set.cases, ROOT), "utf8"));
+    const dir = mkdtempSync(join(tmpdir(), "umami-harness-record-"));
+    dirs.push(dir);
+    cpSync(new URL(set.project, ROOT), dir, { recursive: true });
+    const configFile = join(dir, "umami-harness.config.json");
+    const config = JSON.parse(readFileSync(configFile, "utf8"));
+    config.instance = { url: lab.url };
+    writeFileSync(configFile, JSON.stringify(config, null, 2));
+    for (const c of cases) {
+      for (const json of [false, true]) {
+        const out = [];
+        const code = await runCli([...c.argv, ...(json ? ["--json"] : [])], { env, cwd: dir, fetch: recordingFetch, now: () => NOW, sleep: async () => {}, stdout: (s) => out.push(s), stderr: (s) => out.push(s) });
+        if (code === 1) {
+          failed++;
+          process.stderr.write(`${c.name}: internal error\n${out.join("\n")}\n`);
+        }
       }
+      process.stderr.write(`recorded ${c.name}\n`);
     }
-    process.stderr.write(`recorded ${c.name}\n`);
   }
   // Version detection's fallback probe (a lab with telemetry answers the version first, so the CLI never asks it).
   await recordingFetch(`${lab.url}/api/config`, { method: "GET", redirect: "manual" });
@@ -89,5 +98,5 @@ try {
   process.stderr.write(`wrote ${file.pathname}: ${Object.keys(responses).length} responses${failed ? `, ${failed} INTERNAL ERRORS` : ""}\n`);
   if (failed) process.exitCode = 1;
 } finally {
-  rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 }

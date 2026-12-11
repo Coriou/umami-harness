@@ -6,7 +6,7 @@
  */
 
 import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIdentifier, type NameMatcher } from "../privacy/names.js";
-import type { SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
+import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
 import type { Refusal } from "../core/segments.js";
 import { change, num, ratio, round, type Change } from "./format.js";
 
@@ -715,5 +715,37 @@ export function buildSegments({ segments, refusalOf }: { segments: readonly Sani
         createdAt: (s.createdAt as string | null | undefined) ?? null, updatedAt: (s.updatedAt as string | null | undefined) ?? null,
       };
     }),
+  };
+}
+
+/* ------------------------------------------------------------------ attribution (attribution profile only) */
+
+export const ATTRIBUTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  referrer: "Referrer domain", paidAds: "Paid ads (click ids)", utm_source: "UTM source", utm_medium: "UTM medium",
+  utm_campaign: "UTM campaign", utm_content: "UTM content", utm_term: "UTM term",
+});
+
+export interface AttributionData {
+  period: PeriodOut;
+  hostnames: HostScope;
+  conversion: { type: "path" | "event"; value: string };
+  model: "first-click" | "last-click";
+  meaning: string;
+  total: { occurrences: number; visitors: number; visits: number };
+  dimensions: { key: string; label: string; rows: { name: string; sessions: number }[] }[];
+  minCount: number;
+}
+
+export function buildAttribution(o: { period: PeriodOut; hosts: HostScope; conversion: AttributionData["conversion"]; model: AttributionData["model"]; answer: SanitizedAttribution }): AttributionData {
+  const a = o.answer;
+  return {
+    period: o.period,
+    hostnames: o.hosts,
+    conversion: o.conversion,
+    model: o.model,
+    meaning: `sessions that reached the conversion, each credited to the referrer, ad click id and UTM values of its ${o.model === "first-click" ? "first event" : "last event before the conversion"} (Umami's ${o.model} model; a session whose credited event carries none is not listed); values under ${a.minCount} are merged into one row; Umami lists the top 20 per dimension`,
+    total: { occurrences: a.total.pageviews, visitors: a.total.visitors, visits: a.total.visits },
+    dimensions: Object.entries(a.dimensions).map(([key, rows]) => ({ key, label: ATTRIBUTION_LABELS[key] ?? key, rows: rows.map((r) => ({ name: r.name, sessions: r.value })) })),
+    minCount: a.minCount,
   };
 }

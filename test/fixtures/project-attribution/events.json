@@ -1,0 +1,1 @@
+{ "events": ["signup_click", "signup_done", "plan_select", "video_play", "newsletter_subscribe", "pricing_view", "checkout_start", "checkout_done"] }

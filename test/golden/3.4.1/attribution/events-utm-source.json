@@ -1,0 +1,129 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "events",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "attribution",
+    "widened": true,
+    "affected": true,
+    "unlocked": [
+      "attribution-report",
+      "acquisition-on-events"
+    ],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "current": {
+        "start": "2026-11-13T19:30:00.000Z",
+        "end": "2026-12-11T19:30:00.000Z"
+      },
+      "previous": {
+        "start": "2026-10-16T19:29:59.999Z",
+        "end": "2026-11-13T19:29:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "counts = occurrences (not visitors)",
+    "catalogue": "json",
+    "events": [],
+    "neverFired": [
+      {
+        "name": "signup_click",
+        "previous": 0
+      },
+      {
+        "name": "signup_done",
+        "previous": 0
+      },
+      {
+        "name": "plan_select",
+        "previous": 0
+      },
+      {
+        "name": "video_play",
+        "previous": 0
+      },
+      {
+        "name": "newsletter_subscribe",
+        "previous": 0
+      },
+      {
+        "name": "pricing_view",
+        "previous": 0
+      },
+      {
+        "name": "checkout_start",
+        "previous": 0
+      },
+      {
+        "name": "checkout_done",
+        "previous": 0
+      }
+    ],
+    "uncatalogued": {
+      "known": [],
+      "legacy": [],
+      "unknown": []
+    },
+    "filter": {
+      "direct": [
+        {
+          "name": "utmSource",
+          "operator": "eq",
+          "value": "newsletter"
+        }
+      ],
+      "applied": "utmSource is newsletter",
+      "query": {
+        "hostname": "www.example.com",
+        "utmSource": "eq.newsletter"
+      },
+      "notes": [
+        "Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)"
+      ],
+      "privacy": {
+        "profile": "attribution",
+        "widened": true,
+        "affected": true,
+        "unlocked": [
+          "attribution-report",
+          "acquisition-on-events"
+        ],
+        "config": "umami-harness.config.json"
+      }
+    },
+    "suppressed": {
+      "minCount": 15,
+      "withheld": 0,
+      "note": "restricted by how visitors arrived: every count from 1 to 14 is withheld (null, \"<15\"), with what derives from it; totals are kept"
+    },
+    "privacy": {
+      "profile": "attribution",
+      "widened": true,
+      "affected": true,
+      "unlocked": [
+        "attribution-report",
+        "acquisition-on-events"
+      ],
+      "config": "umami-harness.config.json"
+    }
+  },
+  "warnings": []
+}

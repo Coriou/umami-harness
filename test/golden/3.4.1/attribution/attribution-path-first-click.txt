@@ -1,0 +1,32 @@
+exit: 0
+--- stdout
+! privacy profile "attribution" (umami-harness.config.json): this answer joins events to how visitors arrived
+Attribution of path:/pricing (first-click), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+conversions: 57 pageview(s), 57 session(s), 57 visit(s)
+
+Referrer domain:
+                        sessions
+  search.example        17
+  (fewer than 15 each)  15
+
+Paid ads (click ids):
+  none
+
+UTM source:
+  none
+
+UTM medium:
+  none
+
+UTM campaign:
+  none
+
+UTM content:
+  none
+
+UTM term:
+  none
+
+· sessions that reached the conversion, each credited to the referrer, ad click id and UTM values of its first event (Umami's first-click model; a session whose credited event carries none is not listed); values under 15 are merged into one row; Umami lists the top 20 per dimension
+--- stderr
+

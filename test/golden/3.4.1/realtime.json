@@ -34,36 +34,14 @@
     "last30Minutes": {
       "meaning": "topUrls and topReferrers count every event (pageviews and custom events) on that URL / from that referrer, not views; topCountries count visitors",
       "totals": {
-        "views": 6,
-        "visitors": 6,
+        "views": 0,
+        "visitors": 0,
         "events": 0,
-        "countries": 3
+        "countries": 0
       },
-      "topUrls": [
-        {
-          "value": "/",
-          "count": 3
-        },
-        {
-          "value": "/pricing",
-          "count": 3
-        }
-      ],
+      "topUrls": [],
       "topReferrers": [],
-      "topCountries": [
-        {
-          "value": "US",
-          "count": 1
-        },
-        {
-          "value": "GB",
-          "count": 1
-        },
-        {
-          "value": "JP",
-          "count": 1
-        }
-      ]
+      "topCountries": []
     }
   },
   "warnings": []

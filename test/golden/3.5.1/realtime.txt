@@ -1,8 +1,8 @@
 exit: 0
 --- stdout
 Active visitors, last 5 minutes: 0 (all hostnames: Umami's /active takes no filter)
-Last 30 minutes (www.example.com): 6 views, 6 visitors, 0 events, 3 countries
-  pages (events, incl. custom): / (3), /pricing (3)
+Last 30 minutes (www.example.com): 0 views, 0 visitors, 0 events, 0 countries
+  pages (events, incl. custom): -
   referrers (events, incl. custom): -
 --- stderr
 

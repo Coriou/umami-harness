@@ -1,0 +1,36 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "events",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "http://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "attribution",
+    "widened": true,
+    "affected": false,
+    "unlocked": [
+      "attribution-report",
+      "acquisition-on-events"
+    ],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "privacy_guard",
+    "code": "EVENTS_WITH_ACQUISITION",
+    "message": "events --event restricted by how visitors arrived is not offered, even by the \"attribution\" profile (property names and values per channel come close to per-visitor data)",
+    "fix": "use the events list or --by day with the filter",
+    "exitCode": 5
+  },
+  "warnings": []
+}

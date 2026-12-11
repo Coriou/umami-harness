@@ -1,0 +1,6 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: events --page restricted by --referrer would join events to how visitors arrived, which even the "attribution" profile does not offer
+  fix: drop --page, or --referrer

@@ -1,0 +1,15 @@
+exit: 0
+--- stdout
+· privacy profile "attribution" is active (umami-harness.config.json); this answer does not use it
+Traffic, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+             period      previous    change
+visitors     149         68          +119.1%
+visits       155         68          +127.9%
+views        288         144         +100.0%
+bounce rate  9.0%        16.2%       -7.1 pt
+avg visit    2 min 01 s  2 min 14 s  -9.6%
+views/visit  1.86        2.12        -12.3%
+
+· visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade
+--- stderr
+

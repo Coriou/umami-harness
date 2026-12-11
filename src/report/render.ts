@@ -2,11 +2,11 @@
 
 import { describeFilter } from "../core/segments.js";
 import type {
-  EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FilterInfo, Finding, FunnelData, FunnelStep, GoalData,
+  AttributionData, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FilterInfo, Finding, FunnelData, FunnelStep, GoalData,
   JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData, TrafficMetrics,
 } from "./build.js";
 import { PAGE_KINDS, TRAFFIC_MEANING, withHint } from "./build.js";
-import { fmtDuration, fmtPct, fmtPoints, hostsLabel, table } from "./format.js";
+import { fewOf, fmtCount, fmtDuration, fmtPct, fmtPoints, hostsLabel, table } from "./format.js";
 
 const METRIC_LABEL: Readonly<Record<keyof TrafficMetrics, string>> = {
   visitors: "visitors", visits: "visits", views: "views", bounceRate: "bounce rate", avgVisitSeconds: "avg visit", viewsPerVisit: "views/visit",
@@ -48,20 +48,21 @@ export function renderSources(s: SourcesData): string {
 
 export function renderEvents(e: EventsData, o: { fixHint?: string } = {}): string {
   const out = [`Events${e.page ? ` on ${e.page}` : ""}, ${e.period.label} (${hostsLabel(e.hostnames)}); ${e.meaning}`];
-  const fired = e.events.filter((x) => x.current || x.previous);
-  out.push(fired.length ? table([["event", "period", "previous", "change", ""], ...fired.map((x) => [x.name, String(x.current), String(x.previous), fmtPct(x.pct, x.current), x.status === "catalogue" ? "" : x.status === "unknown" && e.catalogue === "none" ? "uncatalogued" : x.status])]) : "no events");
+  const few = fewOf(e);
+  const fired = e.events.filter((x) => x.current !== 0 || x.previous !== 0);
+  out.push(fired.length ? table([["event", "period", "previous", "change", ""], ...fired.map((x) => [x.name, fmtCount(x.current, few), fmtCount(x.previous, few), x.current === null || x.previous === null ? "-" : fmtPct(x.pct, x.current), x.status === "catalogue" ? "" : x.status === "unknown" && e.catalogue === "none" ? "uncatalogued" : x.status])]) : "no events");
   const u = e.uncatalogued;
   if (e.catalogue === "none") {
     out.push("", "Never fired: not checked (no event catalogue is configured: events.catalogue in umami-harness.config.json)");
-    if (u.unknown.length) out.push(`· Uncatalogued: ${u.unknown.map((x) => `${x.name} (${x.count})`).join(", ")}`);
+    if (u.unknown.length) out.push(`· Uncatalogued: ${u.unknown.map((x) => `${x.name} (${fmtCount(x.count, few)})`).join(", ")}`);
   } else {
-    out.push("", `Never fired in the period (${e.neverFired.length} catalogue event(s)): ${e.neverFired.map((n) => (n.previous ? `${n.name} (${n.previous} before)` : n.name)).join(", ") || "none"}`);
+    out.push("", `Never fired in the period (${e.neverFired.length} catalogue event(s)): ${e.neverFired.map((n) => (n.previous !== 0 ? `${n.name} (${fmtCount(n.previous, few)} before)` : n.name)).join(", ") || "none"}`);
     if (u.unknown.length) {
-      out.push(`! Unknown uncatalogued: ${u.unknown.map((x) => `${x.name} (${x.count})`).join(", ")}`, `    fix: ${withHint("add it to the event catalogue, or to events.known in umami-harness.config.json with a reason, or remove the call", o.fixHint)}`);
+      out.push(`! Unknown uncatalogued: ${u.unknown.map((x) => `${x.name} (${fmtCount(x.count, few)})`).join(", ")}`, `    fix: ${withHint("add it to the event catalogue, or to events.known in umami-harness.config.json with a reason, or remove the call", o.fixHint)}`);
     }
   }
-  if (u.legacy.length) out.push(`· Legacy, not in the catalogue: ${u.legacy.map((x) => `${x.name} (${x.count})`).join(", ")}`);
-  if (u.known.length) out.push(`· Known, not in the catalogue: ${u.known.map((x) => `${x.name} (${x.count})`).join(", ")}`);
+  if (u.legacy.length) out.push(`· Legacy, not in the catalogue: ${u.legacy.map((x) => `${x.name} (${fmtCount(x.count, few)})`).join(", ")}`);
+  if (u.known.length) out.push(`· Known, not in the catalogue: ${u.known.map((x) => `${x.name} (${fmtCount(x.count, few)})`).join(", ")}`);
   return out.join("\n");
 }
 
@@ -81,7 +82,13 @@ export function renderEventSeries(s: EventSeriesData): string {
   const blocks: [number, number][] = [];
   for (let i = 0; i < s.days.length; i += size) blocks.push([i, Math.min(i + size, s.days.length)]);
   const head = ["event", "total", ...blocks.map(([a]) => (s.days[a] ?? "").slice(5))];
-  const rows = s.events.map((e) => [e.name, String(e.total), ...blocks.map(([a, b]) => String(e.counts.slice(a, b).reduce((x, y) => x + y, 0)))]);
+  const few = fewOf(s);
+  const block = (cs: (number | null)[]): string => {
+    if (cs.length === 1) return fmtCount(cs[0], few);
+    const known = cs.reduce<number>((x, y) => x + (y ?? 0), 0);
+    return cs.some((c) => c === null) ? `${known}+` : String(known);
+  };
+  const rows = s.events.map((e) => [e.name, fmtCount(e.total, few), ...blocks.map(([a, b]) => block(e.counts.slice(a, b)))]);
   out.push(table([head, ...rows]));
   if (size > 1) out.push("· each column is the 7 days from its date (MM-DD); --json has every day");
   return out.join("\n");
@@ -109,7 +116,8 @@ export function renderEventValues(r: EventValuesData): string {
 }
 
 export function renderFunnel(f: FunnelData): string {
-  const row = (s: FunnelStep) => [s.label, String(s.current), s.ofFirst === null ? "-" : `${s.ofFirst}%`, String(s.previous), fmtPct(s.pct, s.current)];
+  const few = fewOf(f);
+  const row = (s: FunnelStep) => [s.label, fmtCount(s.current, few), s.ofFirst === null ? "-" : `${s.ofFirst}%`, fmtCount(s.previous, few), s.current === null || s.previous === null ? "-" : fmtPct(s.pct, s.current)];
   return [
     `${f.name} path, ${f.period.label} (${hostsLabel(f.hostnames)})`,
     table([["step", "period", "of step 1", "previous", "change"], ...f.steps.map(row), ...f.side.map((s) => row({ ...s, label: `(side) ${s.label}` }))]),
@@ -120,7 +128,7 @@ export function renderFunnel(f: FunnelData): string {
 export function renderOrderedFunnel(f: OrderedFunnelData): string {
   return [
     `Ordered funnel${f.name ? ` ${f.name}` : ""}, ${f.period.label} (${hostsLabel(f.hostnames)}), window ${f.windowMinutes} min`,
-    table([["step", "sessions", "of step 1", "dropped"], ...f.steps.map((s) => [s.label, String(s.sessions), s.ofFirst === null ? "-" : `${s.ofFirst}%`, s.droppedFromPrevious === null ? "-" : String(s.droppedFromPrevious)])]),
+    table([["step", "sessions", "of step 1", "dropped"], ...f.steps.map((s) => [s.label, fmtCount(s.sessions, fewOf(f)), s.ofFirst === null ? "-" : `${s.ofFirst}%`, s.droppedFromPrevious === null ? (f.steps.indexOf(s) ? fewOf(f) : "-") : String(s.droppedFromPrevious)])]),
     `· ${f.meaning}`,
   ].join("\n");
 }
@@ -130,8 +138,8 @@ export function renderGoal(g: GoalData): string {
     `Goal ${g.goal.type}:${g.goal.value}, ${g.period.label} (${hostsLabel(g.hostnames)})`,
     table([
       ["", "period", "previous", "change"],
-      ["sessions reaching it", String(g.reached.current), String(g.reached.previous), fmtPct(g.reached.pct, g.reached.current)],
-      ["all sessions", String(g.sessions.current), String(g.sessions.previous), fmtPct(g.sessions.pct, g.sessions.current)],
+      ["sessions reaching it", fmtCount(g.reached.current, fewOf(g)), fmtCount(g.reached.previous, fewOf(g)), g.reached.pct === null && (g.reached.current === null || g.reached.previous === null) ? "-" : fmtPct(g.reached.pct, g.reached.current)],
+      ["all sessions", fmtCount(g.sessions.current, fewOf(g)), fmtCount(g.sessions.previous, fewOf(g)), g.sessions.pct === null && (g.sessions.current === null || g.sessions.previous === null) ? "-" : fmtPct(g.sessions.pct, g.sessions.current)],
       ["rate", g.rate.current === null ? "-" : `${g.rate.current}%`, g.rate.previous === null ? "-" : `${g.rate.previous}%`, ""],
     ]),
     `· ${g.meaning}`,
@@ -141,7 +149,7 @@ export function renderGoal(g: GoalData): string {
 export function renderJourneys(j: JourneysData): string {
   const out = [`Journeys (first ${j.steps} hits${j.startStep ? `, from ${j.startStep}` : ""}${j.endStep ? `, ending at ${j.endStep}` : ""}), ${j.period.label} (${hostsLabel(j.hostnames)})`];
   if (!j.journeys.length) out.push("none at or above the threshold");
-  else out.push(table([["visits", "sequence"], ...j.journeys.map((r) => [String(r.count), r.items.filter((x) => x !== null).join(" → ")])]));
+  else out.push(table([["visits", "sequence"], ...j.journeys.map((r) => [fmtCount(r.count, fewOf(j)), r.items.filter((x) => x !== null).join(" → ")])]));
   out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits} visit(s)`, `· ${j.meaning}`);
   return out.join("\n");
 }
@@ -213,4 +221,17 @@ export function renderFilter(filter: FilterInfo | undefined): string | null {
   if (!filter) return null;
   const head = filter.segment ? `Segment "${String(filter.segment.name)}" (${String(filter.segment.id)})` : "Filtered";
   return [`${head}: ${filter.applied}`, ...filter.notes.map((n) => `· ${n}`)].join("\n");
+}
+
+export function renderAttribution(a: AttributionData): string {
+  const out = [
+    `Attribution of ${a.conversion.type}:${a.conversion.value} (${a.model}), ${a.period.label} (${hostsLabel(a.hostnames)})`,
+    `conversions: ${a.total.occurrences} ${a.conversion.type === "path" ? "pageview(s)" : "occurrence(s)"}, ${a.total.visitors} session(s), ${a.total.visits} visit(s)`,
+  ];
+  for (const d of a.dimensions) {
+    out.push("", `${d.label}:`);
+    out.push(d.rows.length ? table([["", "sessions"], ...d.rows.map((r) => [`  ${r.name}`, String(r.sessions)])]) : "  none");
+  }
+  out.push("", `· ${a.meaning}`);
+  return out.join("\n");
 }

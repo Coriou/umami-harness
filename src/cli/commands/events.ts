@@ -1,4 +1,4 @@
-import { usageError } from "../../errors.js";
+import { HarnessError, usageError } from "../../errors.js";
 import { EVENT_NAME_RE, SITE_PATH_RE } from "../../config/spec.js";
 import { renderEventProperties, renderEventSeries, renderEvents, renderEventsByPage, renderEventValues } from "../../report/render.js";
 import { intOpt } from "../args.js";
@@ -28,10 +28,14 @@ export const events: CommandDef = {
     if (o.by === "page" && o.page !== undefined) throw usageError("CONFLICTING_OPTIONS", "--by page and --page are exclusive");
     if (o.page !== undefined && !SITE_PATH_RE.test(o.page)) throw usageError("BAD_VALUE", `--page takes a site path such as /pricing (got "${o.page}")`);
     if (o.limit !== undefined && o.by !== "page") throw usageError("OPTION_NOT_APPLICABLE", "--limit applies to events --by page only");
+    const filter = filterArg(args);
+    if (filter && (o.event !== undefined || o.by === "page")) {
+      const form = o.event !== undefined ? (args.flags.values ? "--event --values" : "--event") : "--by page";
+      throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `events ${form} restricted by how visitors arrived is not offered, even by the "${harness.profile}" profile (property names and values per channel come close to per-visitor data)`, fix: "use the events list or --by day with the filter" });
+    }
     const w = harness.config.config.websites[harness.website.key];
     const period = periodArg(args, harness, now, w?.defaultDays ?? 28);
     const hosts = hostsArg(args);
-    const filter = filterArg(args);
     const common = { period, hosts, ...(filter ? { filter } : {}) };
     const warn = (data: unknown) => standardWarnings(harness, "events", data, { allHosts: hosts === "all" });
     if (o.event !== undefined && args.flags.values) {
