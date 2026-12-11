@@ -12,6 +12,8 @@ import { type NameFamilies } from "../privacy/names.js";
 import { type Profile } from "../privacy/profiles.js";
 import { type Flavor } from "./flavor.js";
 export declare const MAX_TRIES = 4;
+/** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
+export declare const MAX_TRIES_500 = 2;
 export declare const TIMEOUT_MS = 30000;
 /** What the client needs from the auth module. */
 export interface ClientAuth {
@@ -44,7 +46,7 @@ export declare function parseUmamiError(text: string): {
     message: string | undefined;
     code: string | undefined;
 };
-export declare function backoffMs(attempt: number, retryAfterHeader?: string | null): number;
+export declare function backoffMs(attempt: number, retryAfterHeader?: string | null, now?: number): number;
 export interface ClientOptions {
     baseUrl: string;
     flavor?: Flavor;

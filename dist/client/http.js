@@ -17,6 +17,8 @@ import { authHeaders, urlPath } from "./flavor.js";
 import { createLimiter } from "./throttle.js";
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 export const MAX_TRIES = 4;
+/** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
+export const MAX_TRIES_500 = 2;
 export const TIMEOUT_MS = 30_000;
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_MAX_MS = 16_000;
@@ -74,10 +76,14 @@ export function parseUmamiError(text) {
         return { message: String(text ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) || undefined, code: undefined };
     }
 }
-export function backoffMs(attempt, retryAfterHeader) {
+export function backoffMs(attempt, retryAfterHeader, now = Date.now()) {
     const s = Number(retryAfterHeader);
     if (retryAfterHeader && Number.isFinite(s) && s > 0)
         return Math.min(s * 1000, BACKOFF_MAX_MS * 4);
+    // Retry-After may also be an HTTP date.
+    const at = retryAfterHeader && !Number.isFinite(s) ? Date.parse(retryAfterHeader) : NaN;
+    if (Number.isFinite(at) && at > now)
+        return Math.min(at - now, BACKOFF_MAX_MS * 4);
     return Math.min(BACKOFF_BASE_MS * 2 ** (attempt - 1), BACKOFF_MAX_MS);
 }
 const isJson = (text) => {
@@ -132,7 +138,12 @@ export function createUmamiClient(o) {
         if (status === 401) {
             return fail({ kind: "auth", code: "CREDENTIAL_REFUSED", method, path, what, status, tries, fix: "the credential was refused (revoked or mistyped?): check the key in the environment or .env; umami-harness doctor checks it" });
         }
-        return fail({ kind: "upstream", code: "UMAMI_ERROR", method, path, what, status, tries, fix: status === 429 || status >= 500 ? "Umami is overloaded or failing: retry later; if it persists, check the instance's health" : undefined });
+        return fail({
+            kind: "upstream", code: "UMAMI_ERROR", method, path, what, status, tries,
+            fix: status === 500
+                ? `Umami failed on this request (HTTP 500)${tries > 1 ? ` ${tries} times` : ""}: if other commands work, the request is the cause; report it with UMAMI_HARNESS_DEBUG=1 (no credential is printed)`
+                : status === 429 || status > 500 ? "Umami is overloaded or unavailable: retry later; if it persists, check the instance's health" : undefined,
+        });
     };
     const login = (username, password) => exchange("POST", "/api/auth/login", { body: { username, password }, anonymous: true });
     /** THE request function. Nothing reaches Umami except through here. */
@@ -206,9 +217,10 @@ export function createUmamiClient(o) {
             if (res.status === 401 && bearer && auth && !retried401 && (await auth.refresh(login, bearer))) {
                 return exchange(method, path, { ...x, retried401: true });
             }
-            if (RETRY_STATUSES.has(res.status) && attempt < maxTries) {
-                const wait = backoffMs(attempt, res.headers?.get?.("retry-after"));
-                log(`retry: ${method} ${path} answered ${res.status}; try ${attempt + 1}/${maxTries} in ${wait} ms`);
+            const tries = res.status === 500 ? Math.min(maxTries, MAX_TRIES_500) : maxTries;
+            if (RETRY_STATUSES.has(res.status) && attempt < tries) {
+                const wait = backoffMs(attempt, res.headers?.get?.("retry-after"), now());
+                log(`retry: ${method} ${path} answered ${res.status}; try ${attempt + 1}/${tries} in ${wait} ms`);
                 await sleep(wait);
                 continue;
             }
