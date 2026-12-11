@@ -362,7 +362,7 @@ describe("doctor", () => {
     const newer = await cli(["doctor"], { env, fetch: stub({ telemetry: "x('https://i.umami.is/a.png?v=3.9.0')" }).fetch });
     expect(newer.text).toContain("! instance.version: Umami 3.9.0 is newer than the newest tested");
     const probed = await cli(["doctor"], { env, fetch: stub({ telemetry: "" }).fetch });
-    expect(probed.text).toMatch(/instance\.version: Umami >=3\.5\.0 \(probed/);
+    expect(probed.text).toMatch(/! instance\.version: Umami >=3\.5\.0 \(telemetry is off, so the exact version is unknown/);
   });
 
   it("hostnames and data: none configured, silent, others, no data, stale, no production pageview, read errors", async () => {

@@ -111,6 +111,7 @@ Failure:
 | `status` | `website_not_listed` | info: the website is not in the user's listing (normal for a view-only team member on 3.4.x) |
 | `status` | `version_unsupported` | attention: Umami is older than the floor |
 | `status` | `version_untested` | attention: Umami is newer than the newest tested version |
+| `status` | `version_inexact` | info: telemetry is off, and the probes place Umami at 3.5.0 or newer without the exact version |
 | `status` | `data_stale` | attention: no data for longer than `staleHours` |
 | `status` | `production_stale` | attention: no pageview from the production hostnames in `staleHours` |
 | `status` | `privacy_profile_widened` | attention: a profile other than strict is active |

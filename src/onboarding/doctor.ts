@@ -261,6 +261,7 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
     if (version.value === "cloud") add({ id: "instance.version", status: "pass", message: "Umami Cloud (supported, unverified)" });
     else if (verdict === "version_unsupported") add({ id: "instance.version", status: "fail", message: `Umami ${version.value} is older than ${SUPPORTED_UMAMI.floor}, the oldest this harness supports (API keys and the report endpoints arrived in 3.4.0)`, fix: `upgrade Umami to ${SUPPORTED_UMAMI.floor} or newer` });
     else if (verdict === "version_untested") add({ id: "instance.version", status: "warn", message: `Umami ${version.value} is newer than the newest tested (${newest})`, fix: "check for a newer umami-harness; report anything that breaks" });
+    else if (verdict === "version_inexact") add({ id: "instance.version", status: "warn", message: `Umami ${version.value} (telemetry is off, so the exact version is unknown; tested: ${SUPPORTED_UMAMI.tested.join(", ")})`, fix: `nothing to do on a tested version; a release after ${newest} is untested` });
     else if (verdict === "unknown") add({ id: "instance.version", status: "warn", message: "the Umami version could not be detected (telemetry off and the probes inconclusive)", fix: `nothing to do if Umami is ${SUPPORTED_UMAMI.floor} or newer` });
     else add({ id: "instance.version", status: "pass", message: `Umami ${version.value} (${version.source === "telemetry" ? "exact" : "probed"}; tested: ${SUPPORTED_UMAMI.tested.join(", ")})` });
   } catch (e) {

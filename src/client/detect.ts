@@ -14,7 +14,8 @@ export interface UmamiVersion {
   source: "telemetry" | "probe" | "flavor" | "unknown";
 }
 
-export type VersionVerdict = "tested" | "version_untested" | "version_unsupported" | "unknown";
+/** version_inexact: a probe range (telemetry off) that holds tested versions and later ones alike. */
+export type VersionVerdict = "tested" | "version_inexact" | "version_untested" | "version_unsupported" | "unknown";
 
 export async function detectVersion(client: UmamiClient, o: { now?: () => number } = {}): Promise<UmamiVersion> {
   if (client.flavor === "cloud") return { value: "cloud", source: "flavor" };
@@ -42,7 +43,7 @@ export function versionVerdict(v: UmamiVersion): VersionVerdict {
   const newest = tested[tested.length - 1] ?? floor;
   if (v.value === "<3.4.0") return "version_unsupported";
   if (v.value === "3.4.x") return "tested";
-  if (v.value === ">=3.5.0") return "tested"; // a probe range cannot tell 3.5.1 from a later one
+  if (v.value === ">=3.5.0") return "version_inexact"; // a probe range cannot tell 3.5.1 from a later one
   if (/^\d+\.\d+\.\d+$/.test(v.value)) {
     if (compareVersions(v.value, floor) < 0) return "version_unsupported";
     if (tested.includes(v.value)) return "tested";

@@ -47,7 +47,7 @@ describe("Umami version detection", () => {
     expect(at("3.3.9")).toBe("version_unsupported");
     expect(at("<3.4.0")).toBe("version_unsupported");
     expect(at("3.4.x")).toBe("tested");
-    expect(at(">=3.5.0")).toBe("tested");
+    expect(at(">=3.5.0")).toBe("version_inexact"); // 3.5.1, or a later release nobody tested
     expect(at("cloud")).toBe("unknown");
   });
 });

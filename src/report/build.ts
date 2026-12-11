@@ -9,6 +9,7 @@ import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIde
 import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
 import type { Refusal } from "../core/segments.js";
 import { change, num, ratio, round, type Change } from "./format.js";
+import { SUPPORTED_UMAMI } from "../version.js";
 
 export type HostScope = readonly string[] | string;
 export interface PeriodOut {
@@ -605,6 +606,8 @@ export function buildStatus(o: StatusInput): StatusData {
   }
   if (o.versionVerdict === "version_untested" && o.version) {
     findings.push({ code: "version_untested", severity: "attention", message: `Umami ${o.version.value} is newer than the versions this harness was tested with`, suggestion: "check for a newer umami-harness; report anything that breaks" });
+  } else if (o.versionVerdict === "version_inexact" && o.version) {
+    findings.push({ code: "version_inexact", severity: "info", message: `Umami ${o.version.value}: telemetry is off, so the exact version is unknown (tested: ${SUPPORTED_UMAMI.tested.join(", ")})` });
   } else if (o.versionVerdict === "version_unsupported" && o.version) {
     findings.push({ code: "version_unsupported", severity: "attention", message: `Umami ${o.version.value} is older than this harness supports (3.4.0)`, suggestion: "upgrade Umami to 3.4.0 or newer" });
   }
