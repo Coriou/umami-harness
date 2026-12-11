@@ -179,11 +179,13 @@ export function visibilityText(websites: StatusData["websites"]): string {
   return `sees ${how}; least privilege NOT established by this listing: run \`umami-harness provision check\``;
 }
 
+const VERSION_SOURCE: Record<string, string> = { telemetry: "from the telemetry script", probe: "probed: telemetry is off", flavor: "Umami Cloud", unknown: "not detected" };
+
 export function renderStatus(s: StatusData): string {
   const w = s.website;
   const v = s.instance.version;
   return [
-    `Umami ${s.instance.baseUrl}${v ? ` (version ${v.value}, ${v.source})` : ""}: heartbeat ${s.instance.heartbeat ? "ok" : "FAILED"}`,
+    `Umami ${s.instance.baseUrl}${v ? ` (version ${v.value}, ${VERSION_SOURCE[v.source] ?? v.source})` : ""}: heartbeat ${s.instance.heartbeat ? "ok" : "FAILED"}`,
     `credential: ${s.credential.kind}, user "${s.credential.username}", role ${s.credential.role}${s.credential.isAdmin ? " (admin)" : ""}; ${visibilityText(s.websites)}`,
     w.readable
       ? `website ${w.key} (${w.id}): data ${w.firstEvent?.slice(0, 10) ?? "-"} → ${w.lastEvent?.replace("T", " ").slice(0, 16) ?? "-"} UTC (${w.hoursSinceLastEvent ?? "-"} h ago)${w.productionViewsLast24h === null ? "" : `; ${w.productionViewsLast24h} production view(s) in 24 h`}`

@@ -179,7 +179,7 @@ describe("status", () => {
   it("version findings: untested (newer) and unsupported (older)", () => {
     expect(codes({ version: { value: "9.0.0", source: "telemetry" }, versionVerdict: "version_untested" })).toEqual(["version_untested"]);
     expect(codes({ version: { value: "<3.4.0", source: "probe" }, versionVerdict: "version_unsupported" })).toEqual(["version_unsupported"]);
-    expect(renderStatus(buildStatus(statusInput({ version: { value: "3.5.1", source: "telemetry" } })))).toContain("(version 3.5.1, telemetry)");
+    expect(renderStatus(buildStatus(statusInput({ version: { value: "3.5.1", source: "telemetry" } })))).toContain("(version 3.5.1, from the telemetry script)");
   });
 });
 

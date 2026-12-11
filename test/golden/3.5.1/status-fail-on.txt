@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Umami https://lab.invalid (version 3.5.1, telemetry): heartbeat ok
+Umami https://lab.invalid (version 3.5.1, from the telemetry script): heartbeat ok
 credential: api_key, user "lab-agent", role view-only; sees at least 1 website(s); least privilege NOT established by this listing: run `umami-harness provision check`
 website shop (11111111-2222-4333-8444-555555555555): data 2026-10-07 → 2026-12-11 19:15 UTC (0.3 h ago); 6 production view(s) in 24 h
 --- stderr
