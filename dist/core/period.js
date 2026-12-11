@@ -39,6 +39,20 @@ export function startOfDay(ymd, tz) {
         throw usageError("BAD_VALUE", `not a calendar date: "${ymd}"`);
     let t = utc - tzOffsetMs(utc, tz);
     t = utc - tzOffsetMs(t, tz); // the offset at the local midnight itself (DST days)
+    if (localDate(t, tz) !== ymd) {
+        // Local midnight does not exist (clocks jump forward at 00:00, west of UTC): the day starts at the jump. Search
+        // the first minute that is already on `ymd`.
+        let lo = t;
+        let hi = t + 3 * 3_600_000;
+        while (hi - lo > 60_000) {
+            const mid = lo + Math.floor((hi - lo) / 120_000) * 60_000;
+            if (localDate(mid, tz) === ymd)
+                hi = mid;
+            else
+                lo = mid;
+        }
+        t = hi;
+    }
     return t;
 }
 /** "HH:MM" of instant `t` in `tz`. */

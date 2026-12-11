@@ -36,7 +36,7 @@ export function versionVerdict(v) {
     if (v.value === "3.4.x")
         return "tested";
     if (v.value === ">=3.5.0")
-        return "tested"; // a probe range cannot tell 3.5.1 from a later one
+        return "version_inexact"; // a probe range cannot tell 3.5.1 from a later one
     if (/^\d+\.\d+\.\d+$/.test(v.value)) {
         if (compareVersions(v.value, floor) < 0)
             return "version_unsupported";

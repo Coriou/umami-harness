@@ -10,7 +10,8 @@ export interface UmamiVersion {
     value: string;
     source: "telemetry" | "probe" | "flavor" | "unknown";
 }
-export type VersionVerdict = "tested" | "version_untested" | "version_unsupported" | "unknown";
+/** version_inexact: a probe range (telemetry off) that holds tested versions and later ones alike. */
+export type VersionVerdict = "tested" | "version_inexact" | "version_untested" | "version_unsupported" | "unknown";
 export declare function detectVersion(client: UmamiClient, o?: {
     now?: () => number;
 }): Promise<UmamiVersion>;

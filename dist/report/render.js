@@ -136,7 +136,7 @@ export function renderGoal(g) {
             ["", "period", "previous", "change"],
             ["sessions reaching it", fmtCount(g.reached.current, fewOf(g)), fmtCount(g.reached.previous, fewOf(g)), g.reached.pct === null && (g.reached.current === null || g.reached.previous === null) ? "-" : fmtPct(g.reached.pct, g.reached.current)],
             ["all sessions", fmtCount(g.sessions.current, fewOf(g)), fmtCount(g.sessions.previous, fewOf(g)), g.sessions.pct === null && (g.sessions.current === null || g.sessions.previous === null) ? "-" : fmtPct(g.sessions.pct, g.sessions.current)],
-            ["rate", g.rate.current === null ? "-" : `${g.rate.current}%`, g.rate.previous === null ? "-" : `${g.rate.previous}%`, ""],
+            ["rate", g.rate.current === null ? "-" : `${g.rate.current.toFixed(1)}%`, g.rate.previous === null ? "-" : `${g.rate.previous.toFixed(1)}%`, g.rate.current === null || g.rate.previous === null ? "" : fmtPoints((g.rate.current - g.rate.previous) / 100)],
         ]),
         `· ${g.meaning}`,
     ].join("\n");

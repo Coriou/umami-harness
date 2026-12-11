@@ -118,7 +118,8 @@ export async function runDoctor(o) {
     // credential.present, credential.format
     const names = config.credentials;
     const creds = credentialEnv(loaded, { env: o.env, ...(o.dotenvPath ? { dotenvPath: o.dotenvPath, cwd: o.cwd } : {}) });
-    o.addSecrets?.(...Object.values(creds.values).map((v) => v.value));
+    // Every credential value is scrubbed from the output except the username, which is not a secret (status prints it).
+    o.addSecrets?.(...Object.entries(creds.values).filter(([n]) => n !== config.credentials.usernameEnv).map(([, v]) => v.value));
     const where = (name) => (creds.values[name]?.source === "environment" ? "the environment" : creds.dotenvFile ? relative(o.cwd, creds.dotenvFile) || creds.dotenvFile : ".env");
     let auth = null;
     const present = [names.apiKeyEnv, ...(cloud ? [] : [names.usernameEnv, names.passwordEnv])].filter((n) => creds.values[n]);
@@ -250,6 +251,8 @@ export async function runDoctor(o) {
             add({ id: "instance.version", status: "fail", message: `Umami ${version.value} is older than ${SUPPORTED_UMAMI.floor}, the oldest this harness supports (API keys and the report endpoints arrived in 3.4.0)`, fix: `upgrade Umami to ${SUPPORTED_UMAMI.floor} or newer` });
         else if (verdict === "version_untested")
             add({ id: "instance.version", status: "warn", message: `Umami ${version.value} is newer than the newest tested (${newest})`, fix: "check for a newer umami-harness; report anything that breaks" });
+        else if (verdict === "version_inexact")
+            add({ id: "instance.version", status: "warn", message: `Umami ${version.value} (telemetry is off, so the exact version is unknown; tested: ${SUPPORTED_UMAMI.tested.join(", ")})`, fix: `nothing to do on a tested version; a release after ${newest} is untested` });
         else if (verdict === "unknown")
             add({ id: "instance.version", status: "warn", message: "the Umami version could not be detected (telemetry off and the probes inconclusive)", fix: `nothing to do if Umami is ${SUPPORTED_UMAMI.floor} or newer` });
         else
