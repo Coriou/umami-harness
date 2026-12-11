@@ -30,7 +30,13 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
 - `provision agent | check`: a least-privilege agent credential on a self-hosted instance (a view-only user in a
   team that owns only the configured websites, its API key written to `.env`, optionally the recorder off), with a
   dry run by default, an idempotent apply and a read-back.
-- The JSON envelope `umami-harness.v1`, typed errors, exit codes 0 to 7 and 10.
+- The JSON envelope `umami-harness.v1`, typed errors, exit codes 0 to 7 and 10. Every privacy refusal is
+  `privacy_guard`, exit 5: guard rules, per-visitor commands (`sessions`, `visitors`, …), too-fine breakdowns
+  (`sources --by city`) and flag values that read as one person's data.
+- A library: `connect()` is the only way in (no way to hand the guard a profile, rules or name families), returns
+  the `data` of the matching `--json` command, and the package root's exports are pinned by a test.
+- Supply chain: release actions pinned to commit SHAs, the build, the provenance attestation and the publish in
+  separate jobs (`gh attestation verify`).
 - Umami Cloud reads (API key, region): supported, unverified (built from Umami's docs and API client, no live test).
 - CI: lint, typecheck, unit and golden tests on recorded lab answers (3.4.1, 3.5.1), coverage, the generic-content
   guard, a pack-and-install job; an integration suite on fresh labs (3.4.0, 3.4.1, 3.5.1) and a weekly canary on the
