@@ -1,4 +1,4 @@
-/** `init`: set umami-harness up in this project (config, optional key in .env, agent skill, npm script), then doctor. */
+/** `init`: set umami-harness up in this project (config, optional key in .env, devDependency and npm script, the agent skill on request), then doctor. */
 import { relative } from "node:path";
 import { runDoctor, renderDoctor } from "../../onboarding/doctor.js";
 import { renderInit, runInit } from "../../onboarding/init.js";
@@ -8,7 +8,7 @@ import { exclusive } from "./common.js";
 export const init = {
     name: "init",
     needs: "none",
-    summary: "set umami-harness up in this project: config, key, agent skill, npm script, then doctor",
+    summary: "set umami-harness up in this project: config, key, devDependency and npm script, offers the agent skill, then doctor",
     synopsis: "[--url URL | --cloud [--region eu|us]] [--website-id UUID | --website-name NAME] [--key-env NAME | --key KEY] [--hostname H[,H]] [--timezone TZ] [--skill claude|agents|none] [--agents-md [FILE]] [--script NAME | --no-script] [--npx] [--yes] [--force] [--no-doctor]",
     options: [
         { name: "url", kind: "value", value: "URL", help: "the self-hosted Umami instance (default: detected from the tracker tag)" },

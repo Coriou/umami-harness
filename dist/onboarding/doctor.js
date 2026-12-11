@@ -152,7 +152,7 @@ export async function runDoctor(o) {
         else if (isGitIgnored(creds.dotenvFile, top))
             add({ id: "dotenv.ignored", status: "pass", message: `${rel} is git-ignored` });
         else
-            add({ id: "dotenv.ignored", status: "warn", message: `${rel} holds credentials and is not covered by a .gitignore`, fix: `add "${relative(top, creds.dotenvFile).split(sep).join("/")}" to ${join(relative(o.cwd, top) || ".", ".gitignore")}` });
+            add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is not covered by a .gitignore (one git add . commits the key)`, fix: `add "${relative(top, creds.dotenvFile).split(sep).join("/")}" to ${join(relative(o.cwd, top) || ".", ".gitignore")}` });
     }
     else {
         skip("dotenv.ignored", creds.dotenvFile ? `no ${relative(o.cwd, creds.dotenvFile) || creds.dotenvFile} file` : "dotenv is false");

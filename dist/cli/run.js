@@ -10,6 +10,24 @@ import { connect, privacyFlagOf, secretsOf } from "../core/harness.js";
 import { loadConfig, selectWebsite } from "../config/load.js";
 import { isCloud } from "../config/types.js";
 import { EXIT_CODES, HarnessError, usageError } from "../errors.js";
+/** The command within edit distance 2 of a mistyped one, if exactly one is that close. */
+function closest(word, names) {
+    const d = (a, b) => {
+        const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+            let prev = row[0];
+            row[0] = i;
+            for (let j = 1; j <= b.length; j++) {
+                const cur = row[j];
+                row[j] = Math.min(cur + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+                prev = cur;
+            }
+        }
+        return row[b.length];
+    };
+    const hits = names.filter((n) => d(word.toLowerCase(), n) <= 2);
+    return hits.length === 1 ? hits[0] : null;
+}
 /** Commands people (and agents) try for per-visitor questions: refused as privacy (exit 5), not as typos. */
 const PER_VISITOR = new Set(["sessions", "session", "visitors", "visitor", "users", "user", "events-raw", "raw-events", "replays", "replay", "recordings", "heatmaps", "heatmap", "ips", "ip", "profiles", "profile", "identify", "who"]);
 import { versionLine } from "../version.js";
@@ -71,8 +89,10 @@ export async function runCli(argv, deps = {}) {
                 fix: "this is the answer, not a syntax error: traffic counts visitors and visits; pages, sources and events answer the aggregate questions",
             });
         }
-        if (!command)
-            throw usageError("UNKNOWN_COMMAND", `unknown command "${name}"`, "umami-harness help lists them");
+        if (!command) {
+            const near = closest(name, commands.map((c) => c.name));
+            throw usageError("UNKNOWN_COMMAND", `unknown command "${name}"${near ? `; did you mean "${near}"?` : ""}`, "umami-harness help lists them");
+        }
         head.command = command.name;
         const at = argv.indexOf(name);
         const args = parseArgs([...argv.slice(0, at), ...argv.slice(at + 1)], command.name, command.options);
