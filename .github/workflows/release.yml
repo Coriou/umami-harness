@@ -1,0 +1,67 @@
+name: Release
+# Pushing a tag vX.Y.Z publishes the GitHub release: the tarball (what `npx --package=<url>` runs) and its SHA256SUMS.
+# Nothing is published to npm.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: The tag, package.json, src/version.ts and the CHANGELOG agree
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          test "$(node -p 'require("./package.json").version')" = "$V"
+          grep -q "HARNESS_VERSION = \"$V\"" src/version.ts
+          grep -q "^## \[$V\]" CHANGELOG.md
+          grep -q "releases/download/v$V/umami-harness-$V.tgz" README.md
+      - run: pnpm check
+      - name: dist/ is committed and up to date
+        run: pnpm check:dist
+      - name: Pack
+        run: pnpm pack --pack-destination "$RUNNER_TEMP"
+      - name: The tarball's dist/ is the committed dist/
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$RUNNER_TEMP/umami-harness-$V.tgz" -C "$RUNNER_TEMP/unpacked"
+          diff -r dist "$RUNNER_TEMP/unpacked/package/dist"
+          test -f "$RUNNER_TEMP/unpacked/package/assets/skill/SKILL.md"
+          test -f "$RUNNER_TEMP/unpacked/package/schema/config.schema.json"
+      - name: Smoke-install the tarball
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          cd "$RUNNER_TEMP"
+          npx --yes --package="file:$RUNNER_TEMP/umami-harness-$V.tgz" -- umami-harness --version | grep -q "umami-harness $V"
+      - name: Release notes and checksums
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          cd "$RUNNER_TEMP"
+          sha256sum "umami-harness-$V.tgz" > SHA256SUMS
+          TESTED=$(node -p 'require(process.argv[1]).SUPPORTED_UMAMI.tested.join(", ")' "$GITHUB_WORKSPACE/dist/version.js")
+          {
+            echo "Verified against Umami $TESTED (the integration suite, on fresh labs)."
+            echo
+            awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' "$GITHUB_WORKSPACE/CHANGELOG.md"
+            echo
+            echo "Run it: \`npx --yes --package=https://github.com/${GITHUB_REPOSITORY}/releases/download/v$V/umami-harness-$V.tgz -- umami-harness init\`"
+          } > notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --title "umami-harness $V" --notes-file "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/umami-harness-$V.tgz" "$RUNNER_TEMP/SHA256SUMS"

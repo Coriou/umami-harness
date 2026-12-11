@@ -217,7 +217,8 @@ export async function runInit(o: InitOptions): Promise<InitData> {
     }
   }
   if (!id) {
-    throw usageError("MISSING_OPTION", `no website id found (no data-website-id in the project${key ? "" : ", and no API key to list the websites"})`, "pass --website-id UUID (Umami: Settings → Websites → the website → Website ID), or --key KEY to look it up");
+    const why = !key ? ", and no API key to list the websites" : listing ? ", and the key's user lists no website (Umami 3.4.x lists a team's websites to its owners and managers only)" : `, and the websites could not be listed (${listingError ?? "no answer"})`;
+    throw usageError("MISSING_OPTION", `no website id found (no data-website-id in the project${why})`, `pass --website-id UUID (Umami: Settings → Websites → the website → Website ID)${key ? "" : ", or --key KEY to look it up"}`);
   }
   if (!UUID_RE.test(id)) throw usageError("BAD_VALUE", `not a website id (a UUID): "${id}"`);
   const listed = listing?.find((w) => w.id.toLowerCase() === id?.toLowerCase()) ?? null;

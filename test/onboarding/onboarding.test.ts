@@ -467,6 +467,12 @@ describe("init", () => {
     expect(picked.code).toBe(2); // --json disables the prompt
   });
 
+  it("no id and an empty or failing listing: the error says why", async () => {
+    const env = { UMAMI_API_KEY: KEY };
+    expect((await cli(["init", "--url", URL_, "--no-doctor"], { env, fetch: stub({ websites: [] }).fetch })).err).toContain("the key's user lists no website (Umami 3.4.x");
+    expect((await cli(["init", "--url", URL_, "--no-doctor"], { env, fetch: stub({ websites: 500 }).fetch })).err).toContain("the websites could not be listed");
+  });
+
   it("a listing that fails is not fatal; an id outside the listing warns", async () => {
     const env = { UMAMI_API_KEY: KEY };
     const r = await cli(["init", "--url", URL_, "--website-id", OTHER, "--no-doctor"], { env, fetch: stub({ websites: 500 }).fetch });

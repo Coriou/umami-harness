@@ -1,0 +1,102 @@
+name: Integration
+# The built CLI against real Umami labs (Postgres 15 + Umami), freshly seeded with synthetic data (scripts/lab).
+# The matrix is every Umami version this release is verified against; the weekly canary runs the newest image
+# and opens an issue when it breaks.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    name: umami ${{ matrix.umami }}
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        umami: ["3.4.0", "3.4.1", "3.5.1"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Start the lab
+        env:
+          UMAMI_VERSION: ${{ matrix.umami }}
+          UMAMI_LAB_PORT: "3401"
+        run: |
+          for i in 1 2 3; do docker compose -p lab -f scripts/lab/compose.yml up -d --wait && break; sleep 10; done
+          # The heartbeat must be Umami's real JSON answer, not just a 200.
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3401/api/heartbeat | grep -q '"ok":true'; then exit 0; fi
+            sleep 2
+          done
+          docker compose -p lab -f scripts/lab/compose.yml logs umami | tail -50
+          exit 1
+      - name: Seed
+        run: node scripts/lab/seed.mjs --url http://127.0.0.1:3401 --out "$RUNNER_TEMP/lab.json" --now "$(date -u +%Y-%m-%dT%H:00:00Z)"
+      - name: Integration suite
+        run: UMAMI_LAB_FILE="$RUNNER_TEMP/lab.json" pnpm test:integration
+      - name: Lab logs
+        if: failure()
+        run: docker compose -p lab -f scripts/lab/compose.yml logs umami | tail -100
+
+  canary:
+    name: canary (umami latest)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Start the lab (latest)
+        env:
+          UMAMI_VERSION: latest
+          UMAMI_LAB_PORT: "3401"
+        run: |
+          for i in 1 2 3; do docker compose -p lab -f scripts/lab/compose.yml up -d --wait && break; sleep 10; done
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3401/api/heartbeat | grep -q '"ok":true'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Seed and run
+        id: run
+        run: |
+          node scripts/lab/seed.mjs --url http://127.0.0.1:3401 --out "$RUNNER_TEMP/lab.json" --now "$(date -u +%Y-%m-%dT%H:00:00Z)"
+          echo "version=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version' "$RUNNER_TEMP/lab.json")" >> "$GITHUB_OUTPUT"
+          UMAMI_LAB_FILE="$RUNNER_TEMP/lab.json" pnpm test:integration
+      - name: Open an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.run.outputs.version }}
+        run: |
+          title="Canary: the integration suite fails on Umami ${VERSION:-latest}"
+          if gh issue list --state open --search "in:title \"$title\"" --json number --jq 'length' | grep -qv '^0$'; then exit 0; fi
+          gh issue create --title "$title" --body "The weekly canary run failed against the newest Umami image: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. See docs/UPGRADING-UMAMI.md."
