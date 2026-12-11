@@ -27,10 +27,14 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    git clone --depth 1 --branch OLD https://github.com/umami-software/umami.git /tmp/umami-old
    git clone --depth 1 --branch NEW https://github.com/umami-software/umami.git /tmp/umami-new
    diff -ru /tmp/umami-old/src/app/api /tmp/umami-new/src/app/api | grep -E '^(\+\+\+|---|Only in)'
-   for f in lib/schema.ts lib/analytics-schema.ts lib/request.ts lib/api-key.ts lib/auth.ts; do diff -u /tmp/umami-old/src/$f /tmp/umami-new/src/$f; done
+   for f in lib/schema.ts lib/analytics-schema.ts lib/request.ts lib/api-key.ts lib/auth.ts lib/date.ts; do diff -u /tmp/umami-old/src/$f /tmp/umami-new/src/$f; done
    diff -ru /tmp/umami-old/src/permissions /tmp/umami-new/src/permissions
    diff -ru /tmp/umami-old/packages/mcp/src /tmp/umami-new/packages/mcp/src   # for the README's positioning
    ```
+
+   In `lib/date.ts`, check the unit rules (`getMinimumUnit`, `getAllowedUnits`): today a range over 7 calendar months
+   turns day buckets into month buckets, which is why the harness reads long `--by day` series in 90-day windows
+   (`DAY_SERIES_WINDOW_DAYS`, `src/core/period.ts`). A changed threshold changes that constant.
 
    For every **new route**, decide and record (in the pull request and in `docs/umami-api-verified.md`):
    a `refused` surface with its reason (`STRICT_REFUSED` in `src/privacy/profiles.ts`), an allow-list entry (only for
@@ -50,6 +54,11 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    pnpm build && node scripts/lab/record.mjs --lab /tmp/lab-new.json --now 2026-12-11T19:30:00Z
    ```
 
+   Keep both `--now` values exactly as written: the seed's data sits at fixed offsets from its `--now`, the recording
+   stores its own `--now`, and the goldens print dates derived from both, so the fixtures of every version stay
+   comparable only while these two instants are the ones the existing fixtures used (`now` in
+   `test/fixtures/lab-*.json`).
+
    Diff `test/fixtures/lab-X.Y.Z.json` against the previous version's fixture: every difference in an answer the
    reports read is a finding. Add `X.Y.Z` to `VERSIONS` in `test/golden.test.ts`, run
    `UPDATE_GOLDEN=1 pnpm vitest run test/golden.test.ts`, and review every golden diff as a contract change (a number
@@ -63,9 +72,22 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    UMAMI_LAB_FILE=/tmp/it-new.json pnpm test:integration
    ```
 
-6. **Re-check version detection**: `status --json` on the lab with telemetry on, and again with
-   `UMAMI_DISABLE_TELEMETRY=1` (the `/api/config` probe). Update `src/client/detect.ts` and its tests if the probes
-   changed.
+6. **Re-check version detection**, on the recording lab of step 4, with telemetry on and then off (the
+   `/api/config` probe). A scratch project from the seed output (it holds the lab's agent key: keep it in /tmp):
+
+   ```bash
+   mkdir -p /tmp/uh-detect && cd /tmp/uh-detect
+   jq '{version: 1, instance: {url: .url}, websites: {shop: {id: .websites.shop, hostnames: ["www.example.com"], timezone: "UTC"}}}' \
+     /tmp/lab-new.json > umami-harness.config.json
+   jq -r '"UMAMI_API_KEY=" + .agentKey' /tmp/lab-new.json > .env && chmod 600 .env
+   node "$OLDPWD/dist/cli/main.js" status --json | jq '.umami.version, .data.instance.version'   # telemetry on: exact
+   cd "$OLDPWD"
+   # The variable applies only to a re-created container:
+   UMAMI_DISABLE_TELEMETRY=1 UMAMI_VERSION=X.Y.Z UMAMI_LAB_PORT=3499 docker compose -p umami-lab-new -f scripts/lab/compose.yml up -d --force-recreate --wait
+   (cd /tmp/uh-detect && node "$OLDPWD/dist/cli/main.js" status --json | jq '.umami.version, .data.instance.version')   # probed
+   ```
+
+   Update `src/client/detect.ts` and its tests if the probes changed. Remove `/tmp/uh-detect` afterwards.
 
 7. **Record it.** Add NEW to `SUPPORTED_UMAMI.tested` (`src/version.ts`), to the matrix in
    `.github/workflows/integration.yml`, to the README's compatibility table, to the rows and facts of
