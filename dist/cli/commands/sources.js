@@ -1,7 +1,5 @@
-import { HarnessError, usageError } from "../../errors.js";
-/** Breakdowns refused for privacy (exit 5), not as typos: too fine, or per visitor. */
-const REFUSED_BREAKDOWNS = ["city", "region", "distinctid", "ip", "session", "sessions", "visitor", "visitors", "user", "users", "userid", "visitorid", "sessionid"];
-import { BREAKDOWNS, isBreakdown } from "../../report/build.js";
+import { checkBreakdown } from "../../core/harness.js";
+import { BREAKDOWNS } from "../../report/build.js";
 import { renderFilter, renderSources } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
@@ -18,12 +16,8 @@ export const sources = {
     ],
     async run({ args, harness, now }) {
         const by = args.opts.by;
-        if (by !== undefined && !isBreakdown(by)) {
-            if (REFUSED_BREAKDOWNS.includes(by.toLowerCase())) {
-                throw new HarnessError({ kind: "privacy_guard", code: "BREAKDOWN_REFUSED", message: `sources --by ${by} is never offered: a breakdown that fine singles visitors out`, fix: `this is the answer, not a syntax error; country, device, browser, os and language are offered` });
-            }
-            throw usageError("BAD_VALUE", `sources --by ${by} is not a breakdown; choose one of ${Object.keys(BREAKDOWNS).join(", ")}`);
-        }
+        if (by !== undefined)
+            checkBreakdown(by);
         const w = harness.config.config.websites[harness.website.key];
         const period = periodArg(args, harness, now, w?.defaultDays ?? 28);
         const limit = intOpt(args.opts, "limit", 10, { max: 500 });

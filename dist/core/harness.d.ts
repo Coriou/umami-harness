@@ -23,6 +23,8 @@ export interface PrivacyFlag {
     unlocked: string[];
     config: string;
 }
+/** A `sources` breakdown, or the refusal: privacy_guard for one that singles visitors out, usage for an unknown one. */
+export declare function checkBreakdown(by: string): asserts by is Breakdown;
 export interface ConnectOptions {
     cwd?: string;
     configPath?: string;
