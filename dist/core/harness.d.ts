@@ -120,6 +120,12 @@ export interface Harness {
     privacyFlag(affected?: boolean): PrivacyFlag;
     /** The secrets in use (for scrubbing output); never print them. */
     secrets(): string[];
+    /** The credential's user (GET /api/me): throws auth/CREDENTIAL_REFUSED when the credential is refused. */
+    whoami(): Promise<{
+        username: string | null;
+        role: string | null;
+        isAdmin: boolean;
+    }>;
 }
 export declare function connect(o?: ConnectOptions): Harness;
 /** The privacy flag of a loaded config (the envelope's `privacy`): affected only when the answer used an unlocked capability. */

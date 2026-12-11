@@ -3,6 +3,7 @@
  * is collected and reported in one run, each with its JSON path. Unknown keys are errors, with a suggestion.
  */
 import { HarnessError } from "../errors.js";
+import { HARNESS_VERSION } from "../version.js";
 import { nameFamilies } from "../privacy/names.js";
 import { ACKNOWLEDGEMENTS, CONFIG_FILE, CONFIG_SPEC } from "./spec.js";
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -203,7 +204,7 @@ export function validateConfig(raw, file = CONFIG_FILE) {
         kind: "config",
         code: notAcknowledged ? "CONFIG_PROFILE_NOT_ACKNOWLEDGED" : "CONFIG_INVALID",
         message: `${file} is not valid (${problems.length} problem${problems.length === 1 ? "" : "s"})\n${problems.map((x) => `  ${x.path}: ${x.message}`).join("\n")}`,
-        fix: "edit the file; the schema is at schema/config.schema.json and docs/configuration.md describes every key",
+        fix: `edit the file; every key is described at https://github.com/Coriou/umami-harness/blob/v${HARNESS_VERSION}/docs/configuration.md`,
     });
 }
 /** `line:column` (1-based) of a character offset in `text`. */

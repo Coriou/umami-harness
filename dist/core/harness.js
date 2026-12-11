@@ -95,6 +95,10 @@ export function connect(o = {}) {
         config: loaded,
         privacyFlag: flag,
         secrets: () => auth.secrets(),
+        async whoami() {
+            const me = (await theClient().get("/api/me"));
+            return { username: me?.user?.username ?? null, role: me?.user?.role ?? null, isAdmin: Boolean(me?.user?.isAdmin) };
+        },
         async status() {
             enabled("status");
             return readStatus(theClient(), { now: now(), credentialKind: auth.kind, website: site, configuredIds: Object.values(config.websites).map((x) => x.id), fixHints: w.fixHints });

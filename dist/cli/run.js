@@ -145,12 +145,40 @@ export async function runCli(argv, deps = {}) {
     catch (e) {
         if (harness)
             secrets.push(...harness.secrets());
-        const h = asHarnessError(e);
+        let h = asHarnessError(e);
+        if (harness && h.code === "WEBSITE_NOT_READABLE" && h.status === 401)
+            h = await disambiguate401(harness, h);
         const policyRef = configShown?.config.privacy.policyRef;
         if (pre.json)
             out(clean(JSON.stringify(errorEnvelope(head, h, warnings, h.kind === "privacy_guard" ? policyRef : undefined), null, 2)));
         else
             err(clean(errorText(h, { policyRef, debug: env.UMAMI_HARNESS_DEBUG === "1" })));
         return EXIT_CODES[h.kind];
+    }
+}
+/**
+ * Umami answers 401 both for a refused credential and for a user who cannot view the website. One GET /api/me
+ * tells which, so the error says what is actually wrong.
+ */
+async function disambiguate401(harness, h) {
+    const site = `website "${harness.website.key}" (${harness.website.id})`;
+    try {
+        const me = await harness.whoami();
+        return new HarnessError({
+            kind: "auth", code: "WEBSITE_NOT_READABLE", status: 401,
+            message: `${h.message}: the credential works (user "${me.username ?? "?"}"), but that user cannot view ${site}`,
+            fix: `make the user a member of the team that owns the website (as the Umami admin: umami-harness provision agent), or check websites.${harness.website.key}.id in ${harness.config.display}`,
+        });
+    }
+    catch (e) {
+        if (!(e instanceof HarnessError) || e.code !== "CREDENTIAL_REFUSED")
+            return h;
+        return new HarnessError({
+            kind: "auth", code: "CREDENTIAL_REFUSED", status: 401,
+            message: `the credential is refused by ${harness.instance.baseUrl} (${h.message}, and GET /api/me → HTTP 401)`,
+            fix: harness.credentialKind === "password"
+                ? "the username or password is wrong, or the user was removed: check the variables the config names (credentials.usernameEnv / passwordEnv)"
+                : `the key was revoked, mistyped, or belongs to another instance: put a working key in ${harness.config.config.credentials.apiKeyEnv} (environment or .env); umami-harness doctor checks it`,
+        });
     }
 }

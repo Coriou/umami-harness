@@ -1,4 +1,4 @@
-/** The read commands, in help order. Onboarding and provisioning commands join this list. */
+/** Every command, in help order: the read commands, then setup (onboarding and provisioning). */
 import type { CommandDef } from "../command.js";
 export declare const COMMANDS: readonly CommandDef[];
 /** Commands whose answers are about events: an acquisition filter there joins events to how visitors arrived. */
