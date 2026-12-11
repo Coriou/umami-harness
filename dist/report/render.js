@@ -1,0 +1,205 @@
+/** Report objects → text. Pure. The JSON shapes are the report objects themselves (docs/json-output.md). */
+import { describeFilter } from "../core/segments.js";
+import { PAGE_KINDS, TRAFFIC_MEANING, withHint } from "./build.js";
+import { fmtDuration, fmtPct, fmtPoints, hostsLabel, table } from "./format.js";
+const METRIC_LABEL = {
+    visitors: "visitors", visits: "visits", views: "views", bounceRate: "bounce rate", avgVisitSeconds: "avg visit", viewsPerVisit: "views/visit",
+};
+const fmtMetric = (k, v) => k === "bounceRate" ? `${(v * 100).toFixed(1)}%` : k === "avgVisitSeconds" ? fmtDuration(v) : k === "viewsPerVisit" ? v.toFixed(2) : String(v);
+export function renderTraffic(t, o = {}) {
+    const rows = [["", "period", "previous", "change"]];
+    for (const [k, m] of Object.entries(t.metrics)) {
+        rows.push([METRIC_LABEL[k], fmtMetric(k, m.current), fmtMetric(k, m.previous), k === "bounceRate" ? fmtPoints(m.current - m.previous) : fmtPct(m.pct, m.current)]);
+    }
+    const out = [`Traffic, ${t.period.label} (${hostsLabel(t.hostnames)})`, table(rows)];
+    if (t.series) {
+        out.push("", `By day${o.tz ? ` (${o.tz})` : ""}:`, table([["date", "views", "visitors"], ...t.series.map((d) => [d.date, String(d.views), String(d.visitors)])]));
+    }
+    out.push("", `· ${t.meaning ?? TRAFFIC_MEANING}`);
+    return out.join("\n");
+}
+export function renderPages(p) {
+    if (!p.rows.length)
+        return `${PAGE_KINDS[p.kind]}, ${p.period.label} (${hostsLabel(p.hostnames)}): none`;
+    return [
+        `Top ${PAGE_KINDS[p.kind]}, ${p.period.label} (${hostsLabel(p.hostnames)})`,
+        table([["page", "visitors", "visits", "views"], ...p.rows.map((r) => [r.path, String(r.visitors), String(r.visits), String(r.views)])]),
+        `· ${p.meaning}`,
+    ].join("\n");
+}
+export function renderSources(s) {
+    const out = [`Sources and audience, ${s.period.label} (${hostsLabel(s.hostnames)})`];
+    for (const b of s.breakdowns) {
+        out.push("", `${b.label}:`);
+        out.push(b.rows.length ? table([["", "visitors", "previous", "change"], ...b.rows.map((r) => [r.value, String(r.current), String(r.previous), fmtPct(r.pct, r.current)])]) : "  none");
+    }
+    out.push("", `· ${s.meaning}`);
+    return out.join("\n");
+}
+export function renderEvents(e, o = {}) {
+    const out = [`Events${e.page ? ` on ${e.page}` : ""}, ${e.period.label} (${hostsLabel(e.hostnames)}); ${e.meaning}`];
+    const fired = e.events.filter((x) => x.current || x.previous);
+    out.push(fired.length ? table([["event", "period", "previous", "change", ""], ...fired.map((x) => [x.name, String(x.current), String(x.previous), fmtPct(x.pct, x.current), x.status === "catalogue" ? "" : x.status === "unknown" && e.catalogue === "none" ? "uncatalogued" : x.status])]) : "no events");
+    const u = e.uncatalogued;
+    if (e.catalogue === "none") {
+        out.push("", "Never fired: not checked (no event catalogue is configured: events.catalogue in umami-harness.config.json)");
+        if (u.unknown.length)
+            out.push(`· Uncatalogued: ${u.unknown.map((x) => `${x.name} (${x.count})`).join(", ")}`);
+    }
+    else {
+        out.push("", `Never fired in the period (${e.neverFired.length} catalogue event(s)): ${e.neverFired.map((n) => (n.previous ? `${n.name} (${n.previous} before)` : n.name)).join(", ") || "none"}`);
+        if (u.unknown.length) {
+            out.push(`! Unknown uncatalogued: ${u.unknown.map((x) => `${x.name} (${x.count})`).join(", ")}`, `    fix: ${withHint("add it to the event catalogue, or to events.known in umami-harness.config.json with a reason, or remove the call", o.fixHint)}`);
+        }
+    }
+    if (u.legacy.length)
+        out.push(`· Legacy, not in the catalogue: ${u.legacy.map((x) => `${x.name} (${x.count})`).join(", ")}`);
+    if (u.known.length)
+        out.push(`· Known, not in the catalogue: ${u.known.map((x) => `${x.name} (${x.count})`).join(", ")}`);
+    return out.join("\n");
+}
+export function renderEventProperties(p) {
+    return [
+        `Properties of ${p.event}, ${p.period.label} (${hostsLabel(p.hostnames)})`,
+        p.properties.length ? table([["property", "type", "count"], ...p.properties.map((x) => [x.name, x.type, String(x.count)])]) : "none (the event carries no data, or did not fire)",
+        `· ${p.meaning}`,
+    ].join("\n");
+}
+/** Text: one column per day up to 14 days, else per 7-day block from the period's first day (the last may be shorter). */
+export function renderEventSeries(s) {
+    const out = [`Events per ${s.days.length > 14 ? "week" : "day"}, ${s.period.label} (${hostsLabel(s.hostnames)}${s.page ? `, page ${s.page}` : ""}); ${s.meaning}`];
+    if (!s.events.length)
+        return [...out, "no events"].join("\n");
+    const size = s.days.length > 14 ? 7 : 1;
+    const blocks = [];
+    for (let i = 0; i < s.days.length; i += size)
+        blocks.push([i, Math.min(i + size, s.days.length)]);
+    const head = ["event", "total", ...blocks.map(([a]) => (s.days[a] ?? "").slice(5))];
+    const rows = s.events.map((e) => [e.name, String(e.total), ...blocks.map(([a, b]) => String(e.counts.slice(a, b).reduce((x, y) => x + y, 0)))]);
+    out.push(table([head, ...rows]));
+    if (size > 1)
+        out.push("· each column is the 7 days from its date (MM-DD); --json has every day");
+    return out.join("\n");
+}
+export function renderEventsByPage(r) {
+    const out = [`Events per page, ${r.period.label} (${hostsLabel(r.hostnames)}); ${r.meaning}`];
+    for (const p of r.pages) {
+        out.push("", `${p.path}  (${p.views} views)`);
+        out.push(p.events.length ? table(p.events.map((e) => [`  ${e.name}`, String(e.count)])) : "  no custom events");
+    }
+    return out.join("\n");
+}
+export function renderEventValues(r) {
+    const out = [`Property values of ${r.event}, ${r.period.label} (${hostsLabel(r.hostnames)})`];
+    if (!r.properties.length)
+        out.push("none (the event carries no data, or did not fire)");
+    for (const p of r.properties) {
+        out.push("", `${p.name}  (${p.count} sent)`);
+        if (p.values)
+            out.push(p.values.length ? table(p.values.map((v) => [`  ${v.value}`, String(v.count)])) : "  no values");
+        else
+            out.push(`  values withheld: ${p.withheld}`);
+    }
+    out.push("", `· ${r.meaning}`);
+    return out.join("\n");
+}
+export function renderFunnel(f) {
+    const row = (s) => [s.label, String(s.current), s.ofFirst === null ? "-" : `${s.ofFirst}%`, String(s.previous), fmtPct(s.pct, s.current)];
+    return [
+        `${f.name} path, ${f.period.label} (${hostsLabel(f.hostnames)})`,
+        table([["step", "period", "of step 1", "previous", "change"], ...f.steps.map(row), ...f.side.map((s) => row({ ...s, label: `(side) ${s.label}` }))]),
+        `· ${f.note}`,
+    ].join("\n");
+}
+export function renderOrderedFunnel(f) {
+    return [
+        `Ordered funnel${f.name ? ` ${f.name}` : ""}, ${f.period.label} (${hostsLabel(f.hostnames)}), window ${f.windowMinutes} min`,
+        table([["step", "sessions", "of step 1", "dropped"], ...f.steps.map((s) => [s.label, String(s.sessions), s.ofFirst === null ? "-" : `${s.ofFirst}%`, s.droppedFromPrevious === null ? "-" : String(s.droppedFromPrevious)])]),
+        `· ${f.meaning}`,
+    ].join("\n");
+}
+export function renderGoal(g) {
+    return [
+        `Goal ${g.goal.type}:${g.goal.value}, ${g.period.label} (${hostsLabel(g.hostnames)})`,
+        table([
+            ["", "period", "previous", "change"],
+            ["sessions reaching it", String(g.reached.current), String(g.reached.previous), fmtPct(g.reached.pct, g.reached.current)],
+            ["all sessions", String(g.sessions.current), String(g.sessions.previous), fmtPct(g.sessions.pct, g.sessions.current)],
+            ["rate", g.rate.current === null ? "-" : `${g.rate.current}%`, g.rate.previous === null ? "-" : `${g.rate.previous}%`, ""],
+        ]),
+        `· ${g.meaning}`,
+    ].join("\n");
+}
+export function renderJourneys(j) {
+    const out = [`Journeys (first ${j.steps} hits${j.startStep ? `, from ${j.startStep}` : ""}${j.endStep ? `, ending at ${j.endStep}` : ""}), ${j.period.label} (${hostsLabel(j.hostnames)})`];
+    if (!j.journeys.length)
+        out.push("none at or above the threshold");
+    else
+        out.push(table([["visits", "sequence"], ...j.journeys.map((r) => [String(r.count), r.items.filter((x) => x !== null).join(" → ")])]));
+    out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits} visit(s)`, `· ${j.meaning}`);
+    return out.join("\n");
+}
+export function renderRealtime(r) {
+    const t = r.last30Minutes.totals;
+    const list = (xs) => xs.map((x) => `${x.value} (${x.count})`).join(", ") || "-";
+    return [
+        `Active visitors, last 5 minutes: ${r.activeVisitors.count} (${r.activeVisitors.scope})`,
+        `Last 30 minutes (${hostsLabel(r.hostnames)}): ${t.views} views, ${t.visitors} visitors, ${t.events} events, ${t.countries} countries`,
+        `  pages (events, incl. custom): ${list(r.last30Minutes.topUrls)}`,
+        `  referrers (events, incl. custom): ${list(r.last30Minutes.topReferrers)}`,
+    ].join("\n");
+}
+export const renderFindings = (findings, { infoFixes = false } = {}) => findings.flatMap((f) => [`${f.severity === "attention" ? "!" : "·"} ${f.message}`, ...((f.severity === "attention" || infoFixes) && f.suggestion ? [`    fix: ${f.suggestion}`] : [])]);
+/** "sees at least N website(s)" or "sees UNKNOWN website(s) (…)": never an exact count, never least privilege from the listing. */
+export function visibilityText(websites) {
+    const how = websites.listed ? `at least ${websites.atLeast} website(s)` : `UNKNOWN website(s) (at least ${websites.atLeast})`;
+    return `sees ${how}; least privilege NOT established by this listing: run \`umami-harness provision check\``;
+}
+export function renderStatus(s) {
+    const w = s.website;
+    const v = s.instance.version;
+    return [
+        `Umami ${s.instance.baseUrl}${v ? ` (version ${v.value}, ${v.source})` : ""}: heartbeat ${s.instance.heartbeat ? "ok" : "FAILED"}`,
+        `credential: ${s.credential.kind}, user "${s.credential.username}", role ${s.credential.role}${s.credential.isAdmin ? " (admin)" : ""}; ${visibilityText(s.websites)}`,
+        w.readable
+            ? `website ${w.key} (${w.id}): data ${w.firstEvent?.slice(0, 10) ?? "-"} → ${w.lastEvent?.replace("T", " ").slice(0, 16) ?? "-"} UTC (${w.hoursSinceLastEvent ?? "-"} h ago)${w.productionViewsLast24h === null ? "" : `; ${w.productionViewsLast24h} production view(s) in 24 h`}`
+            : `website ${w.key} (${w.id}): NOT readable with this credential`,
+        ...renderFindings(s.findings),
+    ].join("\n");
+}
+export function renderPrivacy(p) {
+    const att = p.findings.filter((f) => f.severity === "attention").length;
+    return [
+        `Privacy checks, ${p.period.label} (all hostnames): ${att ? `${att} need attention` : "ok"}${p.complete === false ? " (INCOMPLETE)" : ""}`,
+        `  identified users: ${p.checks.identifiedUsers.count}; session properties: ${p.checks.sessionProperties.length}; identifier-like event properties: ${p.checks.identifierEventProperties.length}; acquisition event properties: ${p.checks.acquisitionEventProperties.length}; recorder: ${p.checks.recorderEnabled ? "ENABLED" : "off"}`,
+        ...renderFindings(p.findings, { infoFixes: true }),
+    ].join("\n");
+}
+const sessionFilterText = (f) => describeFilter({ name: f.propertyName, operator: f.operator, value: f.value });
+export function renderSegments(r) {
+    if (!r.segments.length)
+        return "Saved segments and cohorts: none (create one in the Umami UI → Segments)";
+    const out = [`Saved segments and cohorts (${r.segments.length})`];
+    for (const s of r.segments) {
+        const join = s.match === "any" ? " OR " : " AND ";
+        out.push("", `${s.type} "${s.name}"  ${s.id}${s.updatedAt ? `  (updated ${String(s.updatedAt).slice(0, 10)})` : ""}`);
+        if (s.filters.length)
+            out.push(`  filters: ${s.filters.map(describeFilter).join(join)}`);
+        if (s.sessionPropertyFilters.length)
+            out.push(`  session properties: ${s.sessionPropertyFilters.map(sessionFilterText).join(join)}`);
+        if (s.action) {
+            const a = s.action;
+            out.push(`  action: ${a.type} ${a.value}${s.dateRange ? `, ${String(s.dateRange)}` : ""}`);
+        }
+        out.push(s.applicable ? `  applied by: --segment "${s.name}" on traffic, pages, sources` : `  NOT applied (${s.refusedBy}): ${s.refused}`);
+    }
+    out.push("", `· ${r.meaning}`);
+    return out.join("\n");
+}
+/** The lines that head a filtered traffic answer (null when unfiltered). */
+export function renderFilter(filter) {
+    if (!filter)
+        return null;
+    const head = filter.segment ? `Segment "${String(filter.segment.name)}" (${String(filter.segment.id)})` : "Filtered";
+    return [`${head}: ${filter.applied}`, ...filter.notes.map((n) => `· ${n}`)].join("\n");
+}

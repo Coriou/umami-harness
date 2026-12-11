@@ -1,0 +1,100 @@
+/**
+ * Report periods, as Umami wants them: epoch milliseconds, both ends inclusive.
+ *
+ *   { days: N }          [now − N days, now]; the previous period is the N days before it.
+ *   { from: D, to: D }   calendar days in the website's timezone, D at 00:00 to D' at 23:59:59.999 local time,
+ *                        both validated, D' at most today; the previous period is the same number of calendar
+ *                        days immediately before, also between local midnights (a DST change does not shift it).
+ *
+ * The previous period is always fetched with a SECOND explicit call: Umami's own `comparison` window differs
+ * between versions. Pure functions; `now` is injected.
+ */
+import { usageError } from "../errors.js";
+import { MAX_DAYS } from "../privacy/profiles.js";
+const DAY = 86_400_000;
+/** The offset of `tz` from UTC at instant `t`, in ms. */
+export function tzOffsetMs(t, tz) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+        .formatToParts(new Date(t))
+        .map((p) => [p.type, p.value]));
+    const wall = Date.UTC(+(parts.year ?? 0), +(parts.month ?? 1) - 1, +(parts.day ?? 1), +(parts.hour ?? 0), +(parts.minute ?? 0), +(parts.second ?? 0));
+    return wall - Math.floor(t / 1000) * 1000;
+}
+/** The instant of 00:00 local time on calendar day `ymd` (YYYY-MM-DD) in `tz`. */
+export function startOfDay(ymd, tz) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd ?? "");
+    if (!m)
+        throw usageError("BAD_VALUE", `not a date (YYYY-MM-DD): "${ymd}"`);
+    const utc = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    if (new Date(utc).toISOString().slice(0, 10) !== ymd)
+        throw usageError("BAD_VALUE", `not a calendar date: "${ymd}"`);
+    let t = utc - tzOffsetMs(utc, tz);
+    t = utc - tzOffsetMs(t, tz); // the offset at the local midnight itself (DST days)
+    return t;
+}
+/** "YYYY-MM-DD" of instant `t` in `tz`. */
+export function localDate(t, tz) {
+    return new Date(t + tzOffsetMs(t, tz)).toISOString().slice(0, 10);
+}
+/** The calendar day `n` days after `ymd` (negative: before); pure date arithmetic, no time zone. */
+export const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+const isResolved = (p) => !!p && typeof p === "object" && "current" in p && "previous" in p;
+/**
+ * @param o.days / o.from / o.to  the period (none: the last `defaultDays` days)
+ * @param o.tz  the website's IANA timezone
+ */
+export function resolvePeriod(o) {
+    const { days = null, from = null, to = null, now, tz, defaultDays = 28 } = o;
+    if ((from || to) && days !== null)
+        throw usageError("CONFLICTING_OPTIONS", "give --days or --from/--to, not both");
+    if (!from !== !to)
+        throw usageError("MISSING_OPTION", "--from and --to go together");
+    if (from && to) {
+        const startAt = startOfDay(from, tz);
+        startOfDay(to, tz);
+        if (to < from)
+            throw usageError("BAD_VALUE", `--from ${from} is after --to ${to}`);
+        const today = localDate(now, tz);
+        if (to > today)
+            throw usageError("BAD_VALUE", `--to ${to} is after today (${today}, ${tz}): a period with future days would compare a part-empty period with a full one`);
+        const n = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY) + 1;
+        if (n > MAX_DAYS)
+            throw usageError("BAD_VALUE", `the period is longer than ${MAX_DAYS} days`);
+        return {
+            current: { startAt, endAt: startOfDay(addDays(to, 1), tz) - 1 },
+            previous: { startAt: startOfDay(addDays(from, -n), tz), endAt: startAt - 1 },
+            label: `${from} → ${to} (${tz})`,
+            days: n,
+        };
+    }
+    const n = days ?? defaultDays;
+    if (!Number.isInteger(n) || n < 1 || n > MAX_DAYS)
+        throw usageError("BAD_VALUE", `--days must be an integer from 1 to ${MAX_DAYS}`);
+    const current = { startAt: now - n * DAY, endAt: now };
+    return {
+        current,
+        previous: { startAt: current.startAt - n * DAY - 1, endAt: current.startAt - 1 },
+        label: `last ${n} day(s), to ${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC`,
+        days: n,
+    };
+}
+/** A PeriodInput (library) resolved; undefined → the default. */
+export function periodOf(p, o) {
+    if (isResolved(p))
+        return p;
+    if (p && "from" in p)
+        return resolvePeriod({ from: p.from, to: p.to, ...o });
+    return resolvePeriod({ days: p && "days" in p ? p.days : null, ...o });
+}
+/** ISO strings of a range, for JSON output. */
+export const isoRange = (r) => ({ start: new Date(r.startAt).toISOString(), end: new Date(r.endAt).toISOString() });
+/** Every local day of a range, in order. */
+export function daysOf({ startAt, endAt }, tz) {
+    const days = [];
+    for (let t = startAt; t <= endAt + 1; t += 3_600_000) {
+        const d = localDate(Math.min(t, endAt), tz);
+        if (days[days.length - 1] !== d)
+            days.push(d);
+    }
+    return days;
+}

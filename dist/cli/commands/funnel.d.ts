@@ -1,0 +1,2 @@
+import type { CommandDef } from "../command.js";
+export declare const funnel: CommandDef;

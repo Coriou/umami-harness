@@ -1,0 +1,138 @@
+/**
+ * `connect()`: one website of one Umami instance, read through the guarded client under the config's privacy
+ * profile. The CLI is a thin layer over this. A caller cannot pick a profile except through a validated config:
+ * a config passed in is validated again.
+ */
+import { type ClientAuth } from "../client/http.js";
+import { type Env } from "../config/load.js";
+import { type LoadedConfig, type WebsiteConfig } from "../config/types.js";
+import { type ProfileName } from "../privacy/profiles.js";
+import type { Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "../report/build.js";
+import { type PeriodInput } from "./period.js";
+export type Filter = {
+    segment?: string;
+    referrer?: string[] | string;
+    utmSource?: string[] | string;
+};
+export type HostChoice = "production" | "all";
+/** How an answer relates to the privacy profile (the envelope's `privacy`, and `data.filter.privacy`). */
+export interface PrivacyFlag {
+    profile: ProfileName;
+    widened: boolean;
+    affected: boolean;
+    unlocked: string[];
+    config: string;
+}
+export interface ConnectOptions {
+    cwd?: string;
+    configPath?: string;
+    config?: LoadedConfig;
+    website?: string;
+    env?: Env;
+    /** Overrides the config's `dotenv` for this connection (the CLI's --dotenv). */
+    dotenvPath?: string;
+    fetch?: typeof fetch;
+    now?: () => number;
+    log?: (line: string) => void;
+    sleep?: (ms: number) => Promise<void>;
+}
+interface Common {
+    period?: PeriodInput;
+    hosts?: HostChoice;
+}
+export interface Harness {
+    readonly website: {
+        key: string;
+        id: string;
+        hostnames: readonly string[];
+        timezone: string;
+    };
+    readonly profile: ProfileName;
+    readonly credentialKind: ClientAuth["kind"];
+    readonly instance: {
+        flavor: "self-hosted" | "cloud";
+        baseUrl: string;
+    };
+    readonly config: LoadedConfig;
+    status(): Promise<StatusData>;
+    segments(): Promise<SegmentsData>;
+    traffic(o?: Common & {
+        byDay?: boolean;
+        filter?: Filter;
+    }): Promise<TrafficData>;
+    pages(o?: Common & {
+        kind?: "path" | "entry" | "exit";
+        limit?: number;
+        filter?: Filter;
+    }): Promise<PagesData>;
+    sources(o?: Common & {
+        by?: Breakdown;
+        limit?: number;
+        filter?: Filter;
+    }): Promise<SourcesData>;
+    events(o?: Common & {
+        page?: string;
+        filter?: Filter;
+    }): Promise<EventsData>;
+    eventProperties(o: Common & {
+        event: string;
+    }): Promise<EventPropertiesData>;
+    eventValues(o: Common & {
+        event: string;
+    }): Promise<EventValuesData>;
+    eventSeries(o?: Common & {
+        page?: string;
+        filter?: Filter;
+    }): Promise<EventSeriesData>;
+    eventsByPage(o?: Common & {
+        limit?: number;
+    }): Promise<EventsByPageData>;
+    funnel(o?: Common & {
+        name?: string;
+        filter?: Filter;
+    }): Promise<FunnelData>;
+    orderedFunnel(o?: Common & {
+        name?: string;
+        steps?: string[];
+        windowMinutes?: number;
+        filter?: Filter;
+    }): Promise<OrderedFunnelData>;
+    goal(o: Common & {
+        goal: {
+            type: "path" | "event";
+            value: string;
+        };
+        filter?: Filter;
+    }): Promise<GoalData>;
+    journeys(o?: Common & {
+        steps?: number;
+        startStep?: string;
+        endStep?: string;
+        filter?: Filter;
+    }): Promise<JourneysData>;
+    realtime(o?: {
+        hosts?: HostChoice;
+    }): Promise<RealtimeData>;
+    privacy(o?: {
+        period?: PeriodInput;
+    }): Promise<PrivacyData>;
+    /** The privacy flag of an answer (affected only when it used a capability the profile unlocks). */
+    privacyFlag(affected?: boolean): PrivacyFlag;
+    /** The secrets in use (for scrubbing output); never print them. */
+    secrets(): string[];
+}
+export declare function connect(o?: ConnectOptions): Harness;
+/** The dated caveats of a website that fall inside a period, for one command. */
+export declare function caveatsFor(w: Pick<WebsiteConfig, "caveats">, command: string, period: {
+    current: {
+        startAt: number;
+        endAt: number;
+    };
+    previous: {
+        startAt: number;
+    };
+} | null): {
+    code: "caveat";
+    message: string;
+}[];
+export {};

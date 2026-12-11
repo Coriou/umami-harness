@@ -1,0 +1,285 @@
+/**
+ * The reads behind every command: which guarded requests each one makes, and how their answers are combined
+ * (report/build.ts). Ported from the original CLI's readers, with the project knobs (time zone, hostnames,
+ * funnels, catalogue) passed in instead of constants.
+ */
+import { HarnessError } from "../errors.js";
+import { BREAKDOWNS, SOURCE_DEFAULT, buildBreakdown, buildEventProperties, buildEventSeries, buildEventValues, buildEvents, buildEventsByPage, buildFunnel, buildGoal, buildJourneys, buildOrderedFunnel, buildPages, buildPrivacy, buildRealtime, buildSegments, buildSources, buildStatus, buildTraffic, } from "../report/build.js";
+import { num } from "../report/format.js";
+import { detectVersion, versionVerdict } from "../client/detect.js";
+import { daysOf, isoRange, localDate, startOfDay } from "./period.js";
+import { hostFilter, refusalOf } from "./segments.js";
+export const periodOut = (p) => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous) });
+/** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
+const filtersOf = (hosts, scope) => scope ? { query: scope.query, hosts: scope.hostnames } : { query: hostFilter(hosts), hosts: hosts === "all" || !hosts.length ? "all" : hosts };
+const label = (hosts) => (hosts === "all" || !hosts.length ? "all" : hosts);
+const filterInfo = (scope) => ({ ...scope.description, query: scope.query, notes: scope.notes });
+const withFilter = (result, scope) => (scope ? { ...result, filter: filterInfo(scope) } : result);
+export async function readTraffic(client, o) {
+    const { period, hosts, scope = null, byDay = false } = o;
+    const { query: h, hosts: hl } = filtersOf(hosts, scope);
+    const [current, previous, pageviews] = await Promise.all([
+        client.website("/stats", { ...period.current, ...h }),
+        client.website("/stats", { ...period.previous, ...h }),
+        byDay ? client.website("/pageviews", { ...period.current, ...h, unit: "day", timezone: o.tz }) : null,
+    ]);
+    return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews }), scope);
+}
+export async function readPages(client, o) {
+    const { period, hosts, scope = null, kind, limit } = o;
+    const { query: h, hosts: hl } = filtersOf(hosts, scope);
+    const rows = await client.website("/metrics/expanded", { ...period.current, ...h, type: kind, limit });
+    return withFilter(buildPages({ period: periodOut(period), hosts: hl, kind, rows, limit }), scope);
+}
+export async function readSources(client, o) {
+    const { period, hosts, scope = null, by = null, limit } = o;
+    const { query: h, hosts: hl } = filtersOf(hosts, scope);
+    const breakdowns = [];
+    for (const key of by ? [by] : SOURCE_DEFAULT) {
+        const type = BREAKDOWNS[key].type;
+        const [current, previous] = await Promise.all([
+            client.website("/metrics", { ...period.current, ...h, type, limit: 500 }),
+            client.website("/metrics", { ...period.previous, ...h, type, limit: 500 }),
+        ]);
+        breakdowns.push(buildBreakdown({ by: key, current, previous, limit }));
+    }
+    return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), scope);
+}
+/**
+ * Every saved segment and cohort of the website (sanitised by the guard). Umami 3.5.1's listing takes no paging
+ * (its schema keeps only `type` and `search`, so the first 20 rows always come back): one request per type, and a
+ * listing shorter than its `count` fails closed rather than resolving a name against a partial list.
+ */
+export async function readSegmentList(client) {
+    const all = [];
+    for (const type of ["segment", "cohort"]) {
+        const r = (await client.website("/segments", { type }));
+        if (!Array.isArray(r?.data))
+            throw new HarnessError({ kind: "upstream", code: "UMAMI_CONTRACT", message: `Umami's ${type} listing is unreadable (no data list)` });
+        const unique = [...new Map(r.data.filter((s) => !!s).map((s) => [s.id, s])).values()];
+        if (unique.length < num(r.count)) {
+            throw new HarnessError({ kind: "upstream", code: "UMAMI_PARTIAL_LISTING", message: `Umami lists only ${unique.length} of the website's ${num(r.count)} saved ${type}s (3.5.x serves the first 20 and ignores paging): refusing a partial listing`, fix: `delete unused ${type}s in the Umami UI` });
+        }
+        all.push(...unique);
+    }
+    return all;
+}
+export async function readSegments(client, profile) {
+    return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });
+}
+const eventCounts = (client, range, hosts, page = null) => client.website("/metrics", { ...range, ...hostFilter(hosts), ...(page ? { path: page } : {}), type: "event", limit: 500 });
+export async function readEvents(client, o) {
+    const { period, hosts, page = null } = o;
+    const [current, previous] = await Promise.all([eventCounts(client, period.current, hosts, page), eventCounts(client, period.previous, hosts, page)]);
+    const result = buildEvents({ period: periodOut(period), hosts: label(hosts), current, previous, catalogue: o.catalogue, catalogueKind: o.catalogueKind, rules: o.rules });
+    return page ? { ...result, page } : result;
+}
+/** Occurrences per event per local day (Umami's /events/series, custom events only), optionally on one page. */
+export async function readEventSeries(client, o) {
+    const { period, hosts, tz, page = null } = o;
+    const rows = await client.website("/events/series", { ...period.current, ...hostFilter(hosts), ...(page ? { path: page } : {}), unit: "day", timezone: tz });
+    return buildEventSeries({ period: periodOut(period), hosts: label(hosts), rows, days: daysOf(period.current, tz), tz, page });
+}
+/** The top pages by views, then the custom events recorded on each (one metrics request per page). */
+export async function readEventsByPage(client, o) {
+    const { period, hosts, limit } = o;
+    const top = (await client.website("/metrics", { ...period.current, ...hostFilter(hosts), type: "path", limit }));
+    const pages = [];
+    for (const r of (Array.isArray(top) ? top : []).slice(0, limit)) {
+        pages.push({ path: String(r.x), views: r.y, events: await eventCounts(client, period.current, hosts, String(r.x)) });
+    }
+    return buildEventsByPage({ period: periodOut(period), hosts: label(hosts), pages });
+}
+/** One event's property names: /event-data/events is read WITHOUT `event` (with it, Umami answers values) and narrowed here. */
+export async function readEventProperties(client, o) {
+    const { period, hosts, event } = o;
+    const rows = await client.website("/event-data/events", { ...period.current, ...hostFilter(hosts) });
+    return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows });
+}
+/**
+ * One event's properties with the aggregated values of the allow-listed ones (/event-data/values, one request per
+ * property). A property off the project's list, or whose name reads as an identifier or acquisition, is reported
+ * with its count only: its values are never requested.
+ */
+export async function readEventValues(client, o) {
+    const { period, hosts, event } = o;
+    const names = await readEventProperties(client, o);
+    const properties = [];
+    for (const p of names.properties) {
+        if (o.names.isIdentifierLike(p.name) || o.names.isAcquisitionLike(p.name))
+            properties.push({ ...p, withheld: "the name reads as an identifier or as acquisition" });
+        else if (!o.valueProperties.includes(p.name))
+            properties.push({ ...p, withheld: "not on the project's list (events.valueProperties in umami-harness.config.json)" });
+        else
+            properties.push({ ...p, values: await client.website("/event-data/values", { ...period.current, ...hostFilter(hosts), eventName: event, propertyName: p.name }) });
+    }
+    return buildEventValues({ period: periodOut(period), hosts: label(hosts), event, properties });
+}
+export async function readFunnel(client, o) {
+    const { period, hosts, funnel } = o;
+    const h = hostFilter(hosts);
+    const side = async (range) => {
+        const [stats, events] = await Promise.all([client.website("/stats", { ...range, ...h, path: funnel.pages.join(",") }), eventCounts(client, range, hosts)]);
+        const rows = (Array.isArray(events) ? events : []);
+        return { pageVisitors: num(stats?.visitors), events: new Map(rows.map((r) => [String(r.x), num(r.y)])) };
+    };
+    const [current, previous] = await Promise.all([side(period.current), side(period.previous)]);
+    return buildFunnel({ period: periodOut(period), hosts: label(hosts), current, previous, funnel });
+}
+/** "path:/x" | "event:name" → Umami's funnel step. */
+export const funnelStep = (s) => {
+    const [type = "", ...rest] = s.split(":");
+    return { type, value: rest.join(":") };
+};
+export async function readOrderedFunnel(client, o) {
+    const { period, hosts, steps, windowMinutes } = o;
+    const rows = await client.website("/funnels/stats", { ...period.current, ...hostFilter(hosts), steps: JSON.stringify(steps.map(funnelStep)), window: windowMinutes });
+    return buildOrderedFunnel({ period: periodOut(period), hosts: label(hosts), name: o.name ?? null, steps: [...steps], windowMinutes, rows });
+}
+export async function readGoal(client, o) {
+    const { period, hosts, goal } = o;
+    const ask = (range) => client.website("/goals/stats", { ...range, ...hostFilter(hosts), type: goal.type, value: goal.value });
+    const [current, previous] = await Promise.all([ask(period.current), ask(period.previous)]);
+    return buildGoal({ period: periodOut(period), hosts: label(hosts), goal, current, previous });
+}
+export async function readJourneys(client, o) {
+    const { period, hosts, steps, startStep = null, endStep = null } = o;
+    const answer = (await client.website("/journeys", { ...period.current, ...hostFilter(hosts), steps, ...(startStep ? { startStep } : {}), ...(endStep ? { endStep } : {}) }));
+    return buildJourneys({ period: periodOut(period), hosts: label(hosts), steps, startStep, endStep, answer });
+}
+export async function readRealtime(client, o) {
+    const [active, realtime] = await Promise.all([client.website("/active"), client.get(`/api/realtime/${client.websiteId}`, { timezone: o.tz, ...hostFilter(o.hosts) })]);
+    return buildRealtime({ hosts: label(o.hosts), active, realtime });
+}
+export async function readStatus(client, o) {
+    const { now, website } = o;
+    let heartbeat = false;
+    try {
+        await client.heartbeat();
+        heartbeat = true;
+    }
+    catch {
+        // reported below; the authenticated calls say why
+    }
+    const me = await client.get("/api/me"); // a refused credential stops here (an auth error)
+    const websites = await client.get("/api/websites", { includeTeams: 1, pageSize: 100 });
+    let version = null;
+    try {
+        version = await detectVersion(client, { now: () => now });
+    }
+    catch {
+        version = { value: "unknown", source: "unknown" };
+    }
+    let daterange = null;
+    let last24h = null;
+    let websiteError = null;
+    try {
+        [daterange, last24h] = await Promise.all([
+            client.website("/daterange"),
+            website.hostnames.length ? client.website("/stats", { startAt: now - website.staleHours * 3_600_000, endAt: now, ...hostFilter(website.hostnames) }) : null,
+        ]);
+    }
+    catch (e) {
+        // /api/me worked, so a 401/403/404 here means this user may not read the website: a finding, not a crash.
+        if (!(e instanceof HarnessError) || e.code !== "WEBSITE_NOT_READABLE")
+            throw e;
+        websiteError = { status: e.status ?? null, message: e.message };
+    }
+    return buildStatus({
+        baseUrl: client.baseUrl, flavor: client.flavor, websiteKey: website.key, websiteId: client.websiteId, configuredIds: o.configuredIds, hostnames: website.hostnames,
+        staleHours: website.staleHours, heartbeat, me, websites, daterange, last24h, now, credentialKind: o.credentialKind, websiteError, version, versionVerdict: versionVerdict(version),
+        ...(o.fixHints ? { fixHints: o.fixHints } : {}),
+    });
+}
+/**
+ * The window the privacy checks read. Default (no explicit period): the website's WHOLE data range, from the local
+ * day of its first event (/daterange) to now, because identities stored long ago matter as much as fresh ones. An
+ * explicit period narrows it, and the output says so.
+ */
+export async function privacyWindow(client, o) {
+    const { period, now, tz, defaultDays } = o;
+    if (period)
+        return { scope: "explicit", label: `${period.label} (narrowed by the period; the default is the whole data range)`, range: period.current };
+    const daterange = (await client.website("/daterange"));
+    const first = daterange?.startDate ? Date.parse(daterange.startDate) : NaN;
+    const lastDays = { startAt: now - defaultDays * 86_400_000, endAt: now };
+    if (!Number.isFinite(first))
+        return { scope: "whole_range", label: `whole data range: the website has no data (checked the last ${defaultDays} days)`, range: lastDays };
+    const from = localDate(first, tz);
+    if (startOfDay(from, tz) > now) {
+        // A first event after now (a clock gone wrong) would invert the window and read clean on an empty answer.
+        return {
+            scope: "whole_range", label: `last ${defaultDays} days only: Umami's first event is in the future (${daterange?.startDate})`, range: lastDays,
+            incomplete: `the whole data range could not be established (Umami's /daterange puts the first event at ${daterange?.startDate}, after now), so only the last ${defaultDays} days were checked`,
+        };
+    }
+    return { scope: "whole_range", label: `whole data range, from ${from} (the first event, ${tz}) to now`, range: { startAt: startOfDay(from, tz), endAt: now } };
+}
+/** Umami's /event-data/events answers at most this many (event, property, type) rows (`limit 500`, 3.4.x and 3.5.x). */
+export const EVENT_DATA_ROW_CAP = 500;
+/** The narrowest time slice the privacy check splits a capped answer into, and the most requests it spends doing so. */
+export const EVENT_DATA_MIN_SLICE_MS = 3_600_000;
+export const EVENT_DATA_MAX_REQUESTS = 64;
+/**
+ * Every event property NAME stored in `range`, past Umami's 500-row cap. The cap cuts the answer (ordered by event
+ * name, then property name), so an answer AT the cap is split in two halves of time and each half read again, down
+ * to one-hour slices, within EVENT_DATA_MAX_REQUESTS. Never by event: with an `event` parameter Umami answers
+ * property VALUES (refused by the guard). A slice still at the cap, or left unread when the budget ran out, is
+ * returned in `capped`.
+ */
+export async function readEventPropertyNames(client, range, { cap = EVENT_DATA_ROW_CAP, minSliceMs = EVENT_DATA_MIN_SLICE_MS, maxRequests = EVENT_DATA_MAX_REQUESTS } = {}) {
+    const merged = new Map();
+    const capped = [];
+    let requests = 0;
+    const keep = (rows) => {
+        for (const r of rows) {
+            const k = `${String(r.eventName)}\u0000${String(r.propertyName)}\u0000${String(r.dataType)}`;
+            const had = merged.get(k);
+            merged.set(k, had ? { ...had, total: num(had.total) + num(r.total) } : r);
+        }
+    };
+    const read = async ({ startAt, endAt }) => {
+        if (requests >= maxRequests) {
+            capped.push({ startAt, endAt }); // out of budget: only its parent's cut answer covers it
+            return;
+        }
+        requests++;
+        const answer = await client.website("/event-data/events", { startAt, endAt });
+        const rows = (Array.isArray(answer) ? answer : []);
+        keep(rows);
+        if (rows.length < cap)
+            return;
+        if (endAt - startAt <= minSliceMs) {
+            capped.push({ startAt, endAt });
+            return;
+        }
+        const mid = Math.floor((startAt + endAt) / 2); // Umami's range is inclusive at both ends: no instant read twice
+        await read({ startAt, endAt: mid });
+        await read({ startAt: mid + 1, endAt });
+    };
+    await read(range);
+    return { rows: [...merged.values()], capped, requests };
+}
+export async function readPrivacy(client, o) {
+    const window = await privacyWindow(client, { period: o.period, now: o.now, tz: o.website.timezone, defaultDays: o.website.defaultDays });
+    const range = window.range;
+    const [identified, sessionProperties, eventData, recorder, hostnames] = await Promise.all([
+        client.countIdentifiedSessions(range),
+        client.website("/session-data/properties", { ...range }),
+        readEventPropertyNames(client, range),
+        client.website("/recorder"),
+        client.website("/metrics", { ...range, type: "hostname", limit: 500 }),
+    ]);
+    const slices = eventData.capped.slice(0, 5).map((s) => `${new Date(s.startAt).toISOString()} → ${new Date(s.endAt).toISOString()}`).join(", ");
+    const incomplete = [
+        ...("incomplete" in window && window.incomplete ? [window.incomplete] : []),
+        ...(eventData.capped.length
+            ? [`Umami answers at most ${EVENT_DATA_ROW_CAP} event property rows (ordered by event name, then property name), and ${eventData.capped.length} time slice(s) could not be read under that cap (still cut at one hour, or past ${EVENT_DATA_MAX_REQUESTS} requests: ${slices}${eventData.capped.length > 5 ? ", …" : ""}): event properties past the ${EVENT_DATA_ROW_CAP}th row there, typically of events late in the alphabet, were NOT checked`]
+            : []),
+    ];
+    return buildPrivacy({
+        period: { scope: window.scope, label: window.label, current: isoRange(range) },
+        identified, sessionProperties, eventProperties: eventData.rows, recorder, hostnames, productionHostnames: o.website.hostnames, incomplete,
+        isIdentifierLike: o.names.isIdentifierLike, isAcquisitionLike: o.names.isAcquisitionLike, ...(o.fixHint ? { fixHint: o.fixHint } : {}),
+    });
+}

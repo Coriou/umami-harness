@@ -1,0 +1,58 @@
+/**
+ * The request guard as data: an ordered list of rules, each with a stable id. `checkRequest` (guard.ts) runs the
+ * rules of the active profile in order; the first that throws refuses the request. Every rule has reproductions in
+ * test/guard/reproductions.ts, and a mutation test proves each rule is load-bearing: with the rule removed, at
+ * least one of its reproductions gets through. A rule with a `backstop` is defense in depth (it exists for a
+ * clearer refusal): its reproductions get through only when the backstop rules are removed too, and the test
+ * proves exactly that.
+ *
+ * Pure functions, no I/O. Ported from the guard of the project this harness was extracted from, rule for rule.
+ */
+import { HarnessError } from "../errors.js";
+import type { NameFamilies } from "./names.js";
+import type { Endpoint, Profile, ProfileName } from "./profiles.js";
+export type QueryValue = string | number | boolean;
+/** A request as the rules see it (computed once by checkRequest). */
+export interface GuardRequest {
+    readonly method: string;
+    /** The URL path, without a query string, as the self-hosted API spells it (/api/…). */
+    readonly path: string;
+    /** The query with undefined / null / "" values dropped. Values are unknown until `scalar-params` has run. */
+    readonly query: Readonly<Record<string, unknown>>;
+    /** The allow-list entry for (method, path) under the active profile, or null. */
+    readonly endpoint: Endpoint | null;
+    /** The website id the path names (`:id`), when the endpoint has one. */
+    readonly pathWebsiteId: string | null;
+    /** The query's keys without a trailing repeat suffix (referrer1 → referrer), as Umami reads them. */
+    readonly bases: ReadonlySet<string>;
+}
+export interface GuardContext {
+    /** The selected website: the only one `:id` may name. */
+    readonly websiteId: string;
+    readonly profile: Profile;
+    /** The project's event properties whose aggregated values may be read (events.valueProperties). */
+    readonly valueProperties: readonly string[];
+    /** The name families (with the project's extra names). */
+    readonly names: NameFamilies;
+    /** The privacy check's one exception: metrics type=distinctId, reduced to a count in the client. */
+    readonly countIdentified?: boolean;
+}
+export interface GuardRule {
+    readonly id: string;
+    readonly profiles: readonly ProfileName[];
+    /** What it refuses, in one line (rendered in docs/privacy.md). */
+    readonly refuses: string;
+    /** Rules that also refuse this rule's reproductions (defense in depth); see the header. */
+    readonly backstop?: readonly string[];
+    check(req: GuardRequest, ctx: GuardContext): void;
+}
+export declare const baseOf: (k: string) => string;
+/** A refusal. Never retried, never worked around. */
+export declare function refusal(rule: string, code: string, req: Pick<GuardRequest, "method" | "path">, message: string, profile: ProfileName, fix?: string): HarnessError;
+/** A step: a site path (`*` is Umami's wildcard) or a custom event name. Never a query string, never a URL. */
+export declare const STEP: Readonly<{
+    path: RegExp;
+    event: RegExp;
+}>;
+export declare const isStep: (v: string) => boolean;
+export declare const RULES: readonly GuardRule[];

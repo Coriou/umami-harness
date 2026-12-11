@@ -1,0 +1,618 @@
+/**
+ * Umami answers → report objects (the library's return values and the CLI's `data`). Pure: no I/O, no clock.
+ *
+ * Numbers: Umami answers JSON numbers, except /metrics/expanded's `pageviews`, which Postgres returns as a STRING
+ * (a bigint; seen on 3.4.1 and 3.5.1). Everything goes through `num`.
+ */
+import { type NameMatcher } from "../privacy/names.js";
+import type { SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
+import type { Refusal } from "../core/segments.js";
+import { type Change } from "./format.js";
+export type HostScope = readonly string[] | string;
+export interface PeriodOut {
+    label: string;
+    current: {
+        start: string;
+        end: string;
+    };
+    previous: {
+        start: string;
+        end: string;
+    };
+}
+export interface Finding {
+    code: string;
+    severity: "attention" | "info";
+    message: string;
+    suggestion?: string;
+}
+export interface FilterInfo {
+    segment?: {
+        id: unknown;
+        name: unknown;
+        match: string;
+        filters: SegmentFilter[];
+    };
+    direct?: SegmentFilter[];
+    applied: string;
+    query: Record<string, string>;
+    notes: string[];
+}
+/** A fix line with the project's own hint appended. */
+export declare const withHint: (fix: string, hint?: string) => string;
+export interface TrafficMetrics {
+    visitors: number;
+    visits: number;
+    views: number;
+    bounceRate: number;
+    avgVisitSeconds: number;
+    viewsPerVisit: number;
+}
+type Stats = {
+    visitors?: unknown;
+    visits?: unknown;
+    pageviews?: unknown;
+    bounces?: unknown;
+    totaltime?: unknown;
+} | null | undefined;
+/** Stats (one period) → the six headline metrics. */
+export declare function trafficMetrics(stats: Stats): TrafficMetrics;
+export interface DayPoint {
+    date: string;
+    views: number;
+    visitors: number;
+}
+/** /pageviews (unit=day) → [{ date, views, visitors }]. */
+export declare function dailySeries(pageviews: unknown): DayPoint[];
+/**
+ * What the traffic numbers mean, measured on identical data sent to 3.4.1 and 3.5.1 labs and read in Umami's
+ * getWebsiteStats SQL: both count a visit only when it holds a pageview, and a bounce as a one-pageview visit
+ * without a custom event; a visit's span runs over its pageviews only on 3.4.x under a hostname filter, and over
+ * every event, custom ones included, on 3.5.x.
+ */
+export declare const TRAFFIC_MEANING = "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade";
+export interface TrafficData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    meaning: string;
+    metrics: Record<keyof TrafficMetrics, Change>;
+    series?: DayPoint[];
+    filter?: FilterInfo;
+}
+export declare function buildTraffic({ period, hosts, current, previous, pageviews }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    current: unknown;
+    previous: unknown;
+    pageviews?: unknown;
+}): TrafficData;
+export type PageKind = "path" | "entry" | "exit";
+export declare const PAGE_KINDS: Readonly<Record<PageKind, string>>;
+export interface PagesData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    kind: PageKind;
+    meaning: string;
+    rows: {
+        path: string;
+        visitors: number;
+        visits: number;
+        views: number;
+    }[];
+    filter?: FilterInfo;
+}
+/** /metrics/expanded rows → page rows. */
+export declare function buildPages({ kind, rows, limit, period, hosts }: {
+    kind: PageKind;
+    rows: unknown;
+    limit: number;
+    period: PeriodOut;
+    hosts: HostScope;
+}): PagesData;
+/** --by value → Umami metrics type and a label. */
+export declare const BREAKDOWNS: Readonly<{
+    channel: {
+        type: string;
+        label: string;
+    };
+    referrer: {
+        type: string;
+        label: string;
+    };
+    "utm-source": {
+        type: string;
+        label: string;
+    };
+    "utm-medium": {
+        type: string;
+        label: string;
+    };
+    "utm-campaign": {
+        type: string;
+        label: string;
+    };
+    country: {
+        type: string;
+        label: string;
+    };
+    device: {
+        type: string;
+        label: string;
+    };
+    browser: {
+        type: string;
+        label: string;
+    };
+    os: {
+        type: string;
+        label: string;
+    };
+    language: {
+        type: string;
+        label: string;
+    };
+}>;
+export type Breakdown = keyof typeof BREAKDOWNS;
+export declare const SOURCE_DEFAULT: readonly Breakdown[];
+export declare const isBreakdown: (s: string) => s is Breakdown;
+export interface BreakdownData {
+    by: Breakdown;
+    label: string;
+    rows: ({
+        value: string;
+    } & Change)[];
+}
+export declare function buildBreakdown({ by, current, previous, limit }: {
+    by: Breakdown;
+    current: unknown;
+    previous: unknown;
+    limit: number;
+}): BreakdownData;
+export interface SourcesData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    meaning: string;
+    breakdowns: BreakdownData[];
+    filter?: FilterInfo;
+}
+export declare function buildSources({ period, hosts, breakdowns }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    breakdowns: BreakdownData[];
+}): SourcesData;
+export interface EventRules {
+    known: readonly {
+        name: string;
+        reason: string;
+    }[];
+    legacy: readonly ({
+        prefix: string;
+        reason: string;
+    } | {
+        name: string;
+        reason: string;
+    })[];
+}
+export type EventStatus = "catalogue" | "known" | "legacy" | "unknown";
+/** "known" | "legacy" | "unknown" for a fired name outside the catalogue, with its reason. */
+export declare function classifyUncatalogued(name: string, rules: EventRules, catalogued: boolean): {
+    kind: "known" | "legacy" | "unknown";
+    reason: string;
+};
+export interface EventsData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    page?: string;
+    meaning: string;
+    /** The catalogue source kind; "none" means no never-fired list and no "unknown" attention. */
+    catalogue: string;
+    events: ({
+        name: string;
+        status: EventStatus;
+    } & Change)[];
+    neverFired: {
+        name: string;
+        previous: number;
+    }[];
+    uncatalogued: Record<"known" | "legacy" | "unknown", {
+        name: string;
+        count: number;
+        reason: string;
+    }[]>;
+}
+export declare function buildEvents({ period, hosts, current, previous, catalogue, catalogueKind, rules }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    current: unknown;
+    previous: unknown;
+    catalogue: readonly string[] | null;
+    catalogueKind: string;
+    rules: EventRules;
+}): EventsData;
+export interface EventPropertiesData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    event: string;
+    meaning: string;
+    properties: {
+        name: string;
+        type: string;
+        count: number;
+    }[];
+}
+type EventDataRow = {
+    eventName?: unknown;
+    propertyName?: unknown;
+    dataType?: unknown;
+    total?: unknown;
+};
+/** /event-data/events rows → one event's property NAMES and counts (never values). */
+export declare function buildEventProperties({ period, hosts, event, rows }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    event: string;
+    rows: unknown;
+}): EventPropertiesData;
+export interface EventSeriesData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    page?: string;
+    meaning: string;
+    days: string[];
+    events: {
+        name: string;
+        total: number;
+        firstDay: string | null;
+        lastDay: string | null;
+        counts: number[];
+    }[];
+}
+/** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
+export declare function buildEventSeries({ period, hosts, rows, days, tz, page }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    rows: unknown;
+    days: string[];
+    tz: string;
+    page?: string | null;
+}): EventSeriesData;
+export interface EventsByPageData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    meaning: string;
+    pages: {
+        path: string;
+        views: number;
+        events: {
+            name: string;
+            count: number;
+        }[];
+    }[];
+}
+export declare function buildEventsByPage({ period, hosts, pages }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    pages: {
+        path: string;
+        views: unknown;
+        events: unknown;
+    }[];
+}): EventsByPageData;
+export interface EventValuesData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    event: string;
+    meaning: string;
+    properties: {
+        name: string;
+        count: number;
+        values?: {
+            value: string;
+            count: number;
+        }[];
+        withheld?: string;
+    }[];
+}
+export declare function buildEventValues({ period, hosts, event, properties }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    event: string;
+    properties: {
+        name: string;
+        count: number;
+        values?: unknown;
+        withheld?: string;
+    }[];
+}): EventValuesData;
+export interface AggregateFunnel {
+    label: string;
+    pages: readonly string[];
+    steps: readonly string[];
+    side: readonly string[];
+}
+export interface FunnelSide {
+    pageVisitors: number;
+    events: Map<string, number>;
+}
+export interface FunnelStep extends Change {
+    label: string;
+    kind: "page_visitors" | "event_occurrences";
+    ofFirst: number | null;
+}
+export interface FunnelData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    name: string;
+    note: string;
+    steps: FunnelStep[];
+    side: FunnelStep[];
+}
+export declare function buildFunnel({ period, hosts, current, previous, funnel }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    current: FunnelSide;
+    previous: FunnelSide;
+    funnel: AggregateFunnel;
+}): FunnelData;
+export interface OrderedFunnelData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    name: string | null;
+    ordered: true;
+    windowMinutes: number;
+    meaning: string;
+    steps: {
+        label: string;
+        sessions: number;
+        ofFirst: number | null;
+        droppedFromPrevious: number | null;
+    }[];
+}
+/** Umami's ordered funnel: sessions at each step, having done the previous ones in order within the window. */
+export declare function buildOrderedFunnel({ period, hosts, name, steps, windowMinutes, rows }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    name?: string | null;
+    steps: readonly string[];
+    windowMinutes: number;
+    rows: unknown;
+}): OrderedFunnelData;
+export interface GoalData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    goal: {
+        type: "path" | "event";
+        value: string;
+    };
+    meaning: string;
+    reached: Change;
+    sessions: Change;
+    rate: {
+        current: number | null;
+        previous: number | null;
+    };
+}
+/** Sessions that reached a path or an event, of all sessions (Umami's goal engine), against the previous period. */
+export declare function buildGoal({ period, hosts, goal, current, previous }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    goal: GoalData["goal"];
+    current: unknown;
+    previous: unknown;
+}): GoalData;
+export interface JourneysData {
+    period: PeriodOut;
+    hostnames: HostScope;
+    steps: number;
+    startStep?: string;
+    endStep?: string;
+    meaning: string;
+    journeys: {
+        items: (string | null)[];
+        count: number;
+    }[];
+    withheld: {
+        journeys: number;
+        visits: number;
+    };
+}
+export declare function buildJourneys({ period, hosts, steps, startStep, endStep, answer }: {
+    period: PeriodOut;
+    hosts: HostScope;
+    steps: number;
+    startStep?: string | null;
+    endStep?: string | null;
+    answer: {
+        journeys: {
+            items: (string | null)[];
+            count: number;
+        }[];
+        withheld: {
+            journeys: number;
+            visits: number;
+        };
+        minVisits: number;
+    };
+}): JourneysData;
+export interface RealtimeData {
+    hostnames: HostScope;
+    activeVisitors: {
+        count: number;
+        window: string;
+        scope: string;
+    };
+    last30Minutes: {
+        meaning: string;
+        totals: {
+            views: number;
+            visitors: number;
+            events: number;
+            countries: number;
+        };
+        topUrls: {
+            value: string;
+            count: number;
+        }[];
+        topReferrers: {
+            value: string;
+            count: number;
+        }[];
+        topCountries: {
+            value: string;
+            count: number;
+        }[];
+    };
+}
+export declare function buildRealtime({ hosts, active, realtime }: {
+    hosts: HostScope;
+    active: unknown;
+    realtime: unknown;
+}): RealtimeData;
+/**
+ * Why a listed count is only a lower bound (GET /api/websites?includeTeams=1): 3.4.x lists the user's own websites
+ * and those of teams where it is team-owner or team-manager, so a team-view-only membership elsewhere is invisible;
+ * 3.5.x lists every team the user belongs to.
+ */
+export declare const VISIBILITY_LOWER_BOUND = "Umami's website listing is a lower bound: 3.4.x lists a team's websites only to its owners and managers, so a view-only membership of another team is invisible (3.5.x lists them all); least privilege is NOT established by this listing: `umami-harness provision check` is the proof (it tries every website)";
+export declare const VISIBILITY_UNKNOWN = "this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)";
+export declare const VISIBILITY_UNREADABLE = "the configured website is not readable with this credential, so its absence from /api/websites says nothing about the version; how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)";
+export interface StatusData {
+    instance: {
+        baseUrl: string;
+        flavor: string;
+        heartbeat: boolean;
+        version: {
+            value: string;
+            source: string;
+        } | null;
+    };
+    credential: {
+        kind: string;
+        username: string | null;
+        role: string | null;
+        isAdmin: boolean;
+        authType: string | null;
+    };
+    websites: {
+        atLeast: number;
+        listed: boolean;
+        configured: number;
+        note: string;
+    };
+    website: {
+        key: string;
+        id: string;
+        readable: boolean;
+        firstEvent: string | null;
+        lastEvent: string | null;
+        hoursSinceLastEvent: number | null;
+        productionViewsLast24h: number | null;
+    };
+    findings: Finding[];
+}
+export interface StatusInput {
+    baseUrl: string;
+    flavor: string;
+    websiteKey: string;
+    websiteId: string;
+    configuredIds: readonly string[];
+    hostnames: readonly string[];
+    staleHours: number;
+    heartbeat: boolean;
+    me: unknown;
+    websites: unknown;
+    daterange: unknown;
+    last24h: unknown;
+    now: number;
+    credentialKind: string;
+    websiteError?: {
+        status: number | null;
+        message: string;
+    } | null;
+    version?: {
+        value: string;
+        source: string;
+    } | null;
+    versionVerdict?: string;
+    fixHints?: {
+        tracker?: string;
+    };
+}
+export declare function buildStatus(o: StatusInput): StatusData;
+export interface PrivacyData {
+    period: {
+        scope: "whole_range" | "explicit";
+        label: string;
+        current: {
+            start: string;
+            end: string;
+        };
+    };
+    hostnames: "all";
+    complete: boolean;
+    checks: {
+        identifiedUsers: {
+            count: number;
+            capped: boolean;
+        };
+        sessionProperties: {
+            name: string;
+            count: number;
+        }[];
+        identifierEventProperties: {
+            event: string;
+            name: string;
+            count: number;
+        }[];
+        acquisitionEventProperties: {
+            event: string;
+            name: string;
+            count: number;
+        }[];
+        recorderEnabled: boolean;
+        nonProductionHostnames: {
+            hostname: string;
+            visitors: number;
+        }[];
+    };
+    findings: Finding[];
+}
+export declare function buildPrivacy(o: {
+    period: PrivacyData["period"];
+    identified: {
+        count: number;
+        capped: boolean;
+    };
+    sessionProperties: unknown;
+    eventProperties: EventDataRow[];
+    recorder: unknown;
+    hostnames: unknown;
+    productionHostnames: readonly string[];
+    incomplete?: string[];
+    isIdentifierLike?: NameMatcher;
+    isAcquisitionLike?: NameMatcher;
+    fixHint?: string;
+}): PrivacyData;
+export interface SegmentsData {
+    meaning: string;
+    segments: {
+        id: string;
+        name: string;
+        type: string;
+        match: string;
+        filters: SegmentFilter[];
+        sessionPropertyFilters: SanitizedSegment["parameters"]["sessionPropertyFilters"];
+        action?: unknown;
+        dateRange?: unknown;
+        applicable: boolean;
+        refused?: string;
+        refusedBy?: "privacy_guard" | "unsupported";
+        createdAt: string | null;
+        updatedAt: string | null;
+    }[];
+}
+export declare function buildSegments({ segments, refusalOf }: {
+    segments: readonly SanitizedSegment[];
+    refusalOf: (s: SanitizedSegment) => Refusal | null;
+}): SegmentsData;
+export {};
