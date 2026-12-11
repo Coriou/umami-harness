@@ -91,7 +91,7 @@ Failure:
 |---|---|
 | `caveat` | a dated note from the config (`websites.<key>.caveats`) whose date falls in the period |
 | `no_hostname_filter` | the website has no `hostnames`: every hostname counts, localhost and previews too |
-| `retry` | a request was retried (a timeout, a 5xx, a reset connection) |
+| `retry` | a request was retried (a timeout, a 429 or 5xx, a reset connection; a 500 is tried twice, the others four times) |
 | `note` | any other line the client logged (for example a token refreshed) |
 | `profile_from_explicit_config` | a non-strict profile comes from a config chosen with `--config` / `UMAMI_HARNESS_CONFIG` |
 | `small_counts_withheld` | an answer restricted by acquisition (attribution profile) withheld small counts |

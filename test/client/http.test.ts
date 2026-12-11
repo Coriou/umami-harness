@@ -87,11 +87,18 @@ describe("transport", () => {
   });
 
   it("gives up after MAX_TRIES with the count, and names a timeout, a refused TLS certificate and an unreachable host", async () => {
-    const f = scripted([{ status: 500 }, { status: 500 }, { status: 500 }, { status: 500, body: { error: { message: "boom", code: "internal", status: 500 } } }]);
+    const o = scripted([1, 2, 3, 4].map(() => ({ status: 503 })));
+    const oe = await err(client(o.fetch).website("/active"));
+    expect(oe.message).toMatch(/HTTP 503.*\(after 4 tries\)/);
+    expect(oe.fix).toMatch(/overloaded/);
+    // A 500 is usually the request's fault: tried twice, and not blamed on load.
+    const f = scripted([{ status: 500 }, { status: 500, body: { error: { message: "boom", code: "internal", status: 500 } } }, { status: 200, body: {} }]);
     const e = await err(client(f.fetch).website("/active"));
-    expect(e.message).toBe(`GET /api/websites/${W}/active → HTTP 500 internal: boom (after 4 tries)`);
+    expect(e.message).toBe(`GET /api/websites/${W}/active → HTTP 500 internal: boom (after 2 tries)`);
+    expect(f.calls).toHaveLength(2);
     expect(e).toMatchObject({ kind: "upstream", code: "UMAMI_ERROR", status: 500 });
-    expect(e.fix).toMatch(/overloaded/);
+    expect(e.fix).not.toMatch(/overloaded/);
+    expect(e.fix).toMatch(/failed on this request \(HTTP 500\) 2 times.*the request is the cause.*UMAMI_HARNESS_DEBUG=1/);
     const t = scripted([1, 2].map(() => Object.assign(new Error("t"), { name: "TimeoutError" })));
     const te = await err(client(t.fetch, { maxTries: 2, timeoutMs: 50 }).heartbeat());
     expect(te).toMatchObject({ kind: "network", code: "TIMEOUT" });
@@ -193,6 +200,9 @@ describe("transport", () => {
     expect([1, 2, 3, 6].map((a) => backoffMs(a))).toEqual([1000, 2000, 4000, 16000]);
     expect(backoffMs(1, "3")).toBe(3000);
     expect(backoffMs(1, "junk")).toBe(1000);
+    const now = Date.parse("2026-12-11T12:00:00Z");
+    expect(backoffMs(1, "Fri, 11 Dec 2026 12:00:05 GMT", now)).toBe(5000);
+    expect(backoffMs(1, "Fri, 11 Dec 2026 11:59:00 GMT", now)).toBe(1000);
   });
 
   it("a short secret is redacted only as a whole token, never inside another one (that would reveal it)", () => {
