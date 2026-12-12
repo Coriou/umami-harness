@@ -8,7 +8,7 @@
  * `sanitizeResponse` before anything else sees it. Pure functions, no I/O.
  */
 import { nameFamilies } from "./names.js";
-import { WITHHELD, looksPersonal } from "./personal.js";
+import { WITHHELD, looksPersonal, nameLooksPersonal } from "./personal.js";
 import { JOURNEY_MIN_VISITS, MIN_COUNT, STRICT } from "./profiles.js";
 import { RULES, baseOf, isStep } from "./rules.js";
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
@@ -67,6 +67,10 @@ export const checkRequest = makeCheckRequest(RULES);
 const pick = (o, keys) => o && typeof o === "object" ? Object.fromEntries(keys.filter((k) => Object.hasOwn(o, k)).map((k) => [k, o[k]])) : {};
 const asList = (x) => (Array.isArray(x) ? x : []);
 const isObj = (x) => !!x && typeof x === "object";
+/** A journey step: a path is a visitor's value (full rule), an event name is the site's (e-mail rule only). */
+const stepLooksPersonal = (v) => (v.startsWith("/") ? looksPersonal(v) : nameLooksPersonal(v));
+/** The /metrics types whose values the site chose (event names, hostnames): only an e-mail address is withheld. */
+const NAME_TYPES = new Set(["event", "hostname"]);
 /**
  * The journeys an answer keeps: those followed by at least `min` visits, each step a path or an event name
  * (anything else becomes WITHHELD). The rest is summed, never shown.
@@ -74,7 +78,7 @@ const isObj = (x) => !!x && typeof x === "object";
 export function sanitizeJourneys(body, min = JOURNEY_MIN_VISITS) {
     const rows = asList(body).filter(isObj);
     const steps = (r) => Object.keys(r).filter((k) => /^e\d+$/.test(k)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).map((k) => r[k]);
-    const items = (r) => (Array.isArray(r.items) ? r.items : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !looksPersonal(v) ? String(v) : WITHHELD));
+    const items = (r) => (Array.isArray(r.items) ? r.items : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !stepLooksPersonal(String(v)) ? String(v) : WITHHELD));
     const kept = [];
     const withheld = { journeys: 0, visits: 0 };
     for (const r of rows) {
@@ -103,7 +107,7 @@ export function sanitizeSegment(s, segmentFields = STRICT.segmentFields) {
     return {
         ...pick(s, ["id", "name", "type", "createdAt", "updatedAt"]),
         parameters: {
-            filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !looksPersonal(f.value) ? String(f.value) : WITHHELD })),
+            filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !(NAME_TYPES.has(String(f.name)) ? nameLooksPersonal : looksPersonal)(f.value) ? String(f.value) : WITHHELD })),
             sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
             ...(p.match ? { match: String(p.match) } : {}),
             ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
@@ -117,8 +121,8 @@ export const ATTRIBUTION_DIMENSIONS = Object.freeze(["referrer", "paidAds", "utm
 export const fewerThan = (min) => `(fewer than ${min} each)`;
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
- * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
- * A total under `min` is withheld (null) like any small count.
+ * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so,
+ * its sum null when under `min`. A total under `min` is withheld (null) like any small count.
  */
 export function sanitizeAttribution(body, min = MIN_COUNT) {
     const b = isObj(body) ? body : {};
@@ -131,8 +135,10 @@ export function sanitizeAttribution(body, min = MIN_COUNT) {
         for (const r of kept)
             merged.set(r.name, (merged.get(r.name) ?? 0) + r.value);
         const out = [...merged].map(([name, value]) => ({ name, value })).sort((x, y) => y.value - x.value);
+        // The merged row's sum is a count too: under the floor it is withheld (one merged row would show its own count).
+        const sum = small.reduce((a, r) => a + r.value, 0);
         if (small.length)
-            out.push({ name: fewerThan(min), value: small.reduce((a, r) => a + r.value, 0) });
+            out.push({ name: fewerThan(min), value: sum < min ? null : sum });
         dimensions[d] = out;
     }
     const t = isObj(b.total) ? b.total : {};
@@ -187,12 +193,13 @@ export function sanitizeResponse(path, body, o = {}) {
     }
     if (/\/metrics$/.test(path) && o.query?.type === "distinctId")
         return { count: asList(body).length };
-    // A dimension value (a path, a referrer, an event name) that looks personal (an e-mail or a token in a URL) is
-    // withheld; its counts stay.
+    // A dimension value a visitor sent (a path, a title, a referrer) that looks personal (an e-mail, a phone number, a
+    // token in a URL) is withheld; its counts stay. Event names and hostnames are the site's own: e-mail rule only.
+    const personal = NAME_TYPES.has(o.query?.type) ? nameLooksPersonal : looksPersonal;
     if (/\/metrics$/.test(path) && Array.isArray(body))
-        return body.map((r) => (isObj(r) && looksPersonal(r.x) ? { ...r, x: WITHHELD } : r));
+        return body.map((r) => (isObj(r) && personal(r.x) ? { ...r, x: WITHHELD } : r));
     if (/\/metrics\/expanded$/.test(path) && Array.isArray(body))
-        return body.map((r) => (isObj(r) && looksPersonal(r.name) ? { ...r, name: WITHHELD } : r));
+        return body.map((r) => (isObj(r) && personal(r.name) ? { ...r, name: WITHHELD } : r));
     if (/\/event-data\/values$/.test(path)) {
         return asList(body).map((r) => {
             const row = isObj(r) ? r : {};

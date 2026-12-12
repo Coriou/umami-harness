@@ -488,6 +488,8 @@ export declare function buildRealtime({ hosts, active, realtime }: {
  * 3.5.x lists every team the user belongs to.
  */
 export declare const VISIBILITY_LOWER_BOUND = "Umami's website listing is a lower bound: 3.4.x lists a team's websites only to its owners and managers, so a view-only membership of another team is invisible (3.5.x lists them all); least privilege is NOT established by this listing: `umami-harness provision check` is the proof (it tries every website)";
+/** The listing proves it (the doctor's credential.least_privilege rule): Umami 3.5+, complete, nothing beyond the configured websites, a view-only user. */
+export declare const VISIBILITY_COMPLETE = "Umami 3.5+ lists every website a user can read, this listing is complete, and it holds no website beyond the configured ones: least privilege is established for websites (`umami-harness provision check` also proves it)";
 export declare const VISIBILITY_UNKNOWN = "this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)";
 export declare const VISIBILITY_UNREADABLE = "the configured website is not readable with this credential, so its absence from /api/websites says nothing about the version; how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)";
 export interface StatusData {
@@ -507,10 +509,12 @@ export interface StatusData {
         isAdmin: boolean;
         authType: string | null;
     };
+    /** leastPrivilege: true only when the listing proves it (see VISIBILITY_COMPLETE); false means "not established". */
     websites: {
         atLeast: number;
         listed: boolean;
         configured: number;
+        leastPrivilege: boolean;
         note: string;
     };
     website: {
@@ -605,7 +609,10 @@ export declare function buildPrivacy(o: {
     incomplete?: string[];
     isIdentifierLike?: NameMatcher;
     isAcquisitionLike?: NameMatcher;
+    /** The project's privacy hint (fixHints.privacy), appended to the findings about stored data. */
     fixHint?: string;
+    /** The project's tracker hint (fixHints.tracker), appended to the finding about the tracker tag. */
+    trackerHint?: string;
 }): PrivacyData;
 export interface SegmentsData {
     meaning: string;
@@ -649,7 +656,7 @@ export interface AttributionData {
         label: string;
         rows: {
             name: string;
-            sessions: number;
+            sessions: number | null;
         }[];
     }[];
     minCount: number;

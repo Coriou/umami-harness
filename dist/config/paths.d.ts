@@ -10,6 +10,8 @@ export type Env = Readonly<Record<string, string | undefined>>;
 export declare function realish(p: string): string;
 /** True when `p` is `dir` or below it (symlinks and letter case resolved). */
 export declare function isInside(dir: string, p: string): boolean;
+/** The repository's `info/exclude` text for the checkout at `top` (a worktree's is its common directory's), or "". */
+export declare function gitInfoExclude(top: string): string;
 /**
  * Whether git tracks `file` in the checkout at `top`, read from the index without running git: an index entry is
  * its path followed by NUL, preceded by flags whose low 12 bits are the path's length. (A version-4 index

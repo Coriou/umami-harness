@@ -11,7 +11,10 @@ export { nodeTooOld };
 /** Run the CLI with `argv` (without the node and script paths) and return the exit code. */
 export async function run(argv, deps = {}) {
     const { runCli } = await import("./run.js");
-    return runCli(argv, deps);
+    // `commands` is a test hook of runCli, not part of the public surface: dropped even when passed untyped.
+    const { commands: _testOnly, ...safe } = deps;
+    void _testOnly;
+    return runCli(argv, safe);
 }
 /** A question on the terminal (stderr, so stdout stays the answer); the fallback when the answer is empty. */
 async function ttyPrompt(question, fallback) {

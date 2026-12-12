@@ -21,7 +21,7 @@ export declare function renderRealtime(r: RealtimeData): string;
 export declare const renderFindings: (findings: readonly Finding[], { infoFixes }?: {
     infoFixes?: boolean | undefined;
 }) => string[];
-/** "sees at least N website(s)" or "sees UNKNOWN website(s) (…)": never an exact count, never least privilege from the listing. */
+/** "sees at least N website(s)" or "sees UNKNOWN website(s) (…)"; least privilege only when the listing proves it (doctor's rule). */
 export declare function visibilityText(websites: StatusData["websites"]): string;
 export declare function renderStatus(s: StatusData): string;
 export declare function renderPrivacy(p: PrivacyData): string;

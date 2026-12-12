@@ -3,6 +3,7 @@
  * pass / warn / fail / skip with a fix. A check whose prerequisite failed is skipped. --offline stops after the
  * local checks. Runs without a config (that is its first check).
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { createAuth } from "../client/auth.js";
@@ -10,14 +11,14 @@ import { detectVersion, versionVerdict } from "../client/detect.js";
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient, isCleartextRemote } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor } from "../config/load.js";
-import { gitTop, isGitTracked } from "../config/paths.js";
+import { gitInfoExclude, gitTop, isGitTracked } from "../config/paths.js";
 import { isCloud } from "../config/types.js";
 import { readCatalogue } from "../core/catalogue/index.js";
 import { hostFilter } from "../core/segments.js";
 import { HarnessError } from "../errors.js";
 import { PROFILES } from "../privacy/profiles.js";
 import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
-import { nodeTooOld } from "../cli/node.js";
+import { NODE_FLOOR, nodeTooOld } from "../cli/node.js";
 const DAY = 86_400_000;
 const PROVISION = "umami-harness provision agent (a dry run first; then --apply)";
 const firstLine = (e) => (e instanceof Error ? (e.message.split("\n")[0] ?? "") : String(e));
@@ -25,6 +26,10 @@ const firstLine = (e) => (e instanceof Error ? (e.message.split("\n")[0] ?? "") 
 /** A .gitignore pattern as a regular expression over a path relative to the .gitignore's directory. */
 function ignoreRegex(pattern) {
     let p = pattern.replace(/\/$/, "");
+    // A leading "**/" matches in every directory, the top one included.
+    const anyDepth = p.startsWith("**/");
+    if (anyDepth)
+        p = p.slice(3);
     const anchored = p.startsWith("/") || p.slice(0, -1).includes("/");
     p = p.replace(/^\//, "");
     const body = p.split("").map((c, i, all) => {
@@ -34,11 +39,48 @@ function ignoreRegex(pattern) {
             return "[^/]";
         return /[.+^${}()|[\]\\]/.test(c) ? `\\${c}` : c;
     }).join("");
-    return new RegExp(`${anchored ? "^" : "(^|/)"}${body}(/|$)`);
+    return new RegExp(`${anyDepth ? "(^|.*/)" : anchored ? "^" : "(^|/)"}${body}(/|$)`);
 }
-/** Whether `file` is covered by a .gitignore between its directory and the repository top (simple matching). */
-export function isGitIgnored(file, top) {
-    let ignored = false;
+/**
+ * git's own answer, `git check-ignore -q --no-index` (read-only; every ignore source: .gitignore files,
+ * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here.
+ */
+function gitCheckIgnore(file, top) {
+    if (!existsSync(join(top, ".git")))
+        return null; // not a checkout: nothing for git to say
+    try {
+        const r = spawnSync("git", ["check-ignore", "-q", "--no-index", "--", relative(top, file).split(sep).join("/")], { cwd: top, stdio: "ignore", timeout: 5000, windowsHide: true });
+        if (r.error)
+            return null;
+        return r.status === 0 ? true : r.status === 1 ? false : null;
+    }
+    catch {
+        return null;
+    }
+}
+/** Whether the lines of one ignore file decide `rel` (true: ignored, false: re-included, null: no match). */
+function lastMatch(text, rel) {
+    let out = null;
+    for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#"))
+            continue;
+        const negate = line.startsWith("!");
+        if (ignoreRegex(negate ? line.slice(1) : line).test(rel))
+            out = !negate;
+    }
+    return out;
+}
+/**
+ * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a
+ * model: `.git/info/exclude`, then each .gitignore from the top down to the file's directory (a later match wins).
+ * The model does not read core.excludesFile. `git: false` forces the model (tests).
+ */
+export function isGitIgnored(file, top, o = {}) {
+    const viaGit = o.git === false ? null : gitCheckIgnore(file, top);
+    if (viaGit !== null)
+        return viaGit;
+    let ignored = lastMatch(gitInfoExclude(top), relative(top, file).split(sep).join("/")) ?? false;
     const dirs = [];
     for (let d = dirname(file);; d = dirname(d)) {
         dirs.unshift(d);
@@ -49,15 +91,9 @@ export function isGitIgnored(file, top) {
         const gi = join(d, ".gitignore");
         if (!existsSync(gi))
             continue;
-        const rel = relative(d, file).split(sep).join("/");
-        for (const raw of readFileSync(gi, "utf8").split(/\r?\n/)) {
-            const line = raw.trim();
-            if (!line || line.startsWith("#"))
-                continue;
-            const negate = line.startsWith("!");
-            if (ignoreRegex(negate ? line.slice(1) : line).test(rel))
-                ignored = !negate;
-        }
+        const m = lastMatch(readFileSync(gi, "utf8"), relative(d, file).split(sep).join("/"));
+        if (m !== null)
+            ignored = m;
     }
     return ignored;
 }
@@ -81,7 +117,7 @@ export async function runDoctor(o) {
     const log = o.log ?? (() => { });
     // node.version
     const old = nodeTooOld(o.nodeVersion);
-    add(old ? { id: "node.version", status: "fail", message: old, fix: "install Node.js 24 or newer (https://nodejs.org), then run again" } : { id: "node.version", status: "pass", message: `Node.js ${o.nodeVersion ?? process.versions.node}` });
+    add(old ? { id: "node.version", status: "fail", message: old, fix: `install Node.js ${NODE_FLOOR} or newer (https://nodejs.org), then run again` } : { id: "node.version", status: "pass", message: `Node.js ${o.nodeVersion ?? process.versions.node}` });
     // config.found, config.valid
     let loaded = null;
     let file = null;

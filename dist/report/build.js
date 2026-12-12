@@ -6,7 +6,8 @@
  */
 import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIdentifier } from "../privacy/names.js";
 import { change, num, ratio, round } from "./format.js";
-import { SUPPORTED_UMAMI } from "../version.js";
+import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
+import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
 /** A fix line with the project's own hint appended. */
 export const withHint = (fix, hint) => (hint ? `${fix}; ${hint}` : fix);
 /** Stats (one period) → the six headline metrics. */
@@ -127,7 +128,9 @@ export function buildEvents({ period, hosts, current, previous, catalogue, catal
         meaning: "counts = occurrences (not visitors)",
         catalogue: catalogueKind,
         events,
-        neverFired: (catalogue ?? []).filter((n) => !cur.get(n)).map((n) => ({ name: n, previous: prev.get(n) ?? 0 })),
+        // A catalogue name the guard would withhold (an e-mail address) is not "never fired": its count may sit in a
+        // withheld row. The catalogue loader refuses such names; this keeps the answer right even without it.
+        neverFired: (catalogue ?? []).filter((n) => !cur.get(n) && !(nameLooksPersonal(n) && cur.has(WITHHELD))).map((n) => ({ name: n, previous: prev.get(n) ?? 0 })),
         uncatalogued: { known: uncat("known"), legacy: uncat("legacy"), unknown: uncat("unknown") },
     };
 }
@@ -274,6 +277,8 @@ const PROVISION_CHECK = "`umami-harness provision check` is the proof (it tries 
  * 3.5.x lists every team the user belongs to.
  */
 export const VISIBILITY_LOWER_BOUND = `Umami's website listing is a lower bound: 3.4.x lists a team's websites only to its owners and managers, so a view-only membership of another team is invisible (3.5.x lists them all); least privilege is NOT established by this listing: ${PROVISION_CHECK}`;
+/** The listing proves it (the doctor's credential.least_privilege rule): Umami 3.5+, complete, nothing beyond the configured websites, a view-only user. */
+export const VISIBILITY_COMPLETE = "Umami 3.5+ lists every website a user can read, this listing is complete, and it holds no website beyond the configured ones: least privilege is established for websites (`umami-harness provision check` also proves it)";
 export const VISIBILITY_UNKNOWN = `this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; ${PROVISION_CHECK}`;
 export const VISIBILITY_UNREADABLE = `the configured website is not readable with this credential, so its absence from /api/websites says nothing about the version; how many websites the credential can read is UNKNOWN; ${PROVISION_CHECK}`;
 const PROVISION = "umami-harness provision agent makes one (dry run first)";
@@ -315,6 +320,10 @@ export function buildStatus(o) {
     if (!listed && readable && !malformed) {
         findings.push({ code: "website_not_listed", severity: "info", message: `website ${websiteId} is not in /api/websites for this user: ${VISIBILITY_UNKNOWN}` });
     }
+    // The doctor's rule: on 3.5+ (an exact version) a complete listing of a view-only user's websites is the truth.
+    const v = o.version?.value ?? "";
+    const leastPrivilege = role === "view-only" && !me?.user?.isAdmin && listed && readable && !malformed && total === rows.length && !others.length
+        && /^\d+\.\d+\.\d+$/.test(v) && compareVersions(v, "3.5.0") >= 0;
     const daterange = o.daterange;
     const last = daterange?.endDate ?? null;
     const lastMs = last ? Date.parse(last) : NaN;
@@ -342,14 +351,14 @@ export function buildStatus(o) {
     return {
         instance: { baseUrl, flavor: o.flavor, heartbeat, version: o.version ?? null },
         credential: { kind: credentialKind, username: me?.user?.username ?? null, role, isAdmin: !!me?.user?.isAdmin, authType: me?.authType ?? null },
-        websites: { atLeast, listed, configured: configured.size, note: malformed ? `the listing could not be read; ${PROVISION_CHECK}` : !readable ? VISIBILITY_UNREADABLE : listed ? VISIBILITY_LOWER_BOUND : VISIBILITY_UNKNOWN },
+        websites: { atLeast, listed, configured: configured.size, leastPrivilege, note: malformed ? `the listing could not be read; ${PROVISION_CHECK}` : !readable ? VISIBILITY_UNREADABLE : leastPrivilege ? VISIBILITY_COMPLETE : listed ? VISIBILITY_LOWER_BOUND : VISIBILITY_UNKNOWN },
         website: { key: o.websiteKey, id: websiteId, readable, firstEvent: daterange?.startDate ?? null, lastEvent: last, hoursSinceLastEvent: hoursSinceLast, productionViewsLast24h: views24h },
         findings,
     };
 }
 const PURGE = "purge the stored values in Umami (docs/privacy.md, \"Cleaning up stored data\")";
 export function buildPrivacy(o) {
-    const { identified, incomplete = [], isIdentifierLike = defaultIdentifier, isAcquisitionLike = defaultAcquisition, fixHint } = o;
+    const { identified, incomplete = [], isIdentifierLike = defaultIdentifier, isAcquisitionLike = defaultAcquisition, fixHint, trackerHint } = o;
     const findings = [];
     const sessionProperties = (Array.isArray(o.sessionProperties) ? o.sessionProperties : []);
     const hint = (s) => withHint(s, fixHint);
@@ -378,7 +387,7 @@ export function buildPrivacy(o) {
     const production = new Set(o.productionHostnames);
     const foreign = production.size ? rowsOf(o.hostnames).filter((h) => h.x && !production.has(String(h.x))) : [];
     if (foreign.length) {
-        findings.push({ code: "non_production_hostnames", severity: "info", message: `non-production hostnames send to this website: ${foreign.map((h) => `${String(h.x)} (${num(h.y)} visitors)`).join(", ")}`, suggestion: hint(`set data-domains="${[...production].join(",")}" on the tracker script so only production hostnames send`) });
+        findings.push({ code: "non_production_hostnames", severity: "info", message: `non-production hostnames send to this website: ${foreign.map((h) => `${String(h.x)} (${num(h.y)} visitors)`).join(", ")}`, suggestion: withHint(`set data-domains="${[...production].join(",")}" on the tracker script so only production hostnames send`, trackerHint) });
     }
     return {
         period: o.period,

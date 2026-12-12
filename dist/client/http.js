@@ -78,8 +78,11 @@ export function scrub(text, secrets = []) {
     // shaped like an Umami key leaves the process.
     return out.replace(KEY_SHAPES, "[redacted]");
 }
-/** Self-hosted keys (umami_ + 32 alphanumerics) and Umami Cloud keys (api_…), wherever they appear. */
-export const KEY_SHAPES = /\bumami_[0-9A-Za-z]{32}\b|\bapi_[A-Za-z0-9_-]{12,}/g;
+/**
+ * Self-hosted keys (umami_ + 32 alphanumerics) and Umami Cloud keys (api_ + a random run: 16+ characters with a
+ * digit, or 24+ letters and digits), wherever they appear. A path such as /docs/api_authentication_guide is not one.
+ */
+export const KEY_SHAPES = /\bumami_[0-9A-Za-z]{32}\b|\bapi_(?:(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{16,}|[A-Za-z0-9]{24,})/g;
 /** Umami's error envelope → { message, code }. Also takes a plain-text or HTML body. */
 export function parseUmamiError(text) {
     try {

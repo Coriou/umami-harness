@@ -71,7 +71,7 @@ function checkIsoInstant(v) {
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v)) ? null : `not an ISO instant (e.g. "2026-01-01T00:00:00Z"): "${v}"`;
 }
 const reason = str({ minLength: 1, maxLength: 300, description: "why (shown next to the event)" });
-const EVENT_NAME_HELP = "an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, nothing personal-looking)";
+const EVENT_NAME_HELP = "an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, no e-mail address or phone number)";
 const eventName = str({ description: "an event name", schemaPattern: /^[^,?#]{1,50}$/, check: (v) => (isEventName(v) ? null : `not ${EVENT_NAME_HELP}: ${JSON.stringify(v)}`) });
 const sitePath = str({ pattern: SITE_PATH_RE, patternDescription: "a site path starting with / (no space, ?, # or comma)" });
 const catalogue = {

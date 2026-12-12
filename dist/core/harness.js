@@ -262,7 +262,7 @@ export function connect(o = {}) {
         async privacy(x = {}) {
             enabled("privacy");
             const p = x.period === undefined ? null : period(x.period);
-            return readPrivacy(theClient(), { period: p, now: now(), website: site, names, ...(w.fixHints.privacy ? { fixHint: w.fixHints.privacy } : {}) });
+            return readPrivacy(theClient(), { period: p, now: now(), website: site, names, ...(w.fixHints.privacy ? { fixHint: w.fixHints.privacy } : {}), ...(w.fixHints.tracker ? { trackerHint: w.fixHints.tracker } : {}) });
         },
         async attribution(x) {
             enabled("attribution");

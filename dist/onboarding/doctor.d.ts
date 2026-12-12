@@ -33,8 +33,14 @@ export interface DoctorOptions {
     addSecrets?: (...s: string[]) => void;
     log?: (line: string) => void;
 }
-/** Whether `file` is covered by a .gitignore between its directory and the repository top (simple matching). */
-export declare function isGitIgnored(file: string, top: string): boolean;
+/**
+ * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a
+ * model: `.git/info/exclude`, then each .gitignore from the top down to the file's directory (a later match wins).
+ * The model does not read core.excludesFile. `git: false` forces the model (tests).
+ */
+export declare function isGitIgnored(file: string, top: string, o?: {
+    git?: boolean;
+}): boolean;
 /**
  * How a file that holds a credential could reach git: null when it cannot (outside a repository, or ignored and
  * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.

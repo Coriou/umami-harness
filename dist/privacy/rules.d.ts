@@ -55,7 +55,7 @@ export declare const EVENT_NAME_MAX = 50;
  * An event name as Umami stores it: 1 to 50 characters, spaces, letter case and punctuation included
  * ("Signup button", "signup-click"). Refused: control characters, leading or trailing spaces, a comma (Umami reads
  * `a,b` in a filter as two values, and --steps separates steps with it), `?` or `#` (a query or a fragment), a URL,
- * a leading `/` (that reads as a path), and anything that looks personal (an e-mail, a phone number, a token).
+ * a leading `/` (that reads as a path), and an e-mail address. Digits, dates and long names pass: the site chose them.
  */
 export declare function isEventName(v: string): boolean;
 /**

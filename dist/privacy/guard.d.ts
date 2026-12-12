@@ -99,7 +99,8 @@ export interface SanitizeOptions {
 export declare const ATTRIBUTION_DIMENSIONS: readonly string[];
 export interface AttributionRow {
     name: string;
-    value: number;
+    /** null: the merged row's sum is itself under the floor (a small count), withheld like the total. */
+    value: number | null;
 }
 export interface SanitizedAttribution {
     dimensions: Record<string, AttributionRow[]>;
@@ -114,8 +115,8 @@ export interface SanitizedAttribution {
 export declare const fewerThan: (min: number) => string;
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
- * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so.
- * A total under `min` is withheld (null) like any small count.
+ * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so,
+ * its sum null when under `min`. A total under `min` is withheld (null) like any small count.
  */
 export declare function sanitizeAttribution(body: unknown, min?: number): SanitizedAttribution;
 /** The version string the telemetry script embeds (`…?v=3.5.1…`), or null. */

@@ -334,7 +334,7 @@ export async function readPrivacy(client, o) {
     return buildPrivacy({
         period: { scope: window.scope, label: window.label, current: isoRange(range) },
         identified, sessionProperties, eventProperties: eventData.rows, recorder, hostnames, productionHostnames: o.website.hostnames, incomplete,
-        isIdentifierLike: o.names.isIdentifierLike, isAcquisitionLike: o.names.isAcquisitionLike, ...(o.fixHint ? { fixHint: o.fixHint } : {}),
+        isIdentifierLike: o.names.isIdentifierLike, isAcquisitionLike: o.names.isAcquisitionLike, ...(o.fixHint ? { fixHint: o.fixHint } : {}), ...(o.trackerHint ? { trackerHint: o.trackerHint } : {}),
     });
 }
 /** Conversions (one path or one event) credited to acquisition channels: Umami's attribution report (attribution profile). */

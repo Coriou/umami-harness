@@ -9,7 +9,7 @@
  * Pure functions, no I/O. Ported from the guard of the project this harness was extracted from, rule for rule.
  */
 import { HarnessError } from "../errors.js";
-import { looksPersonal } from "./personal.js";
+import { looksPersonal, nameLooksPersonal } from "./personal.js";
 import { EVENT_ACQUISITION_FILTERS } from "./profiles.js";
 export const baseOf = (k) => k.replace(/\d+$/, "");
 /** A refusal. Never retried, never worked around. */
@@ -32,10 +32,10 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
  * An event name as Umami stores it: 1 to 50 characters, spaces, letter case and punctuation included
  * ("Signup button", "signup-click"). Refused: control characters, leading or trailing spaces, a comma (Umami reads
  * `a,b` in a filter as two values, and --steps separates steps with it), `?` or `#` (a query or a fragment), a URL,
- * a leading `/` (that reads as a path), and anything that looks personal (an e-mail, a phone number, a token).
+ * a leading `/` (that reads as a path), and an e-mail address. Digits, dates and long names pass: the site chose them.
  */
 export function isEventName(v) {
-    return v.length >= 1 && v.length <= EVENT_NAME_MAX && v.trim() === v && !v.startsWith("/") && !CONTROL.test(v) && !/[,?#]/.test(v) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) && !looksPersonal(v);
+    return v.length >= 1 && v.length <= EVENT_NAME_MAX && v.trim() === v && !v.startsWith("/") && !CONTROL.test(v) && !/[,?#]/.test(v) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) && !nameLooksPersonal(v);
 }
 /**
  * A site path as a step or a filter: `/`, then RFC 3986 path characters (unreserved, `%XX`, sub-delims except the

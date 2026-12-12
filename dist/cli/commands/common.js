@@ -1,6 +1,6 @@
 /** Options and checks shared by the read commands. */
 import { HarnessError, usageError } from "../../errors.js";
-import { looksPersonal } from "../../privacy/personal.js";
+import { looksPersonal, nameLooksPersonal } from "../../privacy/personal.js";
 import { resolvePeriod } from "../../core/period.js";
 import { MAX_DAYS } from "../../privacy/profiles.js";
 import { STEP } from "../../privacy/rules.js";
@@ -25,6 +25,10 @@ export function periodArg(args, h, now, defaultDays) {
 export const explicitPeriod = (args) => ["days", "from", "to"].some((k) => k in args.opts);
 export const hostsArg = (args) => (args.flags["all-hosts"] ? "all" : "production");
 export function filterArg(args) {
+    // A referrer or UTM value sent to one recipient selects that visitor: refused on every command, like a page or a step.
+    for (const k of ["referrer", "utm-source"])
+        for (const v of (args.opts[k] ?? "").split(","))
+            refusePersonal(`--${k}`, v);
     const f = {
         ...(args.opts.segment !== undefined ? { segment: args.opts.segment } : {}),
         ...(args.opts.referrer !== undefined ? { referrer: args.opts.referrer } : {}),
@@ -50,10 +54,11 @@ export function standardWarnings(h, command, data, o = {}) {
 }
 /**
  * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
- * exit 5, like every other one; the value is not echoed.
+ * exit 5, like every other one; the value is not echoed. `name`: an event name, which the site chose, so only an
+ * e-mail address is refused (a digit, a date or a long name is ordinary naming).
  */
-export function refusePersonal(flag, value) {
-    if (value === undefined || !looksPersonal(value))
+export function refusePersonal(flag, value, kind = "value") {
+    if (value === undefined || !(kind === "name" ? nameLooksPersonal : looksPersonal)(value))
         return;
     throw new HarnessError({
         kind: "privacy_guard", code: "PERSONAL_VALUE",

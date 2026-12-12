@@ -202,6 +202,7 @@ export declare function readPrivacy(client: UmamiClient, o: {
     website: WebsiteContext;
     names: NameFamilies;
     fixHint?: string;
+    trackerHint?: string;
 }): Promise<import("../report/build.js").PrivacyData>;
 /** Conversions (one path or one event) credited to acquisition channels: Umami's attribution report (attribution profile). */
 export declare function readAttribution(client: UmamiClient, o: ReadOptions & {
