@@ -10,7 +10,7 @@
 import { nameFamilies } from "./names.js";
 import { WITHHELD, looksPersonal, nameLooksPersonal } from "./personal.js";
 import { JOURNEY_MIN_VISITS, MIN_COUNT, STRICT } from "./profiles.js";
-import { RULES, baseOf, isStep } from "./rules.js";
+import { RULES, baseOf, isAnsweredStep } from "./rules.js";
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const compiled = new WeakMap();
 const regexOf = (e) => {
@@ -79,7 +79,7 @@ const NAME_TYPES = new Set(["event", "hostname"]);
 export function sanitizeJourneys(body, min = JOURNEY_MIN_VISITS) {
     const rows = asList(body).filter(isObj);
     const steps = (r) => Object.keys(r).filter((k) => /^e\d+$/.test(k)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).map((k) => r[k]);
-    const items = (r) => (Array.isArray(r.items) ? r.items : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !stepLooksPersonal(String(v)) ? String(v) : WITHHELD));
+    const items = (r) => (Array.isArray(r.items) ? r.items : steps(r)).map((v) => (v === null || v === undefined ? null : isAnsweredStep(String(v)) && !stepLooksPersonal(String(v)) ? String(v) : WITHHELD));
     const kept = [];
     const withheld = { journeys: 0, visits: 0 };
     for (const r of rows) {
@@ -120,6 +120,8 @@ export function sanitizeSegment(s, segmentFields = STRICT.segmentFields) {
 export const ATTRIBUTION_DIMENSIONS = Object.freeze(["referrer", "paidAds", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]);
 /** The label of the row that sums the rows under the floor. */
 export const fewerThan = (min) => `(fewer than ${min} each)`;
+/** The label of that row when the smallest row at or over the floor was merged into it (complementary suppression). */
+export const withNextSmallest = (min) => `(fewer than ${min} each, with the next smallest)`;
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
  * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so,
@@ -128,6 +130,7 @@ export const fewerThan = (min) => `(fewer than ${min} each)`;
 export function sanitizeAttribution(body, min = MIN_COUNT) {
     const b = isObj(body) ? body : {};
     const dimensions = {};
+    let hideTotals = false;
     for (const d of ATTRIBUTION_DIMENSIONS) {
         const rows = asList(b[d]).filter(isObj).map((r) => ({ name: looksPersonal(r.name, d) ? WITHHELD : String(r.name ?? ""), value: Number(r.value) || 0 }));
         const kept = rows.filter((r) => r.value >= min);
@@ -136,17 +139,28 @@ export function sanitizeAttribution(body, min = MIN_COUNT) {
         for (const r of kept)
             merged.set(r.name, (merged.get(r.name) ?? 0) + r.value);
         const out = [...merged].map(([name, value]) => ({ name, value })).sort((x, y) => y.value - x.value);
-        // The merged row's sum is a count too: under the floor it is withheld (one merged row would show its own count).
+        // The merged row's sum is a count too: under the floor it is withheld. Then the total minus the rows shown would
+        // give it back (8 conversions, alpha 6: beta is 2), so the smallest row shown joins it (complementary suppression):
+        // what the total leaves over is a sum of two or more rows, one of them at least the floor. With no row to join,
+        // the totals are withheld instead.
         const sum = small.reduce((a, r) => a + r.value, 0);
-        if (small.length)
-            out.push({ name: fewerThan(min), value: sum < min ? null : sum });
+        if (small.length && sum >= min)
+            out.push({ name: fewerThan(min), value: sum });
+        else if (small.length && out.length) {
+            const next = out.pop();
+            out.push({ name: withNextSmallest(min), value: sum + (next.value ?? 0) });
+        }
+        else if (small.length) {
+            out.push({ name: fewerThan(min), value: null });
+            hideTotals = true;
+        }
         dimensions[d] = out;
     }
     const t = isObj(b.total) ? b.total : {};
     // A total under the floor is a small count too (14 conversions in all says as much as one row of 14).
     const floor = (v) => {
         const n = Number(v) || 0;
-        return n > 0 && n < min ? null : n;
+        return (hideTotals && n > 0) || (n > 0 && n < min) ? null : n;
     };
     return { dimensions, total: { pageviews: floor(t.pageviews), visitors: floor(t.visitors), visits: floor(t.visits) }, minCount: min };
 }

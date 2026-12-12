@@ -73,10 +73,12 @@ export declare const ENV_NAME_MAX = 40;
  * A `*Env` field holds the NAME of an environment variable. Its value is never echoed in an error: an easy
  * mistake is to paste the key or the password itself there, and the error would print it.
  */
-export declare function envNameProblem(v: string): string | null;
+export declare function envNameProblem(v: string, o?: {
+    onCommandLine?: boolean;
+}): string | null;
 export declare const HOSTNAME_RE: RegExp;
 export declare const SITE_PATH_RE: RegExp;
-/** An ordered-funnel step: "path:/a" (* allowed) or "event:Any name". */
+/** An ordered-funnel step: "path:/a" (or "path:/a/*") or "event:Any name". */
 export declare const isOrderedStep: (s: string) => boolean;
 export declare const IDENTIFIER_RE: RegExp;
 export declare const PROPERTY_NAME_RE: RegExp;

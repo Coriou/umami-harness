@@ -8,8 +8,16 @@ export const WITHHELD = "(withheld)";
  * percent-decoded (twice at most), so `%2B33…` and `jane%40example%2Ecom` are caught like their plain forms.
  * test/privacy/personal.test.ts holds both corpora and the random-id floors.
  */
-/** An e-mail address, plain or URL-encoded (`%40`). The local part never holds a `/`, so `/@scope/pkg` passes. */
-const EMAIL = /[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+/**
+ * An e-mail address, plain or URL-encoded (`%40`), with Unicode local parts and domains (`zoë@exämple.de`,
+ * `jane@例え.jp`, punycode TLDs). The local part never holds a `/`, so `/@scope/pkg` passes.
+ */
+const EMAIL = /[\p{L}\p{M}\p{N}._%+-]+(?:@|%40)[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.(?:\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)/iu;
+/** The same, spelled out to dodge scrapers: `jane(at)example.com`, `jane [at] example [dot] com`. */
+const AT = String.raw `\s*[(\[{]\s*at\s*[)\]}]\s*`;
+const DOT = String.raw `(?:\s*[(\[{]\s*dot\s*[)\]}]\s*|\.)`;
+const SPELLED_EMAIL = new RegExp(String.raw `[\p{L}\p{M}\p{N}._%+-]+${AT}[\p{L}\p{M}\p{N}-]+(?:${DOT}[\p{L}\p{M}\p{N}-]+)*${DOT}\p{L}{2,}`, "iu");
+const hasEmail = (s) => EMAIL.test(s) || SPELLED_EMAIL.test(s);
 const isbn10 = (m) => {
     const d = m.replace(/-/g, "").toUpperCase();
     if (!/^\d{9}[\dX]$/.test(d))
@@ -66,9 +74,11 @@ const ID_CONTEXT_WORD = new RegExp(`^(?:${ID_WORDS})$`, "i");
 const words = (name) => name.replace(/([a-z])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).filter(Boolean);
 /** A dimension or property name that names product or campaign ids (never a person's). */
 export const isIdContext = (name) => typeof name === "string" && words(name).some((w) => ID_CONTEXT_WORD.test(w));
+/** A national phone number written without separators (0 and 9 digits): a phone whatever the context. */
+const NATIONAL_PHONE = new RegExp(`(?<![${AN}])0\\d{9}(?![${AN}])`);
 function hasLongNumber(s, idContext) {
     if (idContext)
-        return false;
+        return NATIONAL_PHONE.test(s);
     for (const m of s.matchAll(LONG_NUMBER))
         if (!ID_KEY.test(s.slice(0, m.index)))
             return true;
@@ -137,7 +147,7 @@ const decodeOnce = (s) => s.replace(/(?:%[0-9A-Fa-f]{2})+/g, (m) => {
  * answers, and the rules are quadratic on very long input, so it is withheld whole, unread.
  */
 export const MAX_READ = 2048;
-/** The readings of a value: as sent, percent-decoded once and twice (double encoding), and a form's `+` between digits as a space. Bounded: 4 strings. */
+/** The readings of a value: as sent, percent-decoded once and twice (double encoding), a form's `+` between digits as a space, and regex escapes removed. Bounded: 5 strings. */
 function readings(v) {
     const s = String(v ?? "");
     const out = [s];
@@ -152,6 +162,10 @@ function readings(v) {
     const spaced = t.replace(/(?<=\d)\+(?=\d)/g, " ");
     if (spaced !== t)
         out.push(spaced);
+    // A regular expression (a saved segment's `re` value) escapes its dots: `jane\.doe@example\.com`.
+    const unescaped = t.replace(/\\(.)/g, "$1");
+    if (unescaped !== t)
+        out.push(unescaped);
     return out;
 }
 /**
@@ -165,7 +179,7 @@ export function looksPersonal(v, context) {
     if (String(v ?? "").length > MAX_READ)
         return true;
     const idContext = isIdContext(context);
-    return readings(v).some((s) => EMAIL.test(s) || hasPhone(s) || UUID.test(s) || HEX.test(s) || hasLongNumber(s, idContext) || hasRandomToken(s));
+    return readings(v).some((s) => hasEmail(s) || hasPhone(s) || UUID.test(s) || HEX.test(s) || hasLongNumber(s, idContext) || hasRandomToken(s));
 }
 /**
  * A name the site chose, not a visitor (an event name, a property name, a hostname): withheld only when it holds an
@@ -175,7 +189,7 @@ export function looksPersonal(v, context) {
 export function nameLooksPersonal(v) {
     if (String(v ?? "").length > MAX_READ)
         return true;
-    return readings(v).some((s) => EMAIL.test(s) || hasPhone(s));
+    return readings(v).some((s) => hasEmail(s) || hasPhone(s));
 }
 /**
  * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,

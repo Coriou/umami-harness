@@ -113,6 +113,8 @@ export interface SanitizedAttribution {
 }
 /** The label of the row that sums the rows under the floor. */
 export declare const fewerThan: (min: number) => string;
+/** The label of that row when the smallest row at or over the floor was merged into it (complementary suppression). */
+export declare const withNextSmallest: (min: number) => string;
 /**
  * The attribution answer as the client keeps it: per dimension, rows of { name, value } (value: converting
  * sessions); a personal-looking name is withheld; every row under `min` is merged into one row whose name says so,

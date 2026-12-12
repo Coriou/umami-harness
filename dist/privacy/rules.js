@@ -37,14 +37,32 @@ const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 export function isEventName(v) {
     return v.length >= 1 && v.length <= EVENT_NAME_MAX && v.trim() === v && !v.startsWith("/") && !CONTROL.test(v) && !/[,?#]/.test(v) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) && !nameLooksPersonal(v);
 }
+/** The characters of a literal site path: RFC 3986 path characters (unreserved, `%XX` except `%2A`, sub-delims except the comma and `*`, `:` and `@`). */
+const LITERAL_PATH = /^\/(?:[A-Za-z0-9\-._~!$&'()+;=:@/]|%(?!2a)[0-9A-Fa-f]{2}){0,200}$/i;
 /**
- * A site path as a step or a filter: `/`, then RFC 3986 path characters (unreserved, `%XX`, sub-delims except the
- * comma, `:` and `@`), `*` as Umami's wildcard, at most 200. Never a query string, a fragment or a comma.
+ * A site path as a step or a filter: `/`, then RFC 3986 path characters, at most 200. Never a query string, a
+ * fragment or a comma. Umami's `*` wildcard is allowed ONLY as a whole last segment (`/blog/*`, or `/*`): Umami 3.5
+ * matches a `*` anywhere, so a `*` inside a segment (`/account/jane.doe@example.c*`, `/account/*@example.com`) would
+ * turn a goal or a funnel count into a character-by-character oracle on a value the personal-value rule withholds.
+ * The literal part before `/*` is checked like any other path.
  */
-export const PATH_STEP = /^\*?\/(?:[A-Za-z0-9\-._~!$&'()*+;=:@/]|%[0-9A-Fa-f]{2}){0,200}$/;
+export const PATH_STEP = Object.freeze({
+    test(v) {
+        if (typeof v !== "string")
+            return false;
+        if (v === "/*")
+            return true;
+        const literal = v.endsWith("/*") ? v.slice(0, -2) : v;
+        return LITERAL_PATH.test(literal);
+    },
+});
+/** A path as Umami answers it (a journey step): a literal `*` is a character there, not a wildcard. */
+const ANSWERED_PATH = /^\/(?:[A-Za-z0-9\-._~!$&'()*+;=:@/]|%[0-9A-Fa-f]{2}){0,200}$/;
 /** A step: a site path or a custom event name. Never a query string, never a URL. */
 export const STEP = Object.freeze({ path: PATH_STEP, event: { test: isEventName } });
 export const isStep = (v) => STEP.path.test(v) || STEP.event.test(v);
+/** A journey step as Umami answers it: a literal path or an event name. */
+export const isAnsweredStep = (v) => ANSWERED_PATH.test(v) || STEP.event.test(v);
 const FUNNEL_OPERATORS = Object.freeze(["eq", "neq", "c", "dnc"]);
 const is = (re) => (req) => re.test(req.path);
 const isMetrics = is(/\/metrics(\/expanded)?$/);
@@ -291,7 +309,7 @@ export const RULES = Object.freeze([
     {
         id: "goal-shape",
         profiles: ALL,
-        refuses: "a goal that is not one site path or one event name",
+        refuses: "a goal that is not one site path (`*` only as a whole last segment, `/blog/*`) or one event name",
         check(req, ctx) {
             if (!isGoal(req))
                 return;

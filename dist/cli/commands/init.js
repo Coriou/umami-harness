@@ -47,7 +47,7 @@ export const init = {
         let key = args.opts.key;
         const keyEnv = args.opts["key-env"];
         if (keyEnv !== undefined) {
-            const problem = envNameProblem(keyEnv);
+            const problem = envNameProblem(keyEnv, { onCommandLine: true });
             if (problem)
                 throw usageError("BAD_VALUE", `--key-env: ${problem}`, "pass the variable's NAME, not the key: --key-env UMAMI_API_KEY");
             key = ctx.env[keyEnv];

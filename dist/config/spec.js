@@ -20,24 +20,31 @@ const req = (s, extra = {}) => ({ ...s, required: true, ...extra });
 const opt = (s, def) => (def === undefined ? s : { ...s, default: def });
 export const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 export const KEY_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
-export const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const ENV_NAME_RE = /^[A-Z][A-Z0-9_]*$/;
 /** The longest variable name a `*Env` field takes: a longer value is far more likely a pasted secret. */
 export const ENV_NAME_MAX = 40;
 /**
  * A `*Env` field holds the NAME of an environment variable. Its value is never echoed in an error: an easy
  * mistake is to paste the key or the password itself there, and the error would print it.
  */
-export function envNameProblem(v) {
+export function envNameProblem(v, o = {}) {
     if (/^umami_[0-9A-Za-z]{32}$/.test(v) || /^api_\S{8,}$/.test(v))
         return "this looks like the key itself: put the variable's NAME here (e.g. UMAMI_API_KEY) and the key in .env";
+    // A name typed on the command line is the user's own choice, not a committed config's.
+    if (o.onCommandLine)
+        return v.length > ENV_NAME_MAX || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(v) ? `must be an environment variable name (letters, digits and _, at most ${ENV_NAME_MAX} characters)` : null;
     if (v.length > ENV_NAME_MAX || !ENV_NAME_RE.test(v))
-        return `must be an environment variable name (letters, digits and _, at most ${ENV_NAME_MAX} characters; the value itself goes in .env, never in the config)`;
+        return `must be an environment variable name (upper-case letters, digits and _, at most ${ENV_NAME_MAX} characters; the value itself goes in .env, never in the config)`;
+    // The config is committed and may come from someone else's repository; it also chooses the URL credentials are
+    // sent to. Naming only variables meant for Umami keeps AWS_SECRET_ACCESS_KEY, GITHUB_TOKEN or USER out of reach.
+    if (!v.includes("UMAMI"))
+        return "must contain UMAMI (e.g. UMAMI_API_KEY, SHOP_UMAMI_KEY): a config may only name variables meant for Umami, never another secret of the environment";
     return null;
 }
-const envName = () => str({ description: "an environment variable name (the value goes in .env)", schemaPattern: /^[A-Za-z_][A-Za-z0-9_]{0,39}$/, check: envNameProblem });
+const envName = () => str({ description: "an environment variable name containing UMAMI (the value goes in .env)", schemaPattern: /^(?=[A-Z0-9_]*UMAMI)[A-Z][A-Z0-9_]{0,39}$/, check: envNameProblem });
 export const HOSTNAME_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/;
 export const SITE_PATH_RE = /^\/[^\s?#,]{0,300}$/;
-/** An ordered-funnel step: "path:/a" (* allowed) or "event:Any name". */
+/** An ordered-funnel step: "path:/a" (or "path:/a/*") or "event:Any name". */
 export const isOrderedStep = (s) => (s.startsWith("path:") ? PATH_STEP.test(s.slice(5)) : s.startsWith("event:") ? isEventName(s.slice(6)) : false);
 export const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 export const PROPERTY_NAME_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
@@ -102,7 +109,7 @@ const funnel = obj({
         side: opt(arr(eventName, { maxItems: 10, description: "events reported next to it" }), []),
     }, "aggregate counts per step (visitors of the pages, then occurrences of each event): never per visitor")),
     ordered: opt(obj({
-        steps: req(arr(str({ schemaPattern: /^(path|event):/, check: (v) => (isOrderedStep(v) ? null : `not a step "path:/a" (* allowed) or "event:Name": ${JSON.stringify(v)}`) }), { minItems: 2, maxItems: 8 })),
+        steps: req(arr(str({ schemaPattern: /^(path|event):/, check: (v) => (isOrderedStep(v) ? null : `not a step "path:/a" (or "path:/a/*") or "event:Name": ${JSON.stringify(v)}`) }), { minItems: 2, maxItems: 8 })),
         windowMinutes: opt(int(1, 10080, "minutes between consecutive steps"), 60),
     }, "Umami's ordered funnel engine: sessions that did each step after the previous one")),
 });

@@ -25,6 +25,9 @@ import { SEGMENT_FIELDS } from "../privacy/profiles.js";
 export const OPERATORS = Object.freeze({
     eq: "is", neq: "is not", c: "contains", dnc: "does not contain", re: "matches", nre: "does not match",
 });
+/** Fields that carry a visitor's values, and the operators that match part of one: together, an oracle on withheld values. */
+const PATTERN_FIELDS = Object.freeze(["path", "title"]);
+const PARTIAL_OPERATORS = Object.freeze(["c", "dnc", "re", "nre"]);
 /** Why each field a segment may carry is refused (the rest of the unknown ones get a generic reason). */
 const REFUSED_FIELDS = Object.freeze({
     distinctId: "identified-user ids",
@@ -57,6 +60,9 @@ export function refusalOf(s, segmentFields = SEGMENT_FIELDS) {
             return { privacy: true, reason: `it filters on ${f.name}: ${REFUSED_FIELDS[f.name] ?? "a field this tool does not apply"}` };
         if (f.value === WITHHELD)
             return { privacy: true, reason: `its ${f.name} filter value looks personal (an e-mail, a phone number or a token): applying it could select one visitor` };
+        if (PATTERN_FIELDS.includes(f.name) && PARTIAL_OPERATORS.includes(f.operator)) {
+            return { privacy: true, reason: `its ${f.name} filter is a partial match (${OPERATORS[f.operator]}): a pattern on paths or titles can probe, one character at a time, a value the harness withholds` };
+        }
     }
     if (s?.type === "cohort") {
         return p.action?.type === "event"

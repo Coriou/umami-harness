@@ -59,13 +59,20 @@ export declare const EVENT_NAME_MAX = 50;
  */
 export declare function isEventName(v: string): boolean;
 /**
- * A site path as a step or a filter: `/`, then RFC 3986 path characters (unreserved, `%XX`, sub-delims except the
- * comma, `:` and `@`), `*` as Umami's wildcard, at most 200. Never a query string, a fragment or a comma.
+ * A site path as a step or a filter: `/`, then RFC 3986 path characters, at most 200. Never a query string, a
+ * fragment or a comma. Umami's `*` wildcard is allowed ONLY as a whole last segment (`/blog/*`, or `/*`): Umami 3.5
+ * matches a `*` anywhere, so a `*` inside a segment (`/account/jane.doe@example.c*`, `/account/*@example.com`) would
+ * turn a goal or a funnel count into a character-by-character oracle on a value the personal-value rule withholds.
+ * The literal part before `/*` is checked like any other path.
  */
-export declare const PATH_STEP: RegExp;
+export declare const PATH_STEP: {
+    test(v: string): boolean;
+};
 /** A step: a site path or a custom event name. Never a query string, never a URL. */
 export declare const STEP: Readonly<Record<"path" | "event", {
     test(v: string): boolean;
 }>>;
 export declare const isStep: (v: string) => boolean;
+/** A journey step as Umami answers it: a literal path or an event name. */
+export declare const isAnsweredStep: (v: string) => boolean;
 export declare const RULES: readonly GuardRule[];
