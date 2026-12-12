@@ -20,12 +20,15 @@ const KEY = `umami_SENTINEL${"0123456789abcdefghijklmn"}`;
 /** Personal values every rule withholds (an e-mail address or a phone number, plain or percent-encoded). */
 const NAME_MARKERS = [
   "zqleak.a@example.com",
+  "signup zqleakb%40example%2Ecom",
+  "zqleakc%2540example.com",
   "call +33 6 99 88 77 61",
+  "/call/%2B33699887762",
 ];
 /** Values only the value rule withholds (opaque ids): never offered to a field the site names. */
-const VALUE_MARKERS = [...NAME_MARKERS, "/u/9f8e7d6c-5b4a-4928-a706-f5e4d3c2b1a0"];
+const VALUE_MARKERS = [...NAME_MARKERS, "/u/9f8e7d6c-5b4a-4928-a706-f5e4d3c2b1a0", "/orders/clx9k2m4p0001qz8r7t6y5w3v"];
 /** What must never appear in any output. */
-const NEEDLES = ["zqleak", "99 88 77", "9f8e7d6c"];
+const NEEDLES = ["zqleak", "99 88 77", "699887762", "9f8e7d6c", "clx9k2m4p0001qz8r7t6y5w3v"];
 
 type Body = unknown;
 type Poison = (body: Body, q: URLSearchParams) => Body;

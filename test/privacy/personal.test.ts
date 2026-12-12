@@ -49,6 +49,41 @@ export const LEGITIMATE = [
   "deploy-preview-1234--mysite.netlify.app",
   "pr-1234.preview.example.com",
   "news.example.org",
+  // REVIEW-R3's corpus: paths, UTM values and referrers it found kept, and the ones it found withheld that are not personal.
+  "/article/2026/12/11/titre_6512345_3210.html",
+  "/watch?v=dQw4w9WgXcQ",
+  "/assets/app.3f9a2c1b.js",
+  "/assets/index-BxY7kQ2m.js",
+  "/docs/getStartedWithOAuth2PKCE",
+  "/docs/v2.10.3/api",
+  "/releases/2026.12.11.1234",
+  "/p/WTCH-SS-2026-BLK-42MM",
+  "/dp/B08N5WRWNW",
+  "/invite/abc123XYZ",
+  "/track/1Z999AA10123456784",
+  "/img/1920x1080/hero.jpg",
+  "/map/48.8566,2.3522",
+  "/docs/api_reference_v2_guide",
+  "black_friday_2026-11-28",
+  "promo_2026_12_11",
+  "spring_sale_20260315",
+  "q4-2026-launch-1200x628",
+  "BF2026_Retargeting_Lookalike1pct_FR",
+  "newsletter-2026-12-11-v2",
+  "news.ycombinator.com",
+  "t.co/AbC1dE2fG3",
+  "lnkd.in/eAbC1dE2",
+  "https://www.google.com/search?q=watch+strap&hl=fr",
+  "[2001:db8::1]",
+  // Dashed IPv4 in hostnames (AWS private DNS, sslip/nip), ISBN-10s: not phone numbers.
+  "ip-172-31-45-120.eu-west-1.compute.internal",
+  "203-0-113-195.nip.io",
+  "/book/0-306-40615-2",
+  // A long number a product or campaign key names: a GTIN, a shop's variant id, an ad platform's campaign id.
+  "/p/4006381333931",
+  "/products/strap?variant=44123456789012",
+  "/campaigns/120208765432100123",
+  "/fr/produit/montre?ean=4006381333931",
 ];
 
 /** Event names a developer chose: never withheld (only an e-mail address is). */
@@ -77,6 +112,29 @@ export const PERSONAL = [
   "/s/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U",
   "/checkout/cs_test_a1B2c3D4e5F6g7H8i9J0kLmNoPqRsT",
   "/invite/k3j4h5g6f2m9n8b7v6c5x4z1",
+  // REVIEW-R3's false negatives: percent-encoded (and double-encoded) phones and e-mail addresses.
+  "/call/%2B33612345678",
+  "/call?to=%2B33612345678",
+  "/c/06%2012%2034%2056%2078",
+  "%2B33%206%2012%2034%2056%2078",
+  "jane%40example%2Ecom",
+  "jane%2540example.com",
+  "%6A%61%6E%65%40%65%78%61%6D%70%6C%65%2E%63%6F%6D",
+  "/contact?phone=06+12+34+56+78",
+  "jane%2540example%252Ecom",
+  "/call/%252B33612345678",
+  // Phone-shaped dashed numbers that are no IPv4 address (an octet over 255) and no ISBN-10 (a wrong check digit).
+  "/c/612-345-678-901",
+  "/c/6-123-45678-9",
+  // A long number no product or campaign key names (an order, a customer, a phone without separators).
+  "/account/orders/4006381333931",
+  "/u/4111111111111111",
+  // Random ids: a cuid, a cuid2, a ULID, a nanoid with `-` and `_`, a PHP session id.
+  "/orders/clx9k2m4p0001qz8r7t6y5w3v",
+  "/invite/tz4a98xxat96iws9zmbrgj3a",
+  "/o/01JF3X7K2M8QZ5V4N9T6R1W0YB",
+  "/share/V1StGXR8_Z5jdHi6B-myT",
+  "/s/3k9qv2m1h7j8n4b5c6x0z2lp9r",
 ];
 
 describe("looksPersonal (paths, titles, referrers, UTM and event values)", () => {
@@ -84,9 +142,50 @@ describe("looksPersonal (paths, titles, referrers, UTM and event values)", () =>
   it.each(PERSONAL)("withholds %s", (v) => expect(looksPersonal(v)).toBe(true));
 });
 
+describe("the context of a long number", () => {
+  it("a campaign or product dimension keeps an ad platform's campaign id or a product id", () => {
+    for (const [v, ctx] of [["120208765432100123", "utmCampaign"], ["21345678901", "utm_campaign"], ["8123456789012", "product_id"], ["44123456789012", "variant"], ["4006381333931", "sku"]] as const) {
+      expect(looksPersonal(v, ctx), `${v} in ${ctx}`).toBe(false);
+      expect(looksPersonal(v), `${v} without context`).toBe(true);
+    }
+  });
+  it("never lets an e-mail address, a phone number or a token through", () => {
+    for (const v of ["jane@example.com", "+33 6 12 34 56 78", "9f8e7d6c5b4a39281706f5e4d3c2b1a0"]) expect(looksPersonal(v, "utmCampaign")).toBe(true);
+    for (const ctx of ["utmSource", "utm_content", "plan", "order_id", "customer"]) expect(looksPersonal("21345678901", ctx), ctx).toBe(true);
+  });
+});
+
+/** A seeded generator: the random-id floors are the same on every run. */
+function ids(alphabet: string, length: number, n: number, first = alphabet, seed = 7): string[] {
+  let x = seed;
+  const r = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const one = (a: string) => a[Math.floor(r() * a.length)] as string;
+  return Array.from({ length: n }, () => one(first) + Array.from({ length: length - 1 }, () => one(alphabet)).join(""));
+}
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+const B36 = `${LOWER}0123456789`;
+const B62 = `${B36}${LOWER.toUpperCase()}`;
+const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+describe("random ids are withheld at a known rate (2,000 of each family, seeded)", () => {
+  const rate = (xs: string[]) => xs.filter((x) => looksPersonal(`/orders/${x}`)).length / xs.length;
+  it.each([
+    ["base36, 16 characters", 0.9, ids(B36, 16, 2000)],
+    ["cuid (c + 24 base36)", 0.95, ids(B36, 25, 2000, "c")],
+    ["cuid2 (24, a letter first)", 0.95, ids(B36, 24, 2000, LOWER)],
+    ["ULID (Crockford base32, 26)", 0.95, ids(CROCKFORD, 26, 2000, "01234567")],
+    ["ULID, lower case", 0.95, ids(CROCKFORD, 26, 2000, "01234567").map((x) => x.toLowerCase())],
+    ["nanoid (21, with _ and -)", 0.95, ids(`${B62}_-`, 21, 2000)],
+    ["PHP session id (26, base32)", 0.95, ids("0123456789abcdefghijklmnopqrstuv", 26, 2000)],
+    ["base62, 16", 0.95, ids(B62, 16, 2000)],
+    ["base62, 22", 0.95, ids(B62, 22, 2000)],
+    ["base64url, 43", 0.95, ids(`${B62}_-`, 43, 2000)],
+  ] as const)("%s: at least %s", (_, floor, xs) => expect(rate([...xs])).toBeGreaterThanOrEqual(floor));
+});
+
 describe("nameLooksPersonal (event names and hostnames: chosen by the site, not typed by a visitor)", () => {
   it.each([...EVENT_NAMES, ...LEGITIMATE])("passes %s", (v) => expect(nameLooksPersonal(v)).toBe(false));
-  it.each(["jane.doe@example.com", "signup jane%40example.com", "+33612345678", "call 06 12 34 56 78"])("withholds the e-mail address or phone number %s", (v) => expect(nameLooksPersonal(v)).toBe(true));
+  it.each(["jane.doe@example.com", "signup jane%40example.com", "+33612345678", "call 06 12 34 56 78", "call %2B33612345678", "signup jane%40example%2Ecom", "lead jane%2540example.com"])("withholds the e-mail address or phone number %s", (v) => expect(nameLooksPersonal(v)).toBe(true));
 });
 
 describe("sanitizeResponse keeps the legitimate corpus whole", () => {

@@ -156,7 +156,7 @@ export function sanitizeSegment(s: unknown, segmentFields: readonly string[] = S
   return {
     ...pick(s, ["id", "name", "type", "createdAt", "updatedAt"]),
     parameters: {
-      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !(NAME_TYPES.has(String(f.name)) ? nameLooksPersonal : looksPersonal)(f.value) ? String(f.value) : WITHHELD })),
+      filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !(NAME_TYPES.has(String(f.name)) ? nameLooksPersonal(f.value) : looksPersonal(f.value, String(f.name))) ? String(f.value) : WITHHELD })),
       sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
       ...(p.match ? { match: String(p.match) } : {}),
       ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
@@ -201,7 +201,7 @@ export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): San
   const b = isObj(body) ? body : {};
   const dimensions: Record<string, AttributionRow[]> = {};
   for (const d of ATTRIBUTION_DIMENSIONS) {
-    const rows = asList(b[d]).filter(isObj).map((r) => ({ name: looksPersonal(r.name) ? WITHHELD : String(r.name ?? ""), value: Number(r.value) || 0 }));
+    const rows = asList(b[d]).filter(isObj).map((r) => ({ name: looksPersonal(r.name, d) ? WITHHELD : String(r.name ?? ""), value: Number(r.value) || 0 }));
     const kept = rows.filter((r) => r.value >= min);
     const small = rows.filter((r) => r.value < min && r.value > 0);
     const merged = new Map<string, number>();
@@ -271,13 +271,15 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
   if (/\/metrics$/.test(path) && o.query?.type === "distinctId") return { count: asList(body).length };
   // A dimension value a visitor sent (a path, a title, a referrer) that looks personal (an e-mail, a phone number, a
   // token in a URL) is withheld; its counts stay. Event names and hostnames are the site's own: e-mail rule only.
-  const personal = NAME_TYPES.has(o.query?.type) ? nameLooksPersonal : looksPersonal;
+  const type = typeof o.query?.type === "string" ? o.query.type : undefined;
+  const personal = NAME_TYPES.has(type) ? nameLooksPersonal : (v: unknown) => looksPersonal(v, type);
   if (/\/metrics$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.x) ? { ...r, x: WITHHELD } : r));
   if (/\/metrics\/expanded$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.name) ? { ...r, name: WITHHELD } : r));
   if (/\/event-data\/values$/.test(path)) {
     return asList(body).map((r) => {
       const row = isObj(r) ? r : {};
-      return { value: looksPersonal(row.value) ? WITHHELD : (row.value ?? null), total: row.total ?? 0 };
+      const property = typeof o.query?.propertyName === "string" ? o.query.propertyName : undefined;
+      return { value: looksPersonal(row.value, property) ? WITHHELD : (row.value ?? null), total: row.total ?? 0 };
     });
   }
   // Event and property names are the site's naming: withheld only when they hold an e-mail address or a phone number.
