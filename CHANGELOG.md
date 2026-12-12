@@ -12,6 +12,25 @@ commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the librar
 - Reject malformed aggregate responses. Avoid double counting capped property lists and false zeroes in event and source comparisons.
 - Check credential destinations before setup. Keep token files private and verify the config just written.
 - Preserve whole local days across clock changes and separate 24-hour views from configurable freshness checks.
+- **Breaking:** a config may only name credential variables matching `^[A-Z][A-Z0-9_]*$` that contain `UMAMI`,
+  and its `dotenv` must resolve inside the project (`DOTENV_OUTSIDE_PROJECT`); `--dotenv` may point anywhere.
+- **Breaking:** goal and step paths take `*` only as a whole last segment (`/blog/*`); partial-match operators on
+  path and title are refused in segments.
+- **Breaking:** answers joined to acquisition refuse value lists, `any`-match segments and non-`eq` operators
+  (`FILTER_LIST_REFUSED`); attribution merges a lone small channel with the next smallest, so no count is recovered
+  by subtraction.
+- **Breaking:** bounce rate, average visit and views per visit are `null` for a period without visits; JSON deltas
+  are no longer rounded.
+- E-mail detection covers Unicode and IDN addresses, `(at)`/`[dot]` spellings and regex-escaped forms.
+- `--timeout SECONDS` (default 30, retries included; exit 7 `TIMEOUT`), and the `timeoutMs`, `maxTries` and `signal`
+  library options (`ABORTED`).
+- Read answers carry the detected Umami version in `umami.version`.
+- Daily series are zero-filled and flag partial first and last days; rolling periods name their end and timezone.
+- `doctor` reports least privilege as proven after a passed `provision check` or `--apply`; an unknown version
+  (telemetry off) is information, not a warning.
+- Hints print in the install mode in use; messages link to this release's docs; `help` lists only the options the
+  config's profile accepts.
+- Re-recording a lab fixture reproduces it byte for byte, checked in CI.
 
 ## [0.1.0] - 2026-12-12
 
