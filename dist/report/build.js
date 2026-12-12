@@ -230,7 +230,7 @@ export function buildOrderedFunnel({ period, hosts, name = null, steps, windowMi
         name,
         ordered: true,
         windowMinutes,
-        meaning: `Sessions completing each step in order within ${windowMinutes} minutes of the previous step. On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.`,
+        meaning: `Sessions completing each step in order within ${windowMinutes} minutes of the previous step (on PostgreSQL; ClickHouse, as on Umami Cloud, measures the window from the first step). On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.`,
         steps: steps.map((label, i) => {
             const r = list[i] ?? {};
             const visitors = num(r.visitors);
