@@ -7,6 +7,7 @@ import * as nodeFs from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { realTarget, writePrivateFile } from "../config/private-file.js";
+import { dotenvUnreadable } from "../config/dotenv.js";
 import { configError } from "../errors.js";
 const lineRe = (name) => new RegExp(`^(?:export\\s+)?${name}\\s*=`);
 /** Whether the file has a `name=` line: true / false, or null when the file does not exist. */
@@ -17,7 +18,7 @@ export function hasEnvLine(file, name, fs = nodeFs) {
     catch (e) {
         if (e.code === "ENOENT")
             return null;
-        throw e;
+        throw dotenvUnreadable(file, e);
     }
 }
 /**
@@ -39,7 +40,7 @@ export function writeEnvValue(file, name, value, fs = nodeFs) {
     }
     catch (e) {
         if (e.code !== "ENOENT")
-            throw e;
+            throw dotenvUnreadable(file, e);
     }
     let action;
     let next;

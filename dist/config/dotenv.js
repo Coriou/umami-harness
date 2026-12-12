@@ -5,6 +5,12 @@
  * and reads only the variables the config names.
  */
 import { readFileSync } from "node:fs";
+import { configError } from "../errors.js";
+/** A dotenv path that exists but cannot be read as a file (a directory, no permission): a config error, exit 3. */
+export function dotenvUnreadable(file, e) {
+    const code = e.code ?? "error";
+    return configError("DOTENV_UNREADABLE", `the dotenv file ${file} cannot be read (${code === "EISDIR" ? "it is a directory" : code})`, "make it a readable KEY=VALUE file, set dotenv in the config to one (or to false), or pass --dotenv PATH");
+}
 export function parseDotenv(text) {
     const out = {};
     for (const raw of text.replace(/^﻿/, "").split(/\r?\n/)) {
@@ -38,7 +44,7 @@ export function readDotenv(file) {
     catch (e) {
         if (e.code === "ENOENT" || e.code === "ENOTDIR")
             return null;
-        throw e;
+        throw dotenvUnreadable(file, e);
     }
     return parseDotenv(text);
 }

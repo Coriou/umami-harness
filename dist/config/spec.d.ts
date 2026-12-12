@@ -78,7 +78,7 @@ export declare function envNameProblem(v: string, o?: {
 }): string | null;
 export declare const HOSTNAME_RE: RegExp;
 export declare const SITE_PATH_RE: RegExp;
-/** An ordered-funnel step: "path:/a" (a `*` only as a whole segment: "path:/a/*", or a leading `*` segment) or "event:Any name". */
+/** An ordered-funnel step: "path:/a" (a `*` only as the whole first or last segment: "path:/a/*", or a leading `*` segment) or "event:Any name". */
 export declare const isOrderedStep: (s: string) => boolean;
 export declare const IDENTIFIER_RE: RegExp;
 export declare const PROPERTY_NAME_RE: RegExp;
