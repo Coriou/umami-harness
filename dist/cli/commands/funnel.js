@@ -2,13 +2,14 @@ import { usageError } from "../../errors.js";
 import { isOrderedStep } from "../../config/spec.js";
 import { renderFunnel, renderOrderedFunnel } from "../../report/render.js";
 import { intOpt } from "../args.js";
-import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, COMPARE_OPTION, PERIOD_OPTIONS, filterArg, noCompare, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
 export const funnel = {
     name: "funnel",
     summary: "a configured funnel as aggregate step counts; --ordered: Umami's funnel engine (sessions, in order)",
-    synopsis: "[PERIOD] [--name NAME] [--ordered [--window MIN] [--steps path:/a,event:b,…]] [--all-hosts]",
+    synopsis: "[PERIOD] [--compare previous|year] [--name NAME] [--ordered [--window MIN] [--steps path:/a,event:b,…]] [--all-hosts]",
     options: [
         ...PERIOD_OPTIONS,
+        COMPARE_OPTION,
         { name: "name", kind: "value", value: "NAME", help: "the funnel's key in the config (default: defaultFunnel or the only one)" },
         { name: "ordered", kind: "boolean", help: "Umami's ordered funnel: sessions that did each step after the previous ones" },
         { name: "window", kind: "value", value: "MIN", help: "with --ordered: minutes allowed between steps (default: the funnel's, else 60; max 10080)" },
@@ -24,6 +25,8 @@ export const funnel = {
             if (o.steps !== undefined)
                 throw usageError("OPTION_NOT_APPLICABLE", "--steps applies to funnel --ordered only");
         }
+        if (args.flags.ordered)
+            noCompare(args, "funnel --ordered");
         if (o.steps !== undefined && o.name !== undefined)
             throw usageError("CONFLICTING_OPTIONS", "--steps runs an ad-hoc funnel: it does not combine with --name");
         let steps;

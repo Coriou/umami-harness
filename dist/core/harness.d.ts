@@ -9,8 +9,17 @@ import { type LoadedConfig, type WebsiteConfig } from "../config/types.js";
 import { type ProfileName } from "../privacy/profiles.js";
 import { type UmamiVersion } from "../client/detect.js";
 import type { AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "../report/build.js";
+import { type SeriesUnit } from "../report/build.js";
 import { type PeriodInput } from "./period.js";
 import { type DirectFilter } from "./segments.js";
+import type { SegmentFilter } from "../privacy/guard.js";
+/** The unit of a series: `traffic --by`, `events --by`. */
+export type { SeriesUnit };
+/**
+ * A page a read is restricted to (`--page`): one literal site path. Umami's filter matches it exactly, so a `*` would
+ * match nothing; it is refused rather than answered with zeroes.
+ */
+export declare function pageFilter(page: string | undefined): SegmentFilter[];
 export type Filter = DirectFilter & {
     segment?: string;
 };
@@ -65,8 +74,11 @@ export interface Harness {
     readonly config: LoadedConfig;
     status(): Promise<StatusData>;
     segments(): Promise<SegmentsData>;
+    /** `by` adds a series (day, week or month); `byDay: true` is `by: "day"`. `page`: one site path. */
     traffic(o?: Common & {
+        by?: SeriesUnit;
         byDay?: boolean;
+        page?: string;
         filter?: Filter;
     }): Promise<TrafficData>;
     pages(o?: Common & {
@@ -77,6 +89,7 @@ export interface Harness {
     sources(o?: Common & {
         by?: Breakdown;
         limit?: number;
+        page?: string;
         filter?: Filter;
     }): Promise<SourcesData>;
     events(o?: Common & {
@@ -90,6 +103,7 @@ export interface Harness {
         event: string;
     }): Promise<EventValuesData>;
     eventSeries(o?: Common & {
+        unit?: SeriesUnit;
         page?: string;
         filter?: Filter;
     }): Promise<EventSeriesData>;
@@ -161,4 +175,3 @@ export declare function caveatsFor(w: Pick<WebsiteConfig, "caveats">, command: s
     code: "caveat";
     message: string;
 }[];
-export {};

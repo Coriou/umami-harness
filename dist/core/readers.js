@@ -8,23 +8,34 @@ import { WITHHELD } from "../privacy/personal.js";
 import { BREAKDOWNS, SOURCE_DEFAULT, buildAttribution, buildBreakdown, buildEventProperties, buildEventSeries, buildEventValues, buildEvents, buildEventsByPage, buildFunnel, buildGoal, buildJourneys, buildOrderedFunnel, buildPages, buildPrivacy, buildRealtime, buildSegments, buildSources, buildStatus, buildTraffic, } from "../report/build.js";
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict } from "../client/detect.js";
-import { dayWindows, daysOf, isoRange, localDate, partialDays, startOfDay } from "./period.js";
-import { eqFilter, hostFilter, refusalOf } from "./segments.js";
-export const periodOut = (p) => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true } : {}) });
+import { bucketWindows, dayWindows, daysOf, isoRange, localDate, partialDays, startOfDay } from "./period.js";
+import { SOURCES_PAGE_NOTE, eqFilter, hostFilter, refusalOf } from "./segments.js";
+export const periodOut = (p) => ({
+    label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true } : {}), ...(p.compare ? { compare: p.compare } : {}),
+});
 /** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
 const filtersOf = (hosts, scope) => scope ? { query: scope.query, hosts: scope.hostnames } : { query: hostFilter(hosts), hosts: hosts === "all" || !hosts.length ? "all" : hosts };
 const label = (hosts) => (hosts === "all" || !hosts.length ? "all" : hosts);
 const filterInfo = (scope) => ({ ...scope.description, query: scope.query, notes: scope.notes });
 const withFilter = (result, scope) => (scope ? { ...result, filter: filterInfo(scope) } : result);
 export async function readTraffic(client, o) {
-    const { period, hosts, scope = null, byDay = false } = o;
+    const { period, hosts, scope = null, by = null } = o;
     const { query: h, hosts: hl } = filtersOf(hosts, scope);
-    const [current, previous, pageviews] = await Promise.all([
+    const day = by === "day";
+    // A week or a month: one /stats per bucket, so its visitors are distinct over the bucket (a sum of days is not).
+    const buckets = by === "week" || by === "month" ? bucketWindows(period.current, o.tz, by) : null;
+    const [current, previous, pageviews, stats] = await Promise.all([
         client.website("/stats", { ...period.current, ...h }),
         client.website("/stats", { ...period.previous, ...h }),
-        byDay ? dailyPageviews(client, period.current, h, o.tz) : null,
+        day ? dailyPageviews(client, period.current, h, o.tz) : null,
+        buckets ? Promise.all(buckets.map(({ startAt, endAt }) => client.website("/stats", { startAt, endAt, ...h }))) : null,
     ]);
-    return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews, ...(byDay ? { days: daysOf(period.current, o.tz), partialDays: partialDays(period.current, o.tz) } : {}) }), scope);
+    const series = buckets && stats ? { unit: by, buckets: buckets.map((b, i) => ({ ...b, stats: stats[i] })) } : null;
+    return withFilter(buildTraffic({
+        period: periodOut(period), hosts: hl, current, previous, pageviews,
+        ...(day ? { days: daysOf(period.current, o.tz), partialDays: partialDays(period.current, o.tz) } : {}),
+        ...(series ? { buckets: series, partialDays: partialDays(period.current, o.tz) } : {}),
+    }), scope);
 }
 /** The days a bucket key may name: the local days of the window. Anything else means Umami did not answer in days. */
 function checkDays(keys, window, tz, what) {
@@ -69,7 +80,8 @@ export async function readSources(client, o) {
             throw partialListing(`previous ${key} rows`, 10_000);
         return buildBreakdown({ by: key, current, previous, limit });
     }));
-    return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), scope);
+    const onPage = scope?.query && Object.keys(scope.query).some((k) => /^path\d*$/.test(k));
+    return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), onPage && scope ? { ...scope, notes: [...scope.notes, SOURCES_PAGE_NOTE] } : scope);
 }
 /**
  * Every saved segment and cohort of the website (sanitised by the guard). Umami 3.5.1's listing takes no paging
@@ -131,7 +143,7 @@ export async function readEvents(client, o) {
 }
 /** Occurrences per event per local day (Umami's /events/series, custom events only), optionally on one page. */
 export async function readEventSeries(client, o) {
-    const { period, hosts, tz, page = null, scope = null } = o;
+    const { period, hosts, tz, page = null, scope = null, unit = "day" } = o;
     const f = filtersOf(hosts, scope);
     const parts = await Promise.all(dayWindows(period.current, tz).map(async (w) => {
         const r = await client.website("/events/series", { ...w, ...f.query, ...(page ? { path: eqFilter(page) } : {}), unit: "day", timezone: tz });
@@ -140,7 +152,7 @@ export async function readEventSeries(client, o) {
         return list;
     }));
     const rows = parts.flat();
-    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page }), scope);
+    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page, unit }), scope);
 }
 /** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */
 export async function readEventsByPage(client, o) {

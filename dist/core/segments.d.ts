@@ -23,6 +23,10 @@ import type { SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
 export declare const OPERATORS: Readonly<Record<string, string>>;
 /** What a referrer / UTM filter counts (Umami filters per hit, not per visit). */
 export declare const PER_HIT_NOTE = "Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)";
+/** What a page filter counts (Umami filters per hit). */
+export declare const PAGE_NOTE = "Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only";
+/** What a page filter does to sources: each hit is credited to the source it carries. */
+export declare const SOURCES_PAGE_NOTE = "each hit on the page is credited to the source it carries: a visit that reached the page from another page of the site counts as direct and has no referrer domain";
 export declare const CLIENT_SIDE_NOTE = "the segment's filters are sent as Umami's own filter parameters (what Umami derives from the segment; the same SQL as the UI, which matches these numbers once filtered to the same hostnames), not as segment=<id>, so the privacy guard sees every filter and the hostname filter stays ANDed";
 /** A one-line description of a filter: `referrer is example.org`. */
 export declare const describeFilter: (f: SegmentFilter) => string;

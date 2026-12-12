@@ -23,6 +23,8 @@ export interface PeriodOut {
     };
     /** true when the period ends now, mid-day: both sides cover the same elapsed time. */
     partial?: true;
+    /** "year": `previous` is the same span a year earlier (52 weeks for a week). Absent: the span just before. */
+    compare?: "year";
 }
 export interface Finding {
     code: string;
@@ -68,6 +70,23 @@ export interface DayPoint {
     views: number;
     visitors: number;
 }
+/** A point of a series: a day, or (by week or month) a bucket named by its first day. */
+export interface SeriesPoint extends DayPoint {
+    /** By week or month: the bucket's local days inside the period. */
+    days?: number;
+    /** By week or month: distinct visits. */
+    visits?: number;
+    /** By week or month: the period covers only part of the bucket. */
+    partial?: true;
+}
+export type SeriesUnit = "day" | "week" | "month";
+/** One /stats per bucket → its point (visitors distinct over the bucket). */
+export declare function bucketSeries(buckets: readonly {
+    date: string;
+    days: number;
+    partial: boolean;
+    stats: unknown;
+}[]): SeriesPoint[];
 /** /pageviews (unit=day) → [{ date, views, visitors }], one point per day of `days` (zero when Umami has none). */
 export declare function dailySeries(pageviews: unknown, days?: readonly string[]): DayPoint[];
 /** Umami 3.5.0 changed the visit span (getWebsiteStats: min/max over every event, not pageviews only). */
@@ -84,12 +103,16 @@ export interface TrafficData {
         avgVisitSeconds: RateChange;
         viewsPerVisit: RateChange;
     };
-    series?: DayPoint[];
+    /** With `series`: its unit. */
+    unit?: SeriesUnit;
+    series?: SeriesPoint[];
     /** With `series`: the days the period covers only in part (a rolling window's first day, today so far). */
     partialDays?: string[];
+    /** The page the answer is restricted to (`--page`). */
+    page?: string;
     filter?: FilterInfo;
 }
-export declare function buildTraffic({ period, hosts, current, previous, pageviews, days, partialDays }: {
+export declare function buildTraffic({ period, hosts, current, previous, pageviews, days, partialDays, buckets }: {
     period: PeriodOut;
     hosts: HostScope;
     current: unknown;
@@ -97,6 +120,15 @@ export declare function buildTraffic({ period, hosts, current, previous, pagevie
     pageviews?: unknown;
     days?: readonly string[];
     partialDays?: readonly string[];
+    buckets?: {
+        unit: "week" | "month";
+        buckets: readonly {
+            date: string;
+            days: number;
+            partial: boolean;
+            stats: unknown;
+        }[];
+    } | null;
 }): TrafficData;
 export type PageKind = "path" | "entry" | "exit";
 export declare const PAGE_KINDS: Readonly<Record<PageKind, string>>;
@@ -185,6 +217,8 @@ export interface SourcesData {
     hostnames: HostScope;
     meaning: string;
     breakdowns: BreakdownData[];
+    /** The page the answer is restricted to (`--page`). */
+    page?: string;
     filter?: FilterInfo;
 }
 export declare function buildSources({ period, hosts, breakdowns }: {
@@ -293,7 +327,10 @@ export interface EventSeriesData extends EventScope {
     hostnames: HostScope;
     page?: string;
     meaning: string;
+    unit: SeriesUnit;
     days: string[];
+    /** By week or month: each bucket's first day; `counts` follow it. By day, `counts` follow `days`. */
+    buckets?: string[];
     /** The days the period covers only in part (a rolling window's first day, today so far). */
     partialDays: string[];
     events: {
@@ -306,7 +343,7 @@ export interface EventSeriesData extends EventScope {
     }[];
 }
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export declare function buildEventSeries({ period, hosts, rows, days, partialDays, tz, page }: {
+export declare function buildEventSeries({ period, hosts, rows, days, partialDays, tz, page, unit }: {
     period: PeriodOut;
     hosts: HostScope;
     rows: unknown;
@@ -314,6 +351,7 @@ export declare function buildEventSeries({ period, hosts, rows, days, partialDay
     partialDays?: readonly string[];
     tz: string;
     page?: string | null;
+    unit?: SeriesUnit;
 }): EventSeriesData;
 export interface EventsByPageData {
     period: PeriodOut;

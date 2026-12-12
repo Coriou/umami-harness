@@ -8,6 +8,7 @@ import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIde
 import { change, num, rateChange, round } from "./format.js";
 import { SUPPORTED_UMAMI, compareVersions, docsUrl } from "../version.js";
 import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
+import { bucketOf } from "../core/period.js";
 /** A fix line with the project's own hint appended. */
 export const withHint = (fix, hint) => (hint ? `${fix}; ${hint}` : fix);
 /** Each metric's precision: a delta is rounded to it, never coarser. */
@@ -24,6 +25,13 @@ export function trafficMetrics(stats) {
         avgVisitSeconds: per(stats?.totaltime, DIGITS.avgVisitSeconds),
         viewsPerVisit: per(stats?.pageviews, DIGITS.viewsPerVisit),
     };
+}
+/** One /stats per bucket → its point (visitors distinct over the bucket). */
+export function bucketSeries(buckets) {
+    return buckets.map((b) => {
+        const s = b.stats;
+        return { date: b.date, days: b.days, views: num(s?.pageviews), visitors: num(s?.visitors), visits: num(s?.visits), ...(b.partial ? { partial: true } : {}) };
+    });
 }
 /** /pageviews (unit=day) → [{ date, views, visitors }], one point per day of `days` (zero when Umami has none). */
 export function dailySeries(pageviews, days) {
@@ -43,7 +51,7 @@ export function dailySeries(pageviews, days) {
 }
 /** Umami 3.5.0 changed the visit span (getWebsiteStats: min/max over every event, not pageviews only). */
 export const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.";
-export function buildTraffic({ period, hosts, current, previous, pageviews = null, days, partialDays }) {
+export function buildTraffic({ period, hosts, current, previous, pageviews = null, days, partialDays, buckets = null }) {
     const c = trafficMetrics(current);
     const p = trafficMetrics(previous);
     return {
@@ -58,7 +66,8 @@ export function buildTraffic({ period, hosts, current, previous, pageviews = nul
             avgVisitSeconds: rateChange(c.avgVisitSeconds, p.avgVisitSeconds, DIGITS.avgVisitSeconds),
             viewsPerVisit: rateChange(c.viewsPerVisit, p.viewsPerVisit, DIGITS.viewsPerVisit),
         },
-        ...(pageviews ? { series: dailySeries(pageviews, days), partialDays: [...(partialDays ?? [])] } : {}),
+        ...(pageviews ? { unit: "day", series: dailySeries(pageviews, days), partialDays: [...(partialDays ?? [])] } : {}),
+        ...(buckets ? { unit: buckets.unit, series: bucketSeries(buckets.buckets), partialDays: [...(partialDays ?? [])] } : {}),
     };
 }
 export const PAGE_KINDS = Object.freeze({
@@ -161,23 +170,28 @@ export function buildEventProperties({ period, hosts, event, rows, occurrences }
 /** "2026-12-08T00:00:00Z" or "2026-12-08 00:00:00" → "2026-12-08" (Umami's day bucket, already in the asked timezone). */
 const dayOf = (t) => String(t ?? "").slice(0, 10);
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null }) {
+export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null, unit = "day" }) {
+    // Occurrences add up: a week or a month is the sum of its days.
+    const keyOf = (d) => bucketOf(d, unit);
+    const keys = [...new Set(days.map(keyOf))];
     const by = new Map();
     for (const r of (Array.isArray(rows) ? rows : [])) {
         if (!r?.x)
             continue;
         const name = String(r.x);
         const m = by.get(name) ?? new Map();
-        m.set(dayOf(r.t), (m.get(dayOf(r.t)) ?? 0) + num(r.y));
+        const k = keyOf(dayOf(r.t));
+        m.set(k, (m.get(k) ?? 0) + num(r.y));
         by.set(name, m);
     }
     const events = [...by.entries()]
         .map(([name, m]) => {
-        const counts = days.map((d) => m.get(d) ?? 0);
-        return { name, total: counts.reduce((a, b) => a + b, 0), firstDay: days.find((d) => m.get(d)) ?? null, lastDay: [...days].reverse().find((d) => m.get(d)) ?? null, counts };
+        const counts = keys.map((d) => m.get(d) ?? 0);
+        return { name, total: counts.reduce((a, b) => a + b, 0), firstDay: keys.find((d) => m.get(d)) ?? null, lastDay: [...keys].reverse().find((d) => m.get(d)) ?? null, counts };
     })
         .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-    return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per day in ${tz} (not visitors)`, days, partialDays: [...partialDays], events };
+    const per = unit === "day" ? "day" : unit === "week" ? "week (Monday to Sunday)" : "month";
+    return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per ${per} in ${tz} (not visitors)`, unit, days, ...(unit === "day" ? {} : { buckets: keys }), partialDays: [...partialDays], events };
 }
 export function buildEventsByPage({ period, hosts, pages }) {
     return {

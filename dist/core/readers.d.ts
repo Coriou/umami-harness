@@ -25,7 +25,7 @@ export interface ReadOptions {
     scope?: Scope | null;
 }
 export declare function readTraffic(client: UmamiClient, o: ReadOptions & {
-    byDay?: boolean;
+    by?: "day" | "week" | "month" | null;
     tz: string;
 }): Promise<import("../report/build.js").TrafficData & {
     filter?: FilterInfo;
@@ -66,6 +66,7 @@ export declare function readEvents(client: UmamiClient, o: ReadOptions & {
 export declare function readEventSeries(client: UmamiClient, o: ReadOptions & {
     tz: string;
     page?: string | null;
+    unit?: "day" | "week" | "month";
 }): Promise<import("../report/build.js").EventSeriesData & {
     filter?: FilterInfo;
 }>;

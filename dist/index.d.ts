@@ -7,7 +7,7 @@ export { HARNESS_VERSION, SUPPORTED_UMAMI, ENVELOPE_SCHEMA } from "./version.js"
 export { HarnessError, EXIT_CODES, ERROR_CODES } from "./errors.js";
 export type { ErrorKind } from "./errors.js";
 export { resolvePeriod, localDate, startOfDay } from "./core/period.js";
-export type { PeriodInput, ResolvedPeriod, Range } from "./core/period.js";
+export type { PeriodInput, ResolvedPeriod, Range, Compare, CalendarUnit } from "./core/period.js";
 export { checkRequest, sanitizeResponse } from "./privacy/guard.js";
 export { PROFILES } from "./privacy/profiles.js";
 export type { Profile, ProfileName, Endpoint } from "./privacy/profiles.js";
@@ -19,6 +19,6 @@ export type { HarnessConfig, LoadedConfig, WebsiteConfig, CatalogueSource } from
 export { readCatalogue, parseTsObjectCatalogue } from "./core/catalogue/index.js";
 export { run, main } from "./cli/main.js";
 export { connect } from "./core/harness.js";
-export type { Harness, ConnectOptions, Filter, HostChoice, PrivacyFlag } from "./core/harness.js";
+export type { Harness, ConnectOptions, Filter, HostChoice, PrivacyFlag, SeriesUnit } from "./core/harness.js";
 export { BREAKDOWNS, TRAFFIC_MEANING } from "./report/build.js";
-export type { AttributionData, Breakdown, Finding, FilterInfo, PeriodOut, StatusData, SegmentsData, TrafficData, PagesData, SourcesData, EventsData, EventPropertiesData, EventValuesData, EventSeriesData, EventsByPageData, FunnelData, OrderedFunnelData, GoalData, JourneysData, RealtimeData, PrivacyData, } from "./report/build.js";
+export type { AttributionData, Breakdown, Finding, FilterInfo, PeriodOut, SeriesPoint, StatusData, SegmentsData, TrafficData, PagesData, SourcesData, EventsData, EventPropertiesData, EventValuesData, EventSeriesData, EventsByPageData, FunnelData, OrderedFunnelData, GoalData, JourneysData, RealtimeData, PrivacyData, } from "./report/build.js";
