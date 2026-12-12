@@ -52,6 +52,7 @@ export declare function credentialEnv(loaded: LoadedConfig, o?: {
     dotenvPath?: string | undefined;
     cwd?: string;
     extraNames?: readonly string[];
+    environmentOnly?: boolean;
 }): CredentialEnv;
 /** The token cache path, refused inside the project or any checkout of its repository. */
 export declare function tokenCacheFor(loaded: LoadedConfig, env?: Env): string;

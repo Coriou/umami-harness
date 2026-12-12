@@ -8,7 +8,7 @@ export const goal = {
     options: [
         ...PERIOD_OPTIONS,
         COMPARE_OPTION,
-        { name: "path", kind: "value", value: "PATH", help: "a site path; * only as a whole last segment (/blog/*)" },
+        { name: "path", kind: "value", value: "PATH", help: "a site path; * only as a whole segment (/blog/*, */pricing)" },
         { name: "event", kind: "value", value: "NAME", help: "an event name" },
         ALL_HOSTS,
         ...ACQUISITION_OPTIONS,
@@ -20,7 +20,7 @@ export const goal = {
         const g = o.path !== undefined ? { type: "path", value: o.path } : { type: "event", value: o.event };
         refusePersonal(`--${g.type}`, g.value, g.type === "event" ? "name" : "value");
         if (g.type === "path" ? !isPathStep(g.value) : !isEventStep(g.value)) {
-            throw usageError("BAD_VALUE", `goal --${g.type} takes ${g.type === "path" ? "a site path such as /pricing or /blog/* (* only as a whole last segment)" : "an event name (1 to 50 characters, no comma, ? or #, not starting with /)"} (got "${g.value}")`);
+            throw usageError("BAD_VALUE", `goal --${g.type} takes ${g.type === "path" ? "a site path such as /pricing, /blog/* or */pricing (* only as a whole segment, then no _ or %)" : "an event name (1 to 50 characters, no comma, ? or #, not starting with /)"} (got "${g.value}")`);
         }
         const w = harness.config.config.websites[harness.website.key];
         const period = periodArg(args, harness, now, w?.defaultDays ?? 28);

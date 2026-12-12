@@ -86,14 +86,16 @@ export function credentialEnv(loaded, o = {}) {
     const env = o.env ?? processEnv();
     const c = loaded.config.credentials;
     const names = [...new Set([c.apiKeyEnv, c.usernameEnv, c.passwordEnv, ...(o.extraNames ?? [])])];
-    const dotenvSetting = o.dotenvPath ?? loaded.config.dotenv;
+    const dotenvSetting = o.environmentOnly ? false : (o.dotenvPath ?? loaded.config.dotenv);
     const dotenvFile = dotenvSetting === false ? null : resolve(o.dotenvPath ? (o.cwd ?? process.cwd()) : loaded.root, dotenvSetting);
     // The config's dotenv must stay in the project: a cloned repository's config must not read ~/.aws/credentials or
-    // any KEY=VALUE file elsewhere (symlinks resolved). The user's own --dotenv may point anywhere.
-    if (dotenvFile && !o.dotenvPath && !isInside(loaded.root, dotenvFile)) {
+    // any KEY=VALUE file elsewhere (symlinks resolved). The project is its root and every checkout of its Git
+    // repository (main checkout and worktrees), so a worktree's .env linked to the main checkout's is in. The user's
+    // own --dotenv may point anywhere.
+    if (dotenvFile && !o.dotenvPath && !protectedRoots(loaded.root).some((r) => isInside(r, dotenvFile))) {
         throw new HarnessError({
             kind: "config", code: "DOTENV_OUTSIDE_PROJECT",
-            message: `dotenv in ${loaded.display} resolves outside the project (${loaded.root}): a config may only read a dotenv file inside its project`,
+            message: `dotenv in ${loaded.display} resolves outside the project (${loaded.root}) and every checkout of its repository: a config may only read a dotenv file inside its project`,
             fix: "move the file into the project and set dotenv to its relative path, or pass --dotenv PATH yourself",
         });
     }

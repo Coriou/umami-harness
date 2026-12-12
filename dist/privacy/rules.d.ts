@@ -60,10 +60,13 @@ export declare const EVENT_NAME_MAX = 50;
 export declare function isEventName(v: string): boolean;
 /**
  * A site path as a step or a filter: `/`, then RFC 3986 path characters, at most 200. Never a query string, a
- * fragment or a comma. Umami's `*` wildcard is allowed ONLY as a whole last segment (`/blog/*`, or `/*`): Umami 3.5
- * matches a `*` anywhere, so a `*` inside a segment (`/account/jane.doe@example.c*`, `/account/*@example.com`) would
+ * fragment or a comma. Umami's `*` wildcard is allowed ONLY as a whole segment, in any position (`/blog/*`, `/*`,
+ * `/fr/*` + `/pricing`, and a leading `*` segment: `*` + `/watches/x` matches every locale's page). Umami 3.5 matches a `*`
+ * anywhere (SQL LIKE), so a `*` inside a segment (`/account/jane.doe@example.c*`, `/account/*@example.com`) would
  * turn a goal or a funnel count into a character-by-character oracle on a value the personal-value rule withholds.
- * The literal part before `/*` is checked like any other path.
+ * A whole-segment `*` cannot: every literal segment is bounded by `/` or by the end of the value, so it must equal a
+ * whole segment of the path, and it is checked like any other path. Umami 3.4 turns a leading or trailing `*` into
+ * LIKE without escaping `_` and `%`, so a path with a `*` takes neither (a `_` would match any one character).
  */
 export declare const PATH_STEP: {
     test(v: string): boolean;

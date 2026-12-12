@@ -165,7 +165,21 @@ export async function runDoctor(o) {
         add({ id: "privacy.profile", status: "warn", message: `"${profile}" is active (${loaded.display}): it unlocks ${(PROFILES[profile]?.unlocked ?? []).join(", ")}; every affected answer is flagged` });
     // credential.present, credential.format
     const names = config.credentials;
-    const creds = credentialEnv(loaded, { env: o.env, ...(o.dotenvPath ? { dotenvPath: o.dotenvPath, cwd: o.cwd } : {}) });
+    // A dotenv the harness may not or cannot read (outside the project, a directory, unreadable) is a failed check,
+    // not an abort: the environment's credentials still count and the other checks still run.
+    let dotenvProblem = null;
+    let creds;
+    try {
+        creds = credentialEnv(loaded, { env: o.env, ...(o.dotenvPath ? { dotenvPath: o.dotenvPath, cwd: o.cwd } : {}) });
+    }
+    catch (e) {
+        const setting = o.dotenvPath ?? config.dotenv;
+        const shown = setting === false ? "the dotenv file" : o.dotenvPath ? o.dotenvPath : `${setting} (dotenv in ${loaded.display})`;
+        dotenvProblem = e instanceof HarnessError
+            ? { id: "dotenv.ignored", status: "fail", message: e.message, ...(e.fix ? { fix: e.fix } : {}) }
+            : { id: "dotenv.ignored", status: "fail", message: `cannot read ${shown} (${e.code ?? "error"})`, fix: "make it a readable KEY=VALUE file, point dotenv at one, or pass --dotenv PATH" };
+        creds = credentialEnv(loaded, { env: o.env, environmentOnly: true });
+    }
     // Every credential value is scrubbed from the output except the username, which is not a secret (status prints it).
     o.addSecrets?.(...Object.entries(creds.values).filter(([n]) => n !== config.credentials.usernameEnv).map(([, v]) => v.value));
     const where = (name) => (creds.values[name]?.source === "environment" ? "the environment" : creds.dotenvFile ? relative(o.cwd, creds.dotenvFile) || creds.dotenvFile : ".env");
@@ -174,7 +188,7 @@ export async function runDoctor(o) {
     if (!present.length) {
         add({
             id: "credential.present", status: "fail",
-            message: `no credential: ${names.apiKeyEnv} is not set in the environment or ${creds.dotenvFile ? (relative(o.cwd, creds.dotenvFile) || creds.dotenvFile) : "a dotenv file (dotenv is false)"}`,
+            message: `no credential: ${names.apiKeyEnv} is not set in the environment or ${dotenvProblem ? "a usable dotenv file (see dotenv.ignored)" : creds.dotenvFile ? (relative(o.cwd, creds.dotenvFile) || creds.dotenvFile) : "a dotenv file (dotenv is false)"}`,
             fix: cloud ? `create an API key in Umami Cloud (Settings → API keys) and add ${names.apiKeyEnv}=… to .env` : `add ${names.apiKeyEnv}=… to .env with the API key of a view-only Umami user; ${PROVISION} makes one`,
         });
         skip("credential.format", "no credential");
@@ -190,7 +204,9 @@ export async function runDoctor(o) {
         }
     }
     // dotenv.ignored
-    if (creds.dotenvFile && creds.dotenvFound) {
+    if (dotenvProblem)
+        add(dotenvProblem);
+    else if (creds.dotenvFile && creds.dotenvFound) {
         const exposure = secretFileExposure(creds.dotenvFile);
         const file = exposure?.target ?? realish(realTarget(creds.dotenvFile));
         const top = gitTop(dirname(file));
