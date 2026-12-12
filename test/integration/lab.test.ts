@@ -171,6 +171,13 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("(withheld)");
     expect(r.stdout).not.toContain("jane.doe");
+    // the same day's dated and long product slugs, and a long event name with digits, are kept (seed item 13)
+    for (const p of ["/blog/2026-10-11-lab-notes", "/products/lab-widget-15-pro-max-256gb-black-titanium"]) expect(r.stdout, p).toContain(p);
+    const e = await cli(["events", "--from", dayBefore(62), "--to", dayBefore(62), "--json"], { env });
+    expect(e.code).toBe(0);
+    expect((e.json().data as { events: { name: string; current: number }[] }).events).toContainEqual(expect.objectContaining({ name: "checkout_step_2_payment_complete", current: 1 }));
+    const g = await cli(["goal", "--event", "checkout_step_2_payment_complete", "--from", dayBefore(62), "--to", dayBefore(62), "--json"], { env });
+    expect(g.code).toBe(0);
   });
 
   it("the attribution profile: the report, an affected answer, flagged", async () => {

@@ -18,7 +18,8 @@
  *   distinct leftmost X-Forwarded-For per visitor: pageviews on www.example.com (most), localhost and
  *   preview.example.net (a few); 8 catalogue events, one known-uncatalogued, one legacy_*, one unknown; events with
  *   userId / email / utm_source properties; a personal-looking value in a value property; two identify() sessions
- *   with session data; journeys followed by many visits and one rare one; one pageview whose path holds an e-mail.
+ *   with session data; journeys followed by many visits and one rare one; one pageview whose path holds an e-mail, and on the
+ *   same day a dated slug, a long product slug and a long event name with digits (kept).
  *
  * The traffic is a pure function of --now (a seeded PRNG), so two runs on fresh labs give the same numbers.
  */
@@ -262,11 +263,20 @@ async function traffic() {
   // 12. A personal-looking URL path (an e-mail in it), 62 days back so the 28-day windows keep their numbers: the
   //     guard withholds it in every answer (pages --from/--to on that day).
   await visit(PERSONAL_PATH_VISITOR, at(62, 13), [{ url: PERSONAL_PATH }]);
+
+  // 13. Ordinary values the personal-value rule must keep (a dated slug, a long product slug, a long event name with
+  //     digits), the same day, so they sit beside the withheld path and outside the 28-day windows.
+  await visit(ORDINARY_VISITOR, at(62, 15), [{ url: ORDINARY_PATHS[0] }, { url: ORDINARY_PATHS[1] }, { url: ORDINARY_PATHS[1], name: ORDINARY_EVENT }]);
 }
 
 /** Item 12, also replayed on a running lab by hand (see CONTRIBUTING.md): a fixed visitor, no PRNG draw. */
 export const PERSONAL_PATH = "/account/jane.doe@example.com/orders";
 const PERSONAL_PATH_VISITOR = { ip: "203.0.120.250, 198.51.100.7", ua: UA, country: "FR", n: 0 };
+
+/** Item 13: values that look nothing like a person's data, kept in every answer. */
+export const ORDINARY_PATHS = ["/blog/2026-10-11-lab-notes", "/products/lab-widget-15-pro-max-256gb-black-titanium"];
+export const ORDINARY_EVENT = "checkout_step_2_payment_complete";
+const ORDINARY_VISITOR = { ip: "203.0.120.251, 198.51.100.8", ua: UA, country: "FR", n: 0 };
 
 /* ------------------------------------------------------------------ verify */
 
