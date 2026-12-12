@@ -92,6 +92,17 @@ export const EVENT_NAMES = ["checkout_step_2_payment_complete", "signup_click", 
 /** Values that identify a person or carry a credential: always withheld. */
 export const PERSONAL = [
   "jane.doe@example.com",
+  // GLOBAL-A S3: non-ASCII local parts, IDN domains, spelled-out and regex-escaped forms.
+  "/u/josé@example.com",
+  "/u/zoë@example.fr",
+  "/u/jane.doe@例え.jp",
+  "/u/jane@xn--r8jz45g.xn--q9jyb4c",
+  "zoë@exämple.de",
+  "jane.doe(at)example.com",
+  "jane.doe [at] example.com",
+  "jane.doe [at] example [dot] com",
+  "^/account/jane\\.doe@example\\.com",
+  "jane\\.doe\\@example\\.com",
   "/account/jane.doe@example.com/orders",
   "/unsubscribe?email=jane%40example.com",
   "Invoice for jane.doe@example.co.uk",
@@ -152,6 +163,8 @@ describe("the context of a long number", () => {
   it("never lets an e-mail address, a phone number or a token through", () => {
     for (const v of ["jane@example.com", "+33 6 12 34 56 78", "9f8e7d6c5b4a39281706f5e4d3c2b1a0"]) expect(looksPersonal(v, "utmCampaign")).toBe(true);
     for (const ctx of ["utmSource", "utm_content", "plan", "order_id", "customer"]) expect(looksPersonal("21345678901", ctx), ctx).toBe(true);
+    // A national phone number without separators (0 and 9 digits) is a phone even where ids are expected (GLOBAL-A N4).
+    for (const ctx of ["utmCampaign", "ad_id", "offer"]) expect(looksPersonal("0612345678", ctx), ctx).toBe(true);
   });
 });
 

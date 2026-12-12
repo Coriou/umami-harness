@@ -140,8 +140,10 @@ Beyond the request guard:
   counts kept. One rule decides it (`src/privacy/personal.ts`), and every answer that prints a label goes through it
   (`test/privacy/every-label.test.ts` poisons every label field of every allow-listed endpoint and runs every
   command). A value is read as sent and percent-decoded (twice at most, so `%2B33…`, `jane%40example%2Ecom` and
-  double encoding are caught; a form's `+` between digits reads as a space). It is withheld when it holds:
-  - an e-mail address;
+  double encoding are caught; a form's `+` between digits reads as a space; regex escapes such as `\.` are removed).
+  It is withheld when it holds:
+  - an e-mail address, with Unicode local parts and domains (`zoë@exämple.de`, `jane@例え.jp`), or spelled out
+    (`jane(at)example.com`, `jane [at] example [dot] com`);
   - a phone number: `+` and 8 to 15 digits, or 9 to 15 digits in groups such as `06 12 34 56 78` or
     `(555) 123-4567`. Dates, times, IPv4 addresses (dotted, or dashed as in `ip-172-31-45-120.…` and
     `203-0-113-195.nip.io`), ISBN-13s and ISBN-10s (with a valid check digit) are not phone numbers;
@@ -159,7 +161,8 @@ Beyond the request guard:
     (singular or plural, with or without `_id`);
   - the dimension it belongs to: UTM campaigns (`sources --by utm-campaign`, attribution's `utm_campaign`), so
     `utm_campaign={{campaign.id}}` ad setups keep their Meta and Google Ads ids; an event property whose name holds one
-    of those words (`product_id`, `variant`) under `--values`.
+    of those words (`product_id`, `variant`) under `--values`. A national phone number without separators (`0` and
+    9 digits, `0612345678`) is withheld even there.
 
   The token rule is a heuristic, measured on 2,000 seeded random ids of each family (`test/privacy/personal.test.ts`
   holds the floors): at least 95% of cuids, cuid2s, ULIDs, nanoids, PHP session ids and base62/base64url tokens of
