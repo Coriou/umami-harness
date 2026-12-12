@@ -44,7 +44,7 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run -c vitest.integration.config.ts",
     "check": "eslint . && tsc --noEmit -p tsconfig.check.json && vitest run && node scripts/check-generic.mjs",
-    "check:dist": "rm -rf dist && tsc -p tsconfig.json && chmod +x dist/cli/main.js && git diff --exit-code -- dist",
+    "check:dist": "rm -rf dist && tsc -p tsconfig.json && chmod +x dist/cli/main.js && git diff --exit-code -- dist && test -z \"$(git ls-files --others --exclude-standard -- dist)\"",
     "check:generic": "node scripts/check-generic.mjs",
     "gen:schema": "node scripts/gen-schema.mjs"
   },

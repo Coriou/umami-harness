@@ -37,6 +37,8 @@ jobs:
       - run: pnpm check
       - name: dist/ is committed and up to date
         run: pnpm check:dist
+      - name: Check the published schema against the source
+        run: pnpm gen:schema && git diff --exit-code -- schema && test -z "$(git ls-files --others --exclude-standard -- schema)"
       - name: Pack
         run: |
           mkdir "$RUNNER_TEMP/release"

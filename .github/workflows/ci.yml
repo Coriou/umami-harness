@@ -35,7 +35,7 @@ jobs:
       - name: dist/ is committed and up to date
         run: pnpm check:dist
       - name: schema/ is generated from the source
-        run: pnpm gen:schema && git diff --exit-code -- schema
+        run: pnpm gen:schema && git diff --exit-code -- schema && test -z "$(git ls-files --others --exclude-standard -- schema)"
       - name: Generic-content guard
         run: pnpm check:generic
       - name: CLI smoke (the built CLI)
