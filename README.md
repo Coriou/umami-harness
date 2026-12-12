@@ -54,7 +54,7 @@ npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0
 
 A git dependency works too, as the built `dist/` is committed: `npm i -D github:Coriou/umami-harness#v0.1.0`.
 
-Needs **Node.js ≥ 24**. The package ships its built `dist/`, so the install runs no build and no install script.
+Needs **Node.js ≥ 22**. The package ships its built `dist/`, so the install runs no build and no install script.
 Each release tarball carries a build provenance attestation, which you can check before installing:
 
 ```bash
@@ -538,7 +538,7 @@ dashboard instead.
 
 ## Library
 
-The same reads, from TypeScript or JavaScript (ESM, Node.js ≥ 24). `connect()` reads the project's config and `.env`
+The same reads, from TypeScript or JavaScript (ESM, Node.js ≥ 22). `connect()` reads the project's config and `.env`
 like the CLI, and is the only way in: the privacy guard, the profile and the config's rules apply exactly as on the
 command line, and the library cannot be handed another profile or other rules.
 

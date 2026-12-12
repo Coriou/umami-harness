@@ -5,7 +5,7 @@ as data. Changes that keep it that way are the easiest to accept.
 
 ## Setup
 
-Node.js 24 or newer and pnpm (the version is pinned in `package.json`; `corepack enable` provides it).
+Node.js 22 or newer and pnpm (the version is pinned in `package.json`; `corepack enable` provides it).
 
 ```bash
 pnpm install

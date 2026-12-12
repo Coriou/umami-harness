@@ -20,8 +20,9 @@ describe("version", () => {
     expect(compareVersions("3.4.1", "3.5.0")).toBeLessThan(0);
   });
 
-  it("refuses Node.js below 24 with one line naming the version found", () => {
-    expect(nodeTooOld("22.11.0")).toBe("umami-harness needs Node.js 24 or newer (found 22.11.0): install it from https://nodejs.org");
+  it("refuses Node.js below 22 with one line naming the version found", () => {
+    expect(nodeTooOld("20.19.0")).toBe("umami-harness needs Node.js 22 or newer (found 20.19.0): install it from https://nodejs.org");
+    expect(nodeTooOld("22.0.0")).toBeNull();
     expect(nodeTooOld("24.0.0")).toBeNull();
     expect(nodeTooOld("26.1.0")).toBeNull();
   });

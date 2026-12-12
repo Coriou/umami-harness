@@ -97,8 +97,9 @@ const check = (data: { checks: { id: string; status: string; website?: string }[
 
 describe("nodeTooOld", () => {
   it("refuses Node older than 24, accepts 24 and newer", () => {
-    expect(nodeTooOld("22.11.0")).toMatch(/22\.11\.0/);
-    expect(nodeTooOld("23.9.9")).not.toBeNull();
+    expect(nodeTooOld("20.19.0")).toMatch(/20\.19\.0/);
+    expect(nodeTooOld("21.9.9")).not.toBeNull();
+    expect(nodeTooOld("22.0.0")).toBeNull();
     expect(nodeTooOld("24.0.0")).toBeNull();
     expect(nodeTooOld("25.2.1")).toBeNull();
   });
@@ -441,7 +442,7 @@ describe("doctor", () => {
   it("renderDoctor and runDoctor: the Node floor is a failing check", async () => {
     const { data } = await runDoctor({ cwd: dir, env: {}, now: NOW, nodeVersion: "20.0.0" });
     expect(check(data, "node.version")).toMatchObject({ status: "fail" });
-    expect(renderDoctor(data)).toContain("fix: install Node.js 24 or newer");
+    expect(renderDoctor(data)).toContain("fix: install Node.js 22 or newer");
   });
 
   it("isGitIgnored: anchored, globbed, negated, nested patterns", () => {

@@ -19,7 +19,7 @@ import { hostFilter } from "../core/segments.js";
 import { HarnessError } from "../errors.js";
 import { PROFILES } from "../privacy/profiles.js";
 import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
-import { nodeTooOld } from "../cli/node.js";
+import { NODE_FLOOR, nodeTooOld } from "../cli/node.js";
 
 export type CheckStatus = "pass" | "warn" | "fail" | "skip";
 export interface Check {
@@ -143,7 +143,7 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
 
   // node.version
   const old = nodeTooOld(o.nodeVersion);
-  add(old ? { id: "node.version", status: "fail", message: old, fix: "install Node.js 24 or newer (https://nodejs.org), then run again" } : { id: "node.version", status: "pass", message: `Node.js ${o.nodeVersion ?? process.versions.node}` });
+  add(old ? { id: "node.version", status: "fail", message: old, fix: `install Node.js ${NODE_FLOOR} or newer (https://nodejs.org), then run again` } : { id: "node.version", status: "pass", message: `Node.js ${o.nodeVersion ?? process.versions.node}` });
 
   // config.found, config.valid
   let loaded: LoadedConfig | null = null;

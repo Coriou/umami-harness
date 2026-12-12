@@ -1,6 +1,6 @@
 /** The Node.js floor check. Tiny and dependency-free: the CLI entry imports it before anything else. */
 
-export const NODE_FLOOR = 24;
+export const NODE_FLOOR = 22;
 
 /** null when `version` is new enough, else the message to print. */
 export function nodeTooOld(version: string = process.versions.node): string | null {
