@@ -333,6 +333,8 @@ export interface EventSeriesData extends EventScope {
     buckets?: string[];
     /** The days the period covers only in part (a rolling window's first day, today so far). */
     partialDays: string[];
+    /** By week or month: the buckets the period covers only in part (their first days, as in `buckets`). */
+    partialBuckets?: string[];
     events: {
         name: string;
         total: number | null;
@@ -343,12 +345,13 @@ export interface EventSeriesData extends EventScope {
     }[];
 }
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export declare function buildEventSeries({ period, hosts, rows, days, partialDays, tz, page, unit }: {
+export declare function buildEventSeries({ period, hosts, rows, days, partialDays, partialBuckets, tz, page, unit }: {
     period: PeriodOut;
     hosts: HostScope;
     rows: unknown;
     days: string[];
     partialDays?: readonly string[];
+    partialBuckets?: readonly string[];
     tz: string;
     page?: string | null;
     unit?: SeriesUnit;

@@ -152,7 +152,8 @@ export async function readEventSeries(client, o) {
         return list;
     }));
     const rows = parts.flat();
-    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page, unit }), scope);
+    const partialBuckets = unit === "day" ? [] : bucketWindows(period.current, tz, unit).filter((b) => b.partial).map((b) => b.date);
+    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), partialBuckets, tz, page, unit }), scope);
 }
 /** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */
 export async function readEventsByPage(client, o) {
