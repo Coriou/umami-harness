@@ -23,9 +23,13 @@ Install the new tarball (the `v0.2.0` URL in the [README](README.md#quick-start)
   its smallest shown channel into the withheld row, and an event series' `total` is `null` when it would give back a
   withheld day, week or month (text: the sum shown, `7+`).
 - **JSON.** `bounceRate`, `avgVisitSeconds` and `viewsPerVisit` are `null` (text `-`) for a period without visits.
-  Change `delta` and `pct` are no longer rounded. `traffic --by day` lists every day of the period (zeros included).
-  The text of `events --by day` over more than 14 days is headed "Events per day (7-day columns)".
-- **Library types.** Counts an answer may withhold (event reports under attribution) are `number | null`.
+  Change `delta` and `pct` are no longer rounded, and `bounceRate.pct` is always `null` (a relative change of a rate
+  misleads: read `delta`, in points of the 0..1 rate). `traffic --by day` lists every day of the period (zeros
+  included). The text of `events --by day` over more than 14 days is headed "Events per day (7-day columns)".
+- **Library types.** Counts an answer may withhold (event reports under attribution) are `number | null`, and so are
+  a rate's `current` and `previous`.
+- **Library config.** `connect({ config })` takes the object `loadConfig()` returned, unmodified: a copy
+  (`structuredClone`, a spread) is `CONFIG_INVALID`. Pass the snapshot itself, or use `configPath`.
 - **Setup.** `init` and `provision --apply` refuse to write a key to a dotenv file whose Git status they cannot
   verify; `--config`, `--website` and `--dotenv` are refused where they would be ignored (`OPTION_NOT_APPLICABLE`).
 
@@ -43,7 +47,7 @@ Install the new tarball (the `v0.2.0` URL in the [README](README.md#quick-start)
 - Direct `--utm-medium` and `--utm-campaign` filters.
 - `--timeout SECONDS` (default 30, retries included; exit 7 `TIMEOUT`), and the `timeoutMs`, `maxTries` and `signal`
   library options (`ABORTED`).
-- The detected Umami version in every read answer (`umami.version`).
+- The detected Umami version in every read answer (`umami.version`); library: `Harness.umamiVersion()`.
 - `help COMMAND --json` and `--version --json`; `help` lists only the options the config's profile accepts.
 - `doctor` reports least privilege as proven after a passed `provision check` or `--apply`.
 

@@ -129,6 +129,8 @@ type PeriodOut = {
   compare?: "year"; // --compare year: previous is the same span a year earlier (52 weeks for --week)
 };
 type Change = { current: number; previous: number; delta: number; pct: number | null }; // pct null when previous is 0
+// A rate or an average: null without visits, and its delta and pct with it; bounceRate's pct is always null.
+type RateChange = { current: number | null; previous: number | null; delta: number | null; pct: number | null };
 type HostScope = string[] | string; // the hostnames counted, "all", or a description
 type FilterInfo = { segment?: {...}; direct?: {...}[]; applied: string; query: Record<string, string>; notes: string[] };
 ```
@@ -147,7 +149,7 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 | `--version` | `{ text, supportedUmami: { floor, tested, cloud } }` |
 | `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, leastPrivilege, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
 | `segments` | `{ meaning, segments: [{ id, name, type, match, filters, sessionPropertyFilters, applicable, refused?, refusedBy?, createdAt, updatedAt }] }` |
-| `traffic` | `{ period, hostnames, page?, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, unit?, series?: [{ date, views, visitors, days?, visits?, partial? }], partialDays?, filter? }` (`bounceRate`, `avgVisitSeconds` and `viewsPerVisit` are null without visits. With `--by`: `unit` is `day`, `week` or `month` and `series` has a point for every day, ISO week or month of the period, zeros included; a week or month point is named by its first day and carries `days` (its days in the period), `visits` and `partial`) |
+| `traffic` | `{ period, hostnames, page?, meaning, metrics: { visitors, visits, views: Change; bounceRate, avgVisitSeconds, viewsPerVisit: RateChange }, unit?, series?: [{ date, views, visitors, days?, visits?, partial? }], partialDays?, filter? }` (`bounceRate`, `avgVisitSeconds` and `viewsPerVisit` are null without visits. With `--by`: `unit` is `day`, `week` or `month` and `series` has a point for every day, ISO week or month of the period, zeros included; a week or month point is named by its first day and carries `days` (its days in the period), `visits` and `partial`) |
 | `pages` | `{ period, hostnames, kind: "path" \| "entry" \| "exit", meaning, rows: [{ path, visitors, visits, views }], filter? }` |
 | `sources` | `{ period, hostnames, page?, meaning, breakdowns: [{ by, label, rows: [{ value } & Change] }], filter? }` |
 | `events` | `{ period, hostnames, page?, meaning, catalogue, events: [{ name, status } & Change], neverFired: [{ name, previous }], uncatalogued: { known, legacy, unknown: [{ name, count, reason }] } }` |
