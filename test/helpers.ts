@@ -45,6 +45,13 @@ export function memFs(initial: Record<string, string> = {}, o: { existingDirs?: 
       files.set(p, String(data));
       if (opts?.mode) modes.set(p, opts.mode);
     }) as never,
+    renameSync: ((from: string, to: string) => {
+      files.set(to, files.get(from) as string);
+      modes.set(to, modes.get(from));
+      files.delete(from);
+      modes.delete(from);
+    }) as never,
+    unlinkSync: ((p: string) => files.delete(p)) as never,
     mkdirSync: ((p: string, opts?: { mode?: number }) => {
       if (dirs.has(p)) return undefined;
       dirs.add(p);

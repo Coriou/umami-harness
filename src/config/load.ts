@@ -12,6 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { HarnessError, configError } from "../errors.js";
 import { readDotenv } from "./dotenv.js";
 import { displayPath, isInside, protectedRoots, tokenCachePath, type Env } from "./paths.js";
+import { realTarget } from "./private-file.js";
 import { CONFIG_FILE } from "./spec.js";
 import type { HarnessConfig, LoadedConfig } from "./types.js";
 import { parseConfigJson, validateConfig } from "./validate.js";
@@ -125,7 +126,8 @@ export function credentialEnv(loaded: LoadedConfig, o: { env?: Env; dotenvPath?:
 
 /** The token cache path, refused inside the project or any checkout of its repository. */
 export function tokenCacheFor(loaded: LoadedConfig, env: Env = processEnv()): string {
-  const { path, fromEnv } = tokenCachePath(env);
+  const { path: file, fromEnv } = tokenCachePath(env);
+  const path = realTarget(file);
   const inside = protectedRoots(loaded.root).find((r) => isInside(r, path));
   if (inside) {
     throw new HarnessError({

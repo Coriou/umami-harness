@@ -12,7 +12,7 @@ import { detectVersion, versionVerdict, type UmamiVersion } from "../client/dete
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient, isCleartextRemote, type ClientAuth, type UmamiClient } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor, type Env } from "../config/load.js";
-import { realTarget } from "../admin/dotenv-write.js";
+import { realTarget } from "../config/private-file.js";
 import { gitInfoExclude, gitTop, isGitTracked, realish } from "../config/paths.js";
 import { isCloud, type LoadedConfig } from "../config/types.js";
 import { readCatalogue } from "../core/catalogue/index.js";

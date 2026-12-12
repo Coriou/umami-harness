@@ -1,7 +1,8 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, linkSync, mkdirSync, readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { tokenCache } from "../../src/client/auth.js";
 import { HarnessError } from "../../src/errors.js";
 import { parseDotenv, readDotenv } from "../../src/config/dotenv.js";
 import { credentialEnv, findConfig, loadConfig, selectWebsite, tokenCacheFor } from "../../src/config/load.js";
@@ -146,6 +147,23 @@ describe("where the token cache may live", () => {
     const swapped = l.root.replace(/[a-z]/gi, (c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()));
     if (!existsSync(swapped)) return; // a case-sensitive filesystem
     refusedAt(join(swapped, "t.json"), l);
+  });
+
+  it("rejects a token file outside the project linked to a missing file inside", () => {
+    const l = project();
+    symlinkSync(join(l.root, "missing"), join(dir, "cache"));
+    refusedAt(join(dir, "cache"), l);
+  });
+
+  it("replacing a token file never changes another hard link in a checkout", () => {
+    const l = project();
+    const file = join(l.root, "tracked");
+    writeFileSync(file, "untouched");
+    linkSync(file, join(dir, "cache"));
+    const cache = tokenCache(tokenCacheFor(l, { UMAMI_HARNESS_TOKEN_CACHE: join(dir, "cache") }));
+    cache.set("example", "secret");
+    expect(cache.get("example")).toBe("secret");
+    expect(readFileSync(file, "utf8")).toBe("untouched");
   });
 
   it("a symlinked directory pointing into the project", () => {

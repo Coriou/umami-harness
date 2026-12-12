@@ -15,13 +15,14 @@
 
 import * as nodeFs from "node:fs";
 import { dirname } from "node:path";
+import { writePrivateFile } from "../config/private-file.js";
 import { HarnessError } from "../errors.js";
 import type { ClientAuth, LoginFn } from "./http.js";
 
 export const SELF_HOSTED_KEY = /^umami_[0-9A-Za-z]{32}$/;
 export const CLOUD_KEY = /^api_\S{8,}$/;
 
-type Fs = Pick<typeof nodeFs, "readFileSync" | "writeFileSync" | "mkdirSync" | "chmodSync">;
+type Fs = Pick<typeof nodeFs, "readFileSync" | "writeFileSync" | "mkdirSync" | "chmodSync" | "renameSync" | "unlinkSync">;
 
 /** The on-disk token cache: { version: 1, tokens: { "<baseUrl>|<username>": { token, savedAt } } }. */
 export function tokenCache(file: string, fs: Fs = nodeFs, now: () => number = Date.now) {
@@ -38,8 +39,7 @@ export function tokenCache(file: string, fs: Fs = nodeFs, now: () => number = Da
     // chmod a directory only when this call created it: an existing one (possibly shared) keeps its mode.
     const created = fs.mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
     if (created !== undefined) fs.chmodSync(dirname(file), 0o700);
-    fs.writeFileSync(file, `${JSON.stringify(data)}\n`, { mode: 0o600 });
-    fs.chmodSync(file, 0o600);
+    writePrivateFile(file, `${JSON.stringify(data)}\n`, fs);
   };
   return {
     get: (key: string): string | null => readAll().tokens[key]?.token ?? null,
