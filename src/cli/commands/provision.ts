@@ -108,6 +108,9 @@ async function runProvision(ctx: ConfigContext) {
   const envFile = resolve(args.opts.dotenv ? ctx.cwd : loaded.root, dotenvSetting);
   const envShown = displayPath(envFile, ctx.cwd);
   const exposure = args.flags.apply ? secretFileExposure(envFile) : null;
+  if (exposure?.kind === "unverified") {
+    throw configError("DOTENV_NOT_IGNORED", `cannot verify whether Git tracks ${envShown}`, "check git status, or pass --dotenv PATH to a file outside the repository");
+  }
   if (exposure && (exposure.kind === "tracked" || !args.flags.force)) {
     throw configError(
       "DOTENV_NOT_IGNORED",

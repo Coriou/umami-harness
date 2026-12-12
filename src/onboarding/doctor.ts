@@ -129,14 +129,15 @@ export function isGitIgnored(file: string, top: string, o: { git?: boolean; plat
  * How a file that holds a credential could reach git: null when it cannot (outside a repository, or ignored and
  * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.
  */
-export function secretFileExposure(file: string): { kind: "tracked" | "not_ignored"; top: string; target: string } | null {
+export function secretFileExposure(file: string): { kind: "tracked" | "not_ignored" | "unverified"; top: string; target: string } | null {
   const target = realish(realTarget(file));
   const top = gitTop(dirname(target));
   if (!top) return null;
   // ls-files handles v4 path compression, split indexes and worktrees. Fall back for offline environments.
   const rel = relative(top, target).split(sep).join("/");
   const result = process.platform === "win32" ? null : spawnSync("git", ["--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel], { cwd: top, stdio: "ignore", timeout: 5000 });
-  const tracked = result?.status === 0 || (result?.status !== 1 && isGitTracked(target, top));
+  const tracked = result?.status === 0 ? true : result?.status === 1 ? false : isGitTracked(target, top);
+  if (tracked === null) return { kind: "unverified", top, target };
   if (tracked) return { kind: "tracked", top, target };
   return isGitIgnored(target, top) ? null : { kind: "not_ignored", top, target };
 }
@@ -214,6 +215,7 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
     const top = gitTop(dirname(file));
     const rel = relative(realish(loaded.root), file) || file;
     if (!top) add({ id: "dotenv.ignored", status: "pass", message: `${rel} (not in a git repository)` });
+    else if (exposure?.kind === "unverified") add({ id: "dotenv.ignored", status: "fail", message: `cannot verify whether Git tracks ${rel}`, fix: "check the Git index with git status, or use a dotenv file outside the repository" });
     else if (exposure?.kind === "tracked") add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is TRACKED by git (a .gitignore line does not untrack it)`, fix: `git rm --cached ${relative(top, file).split(sep).join("/")}, make sure it is git-ignored, and rotate the key if it was ever pushed` });
     else if (!exposure) add({ id: "dotenv.ignored", status: "pass", message: `${rel} is git-ignored` });
     else add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is not covered by a .gitignore (one git add . commits the key)`, fix: `add "${relative(top, file).split(sep).join("/")}" to ${join(relative(realish(o.cwd), top) || ".", ".gitignore")}` });

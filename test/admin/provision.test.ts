@@ -405,6 +405,16 @@ describe("provision agent --apply: the dotenv file must be git-ignored", () => {
     expect(fake.calls).toEqual([]);
   });
 
+  it("stops before any admin call when the index cannot confirm the key file is untracked", async () => {
+    git("init", "-q");
+    writeFileSync(join(dir, ".gitignore"), "lab.env\n");
+    writeFileSync(join(dir, ".git", "index"), "broken index");
+    const fake = fakeUmami(prodLikeState());
+    const r = await run(fake, ["provision", "agent", "--apply", "--force", "--json"]);
+    expect(r.json().error).toMatchObject({ code: "DOTENV_NOT_IGNORED", fix: expect.stringContaining("--dotenv") });
+    expect(fake.calls).toEqual([]);
+  });
+
   it("an ignored, untracked dotenv file goes through", async () => {
     git("init", "-q");
     writeFileSync(join(dir, ".gitignore"), "lab.env\n");

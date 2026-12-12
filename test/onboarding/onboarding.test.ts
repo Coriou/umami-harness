@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCli } from "../../src/cli/run.js";
 import { nodeTooOld } from "../../src/cli/node.js";
 import { detectProject, instanceOfScript } from "../../src/onboarding/detect.js";
+import { isGitTracked } from "../../src/config/paths.js";
 import { isGitIgnored, renderDoctor, runDoctor } from "../../src/onboarding/doctor.js";
 import { projectRoot, websiteKey } from "../../src/onboarding/init.js";
 import { NPX_COMMAND, RELEASE_URL, harnessScript, indentOf, packageManager, readPackageJson, runCommand, setScript } from "../../src/onboarding/package-json.js";
@@ -681,6 +682,20 @@ describe("init", () => {
 
 describe("credential destinations during setup", () => {
   const initArgs = ["init", "--url", URL_, "--website-id", SITE, "--key-env", "MY_KEY", "--json"];
+  it("the fallback verifies ordinary indexes and treats compressed or corrupt indexes as unknown", () => {
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir });
+    git("init", "-q", "--object-format=sha1");
+    const file = write("settings.env", "OTHER=1\n");
+    git("add", "settings.env");
+    git("update-index", "--index-version=2");
+    expect(isGitTracked(file, dir)).toBe(true);
+    expect(isGitTracked(join(dir, "absent"), dir)).toBe(false);
+    git("update-index", "--index-version=4");
+    expect(isGitTracked(file, dir)).toBeNull();
+    write(".git/index", "invalid");
+    expect(isGitTracked(file, dir)).toBeNull();
+  });
+
   it.each([false, true])("never writes a key to a tracked file, including via a symlink (%s)", async (link) => {
     const git = (...args: string[]) => execFileSync("git", args, { cwd: dir });
     git("init", "-q");

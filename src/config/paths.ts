@@ -3,6 +3,7 @@
  * repository (main checkout and worktrees, read from git's files, no git process), and where the token cache lives.
  */
 
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -64,18 +65,21 @@ export function gitInfoExclude(top: string): string {
 
 /**
  * Whether git tracks `file` in the checkout at `top`, read from the index without running git: an index entry is
- * its path followed by NUL, preceded by flags whose low 12 bits are the path's length. (A version-4 index
- * compresses paths and is not read: false.)
+ * its path followed by NUL, preceded by flags whose low 12 bits are the path's length.
+ * Only trust a negative result for a standard, intact v2 index. Other formats require Git.
  */
-export function isGitTracked(file: string, top: string): boolean {
+export function isGitTracked(file: string, top: string): boolean | null {
   const dir = gitDirOf(top);
-  if (!dir) return false;
+  if (!dir) return null;
   let index: Buffer;
   try {
     index = readFileSync(join(dir, "index"));
-  } catch {
-    return false;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "ENOENT" ? false : null;
   }
+  if (index.length < 32 || index.toString("ascii", 0, 4) !== "DIRC" || index.readUInt32BE(4) !== 2) return null;
+  if (!createHash("sha1").update(index.subarray(0, -20)).digest().equals(index.subarray(-20))) return null;
+  if (index.includes(Buffer.from("link\0\0"))) return null; // split index, entries also live in a shared file
   const rel = Buffer.from(`${relative(top, file).split(sep).join("/")}\0`);
   const len = rel.length - 1;
   for (let i = index.indexOf(rel); i >= 2; i = index.indexOf(rel, i + 1)) {
