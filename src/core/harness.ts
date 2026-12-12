@@ -187,6 +187,10 @@ export function connect(o: ConnectOptions = {}): Harness {
   const period = (p: PeriodInput | undefined): ResolvedPeriod => periodOf(p, { now: now(), tz: w.timezone, defaultDays: w.defaultDays });
   /** The period of an answer restricted by how visitors arrived: whole past local days (no differencing below a day). */
   const joinedPeriod = (p: PeriodInput | undefined, f: Filter | undefined): ResolvedPeriod => (given(f).length ? wholePastDays(period(p), { now: now(), tz: w.timezone }) : period(p));
+  /** A form without a previous period refuses compare, as the CLI does (it would be silently ignored). */
+  const noCompare = (p: PeriodInput | undefined, form: string): void => {
+    if ((p as { compare?: unknown } | undefined)?.compare !== undefined) throw usageError("OPTION_NOT_APPLICABLE", `compare does not apply to ${form}: it has no previous period`);
+  };
   const hostsOf = (h: HostChoice | undefined): Hosts => (h === "all" || !w.hostnames.length ? "all" : w.hostnames);
   /**
    * A filter on an answer about events joins events to how visitors arrived. Under strict: refused before any
@@ -350,6 +354,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async eventSeries(x = {}) {
       enabled("events");
+      noCompare(x.period, "eventSeries()");
       const filter = x.filter && { ...x.filter };
       const unit = x.unit !== undefined ? seriesUnit(x.unit) : "day";
       noAcquisition(`events --by ${unit}`, filter, x.page !== undefined ? "--page" : undefined);
@@ -359,6 +364,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async eventsByPage(x = {}) {
       enabled("events");
+      noCompare(x.period, "eventsByPage()");
       return readEventsByPage(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), limit: x.limit ?? 10 });
     },
     async funnel(x = {}) {
@@ -373,6 +379,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async orderedFunnel(x = {}) {
       enabled("funnel");
+      noCompare(x.period, "orderedFunnel()");
       const filter = x.filter && { ...x.filter };
       noAcquisition("funnel", filter);
       let steps = x.steps;

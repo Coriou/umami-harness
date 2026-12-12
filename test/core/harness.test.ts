@@ -300,6 +300,15 @@ describe("page-scoped reads, calendar periods and week/month series (0.2.0)", ()
     expect(renderEventSeries({ ...w, events: [{ name: "a", total: 1, firstDay: null, lastDay: null, counts: [1, 0, 0, 0, 0, 0] }] })).toMatch(/2026-10-26 \(partial\)[\s\S]*\(partial\): the period covers only part of that week/);
   });
 
+  it("refuses compare where an answer has no previous period, like the CLI (FINAL-REVIEW N4)", async () => {
+    const f = empty();
+    const period = { days: 7, compare: "year" as const };
+    await expect(conn(f).eventSeries({ period })).rejects.toMatchObject({ kind: "usage", code: "OPTION_NOT_APPLICABLE" });
+    await expect(conn(f).eventsByPage({ period })).rejects.toMatchObject({ kind: "usage", code: "OPTION_NOT_APPLICABLE" });
+    await expect(conn(f).orderedFunnel({ period, steps: ["path:/", "path:/pricing"] })).rejects.toMatchObject({ kind: "usage", code: "OPTION_NOT_APPLICABLE" });
+    expect(f.calls).toEqual([]);
+  });
+
   it("compare year reaches every reader through the period; answers joined to acquisition keep it", async () => {
     const f = empty();
     const t = await conn(f).traffic({ period: { month: "2026-11", compare: "year" } });
