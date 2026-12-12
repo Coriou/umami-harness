@@ -155,6 +155,21 @@ describe("library privacy boundaries", () => {
     await expect(x.goal({ filter: { utmSource: "alpha" }, goal })).resolves.toMatchObject({ privacy: { affected: true } });
   });
 
+  it("withholds an event series' total when it would give back its one withheld week (FINAL-REVIEW SF-1)", async () => {
+    const day = (ms: string | null): string => new Date(Number(ms)).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    const x = connect({
+      config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now,
+      fetch: async (u: string | URL | Request) => {
+        const q = new URL(String(u)).searchParams;
+        return Response.json([{ x: "promo_click", t: `${day(q.get("startAt"))} 00:00:00`, y: 40 }, { x: "promo_click", t: `${day(q.get("endAt"))} 00:00:00`, y: 3 }]);
+      },
+    });
+    const answer = await x.eventSeries({ unit: "week", period: { days: 14 }, filter: { referrer: "promo.example" } });
+    const row = answer.events[0];
+    expect(row?.counts.filter((c) => c === null)).toHaveLength(1);
+    expect(row?.total).toBeNull();
+  });
+
   it("withholds the sum of rare journeys below a raised attribution floor", async () => {
     const x = connect({ config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => Response.json([{ items: ["/"], count: 3 }, { items: ["/signup"], count: 3 }]) });
     const answer = await x.journeys({ filter: { referrer: "example.org" } });

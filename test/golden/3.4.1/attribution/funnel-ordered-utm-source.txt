@@ -9,6 +9,6 @@ step           sessions  of step 1  dropped
 path:/         <15       -          -
 path:/pricing  0         -          <15
 · Sessions completing each step in order within 60 minutes of the previous step (on PostgreSQL; ClickHouse, as on Umami Cloud, measures the window from the first step). On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.
-· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
+· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it, and a total that would give one back
 --- stderr
 

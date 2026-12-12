@@ -20,7 +20,8 @@ Install the new tarball (the `v0.2.0` URL in the [README](README.md#quick-start)
   `title` is refused (`SEGMENT_REFUSED`, exit 5). `events --page` takes one exact path (a `*` matched nothing).
 - **Attribution profile.** Answers joined to acquisition refuse value lists, `any`-match segments and operators
   other than equals (`FILTER_LIST_REFUSED`, exit 5): filter on one value at a time. The attribution report may merge
-  its smallest shown channel into the withheld row.
+  its smallest shown channel into the withheld row, and an event series' `total` is `null` when it would give back a
+  withheld day, week or month (text: the sum shown, `7+`).
 - **JSON.** `bounceRate`, `avgVisitSeconds` and `viewsPerVisit` are `null` (text `-`) for a period without visits.
   Change `delta` and `pct` are no longer rounded. `traffic --by day` lists every day of the period (zeros included).
   The text of `events --by day` over more than 14 days is headed "Events per day (7-day columns)".

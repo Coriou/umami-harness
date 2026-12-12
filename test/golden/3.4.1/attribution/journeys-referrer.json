@@ -109,7 +109,7 @@
     "suppressed": {
       "minCount": 15,
       "withheld": 3,
-      "note": "restricted by how visitors arrived: every count from 1 to 14 is withheld (null, \"<15\"), with what derives from it; totals are kept"
+      "note": "restricted by how visitors arrived: every count from 1 to 14 is withheld (null, \"<15\"), with what derives from it, and a total that would give one back"
     },
     "privacy": {
       "profile": "attribution",
@@ -125,7 +125,7 @@
   "warnings": [
     {
       "code": "small_counts_withheld",
-      "message": "3 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, \"<15\"), with what derives from it; totals are kept"
+      "message": "3 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, \"<15\"), with what derives from it, and a total that would give one back"
     }
   ]
 }

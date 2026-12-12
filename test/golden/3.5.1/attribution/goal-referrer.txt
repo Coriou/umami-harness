@@ -10,6 +10,6 @@ sessions reaching it  <15     <15       -
 all sessions          35      20        +75.0%
 rate                  -       -
 · sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, restricted by the filter above)
-· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
+· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it, and a total that would give one back
 --- stderr
 

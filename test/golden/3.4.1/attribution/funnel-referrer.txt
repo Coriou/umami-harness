@@ -13,6 +13,6 @@ checkout_start               0       -          0         -
 checkout_done                0       -          0         -
 (side) newsletter_subscribe  0       -          0         -
 · AGGREGATE counts per step (visitors for the page, occurrences for each event), not a per-visitor funnel; restricted by the filter above
-· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
+· 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it, and a total that would give one back
 --- stderr
 

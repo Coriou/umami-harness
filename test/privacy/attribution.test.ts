@@ -75,7 +75,7 @@ describe("sanitizeAttribution", () => {
 });
 
 describe("suppressSmallCounts", () => {
-  it("nulls counts from 1 to min - 1 and what derives from them; keeps 0, totals and the period", () => {
+  it("nulls counts from 1 to min - 1 and what derives from them; keeps 0, the period and totals that give none back", () => {
     const d = suppressSmallCounts({
       period: { label: "x", current: 3 },
       events: [{ name: "a", current: 3, previous: 9, delta: -6, pct: -66.7 }, { name: "b", current: 0, previous: 12, delta: -12, pct: -100 }],
@@ -84,8 +84,22 @@ describe("suppressSmallCounts", () => {
     expect(d.period).toEqual({ label: "x", current: 3 });
     expect(d.events[0]).toEqual({ name: "a", current: null, previous: 9, delta: null, pct: null, withheld: "<5" });
     expect(d.events[1]).toEqual({ name: "b", current: 0, previous: 12, delta: -12, pct: -100 });
-    expect(d.series[0]).toEqual({ name: "a", total: 30, counts: [0, null, 28], withheld: "<5" });
-    expect(d.suppressed).toMatchObject({ minCount: 5, withheld: 2 });
+    expect(d.series[0]).toEqual({ name: "a", total: null, counts: [0, null, 28], withheld: "<5" });
+    expect(d.suppressed).toMatchObject({ minCount: 5, withheld: 3 });
+  });
+
+  it("never lets a withheld cell of a series be derived from its total (FINAL-REVIEW SF-1)", () => {
+    // One withheld bucket: total 10 minus the 7 shown gives it back, so the total goes.
+    const one = suppressSmallCounts({ events: [{ name: "a", total: 10, counts: [7, 3] }] }, 5);
+    expect(one.events[0]).toMatchObject({ total: null, counts: [7, null], withheld: "<5" });
+    // Two withheld buckets whose sum is under the floor: the total would give that small sum back.
+    const small = suppressSmallCounts({ events: [{ name: "a", total: 12, counts: [9, 1, 2, 0] }] }, 5);
+    expect(small.events[0]).toMatchObject({ total: null, counts: [9, null, null, 0] });
+    // Two or more withheld buckets summing to at least the floor: the total says no more than a merged row would.
+    const merged = suppressSmallCounts({ events: [{ name: "a", total: 15, counts: [8, 3, 4] }] }, 5);
+    expect(merged.events[0]).toMatchObject({ total: 15, counts: [8, null, null] });
+    // Nothing withheld: the total stays.
+    expect(suppressSmallCounts({ events: [{ name: "a", total: 13, counts: [8, 0, 5] }] }, 5).events[0]).toEqual({ name: "a", total: 13, counts: [8, 0, 5] });
   });
 
   it("a goal's rate goes with its reached count; a funnel's shares go with step 1, drop-offs with their neighbours", () => {
@@ -117,7 +131,10 @@ describe("renderers show a withheld count as <N", () => {
     const s = { period, hostnames: "all", meaning: "m", days, events: [{ name: "a", total: 40, firstDay: null, lastDay: null, counts: days.map((_, i) => (i === 3 ? null : 2)) }], suppressed } as unknown as EventSeriesData;
     expect(renderEventSeries(s)).toMatch(/a\s+40\s+12\+\s+14\s+14/);
     const short = { ...s, days: days.slice(0, 3), events: [{ name: "a", total: null, firstDay: null, lastDay: null, counts: [null, 0, 6] }] } as unknown as EventSeriesData;
-    expect(renderEventSeries(short)).toMatch(/a\s+<5\s+<5\s+0\s+6/);
+    expect(renderEventSeries(short)).toMatch(/a\s+6\+\s+<5\s+0\s+6/);
+    // A total withheld because it would give a withheld cell back reads as at least the cells shown, never "<5".
+    const derived = { ...s, days: days.slice(0, 3), events: [{ name: "a", total: null, firstDay: null, lastDay: null, counts: [7, null, 0] }] } as unknown as EventSeriesData;
+    expect(renderEventSeries(derived)).toMatch(/a\s+7\+\s+7\s+<5\s+0/);
     const g = { period, hostnames: "all", goal: { type: "event", value: "x" }, meaning: "m", reached: { current: null, previous: 7, delta: null, pct: null }, sessions: { current: 40, previous: 30, delta: 10, pct: 33.3 }, rate: { current: null, previous: 23 }, suppressed } as unknown as GoalData;
     expect(renderGoal(g)).toMatch(/sessions reaching it\s+<5\s+7\s+-/);
     const f = { period, hostnames: "all", name: null, ordered: true, windowMinutes: 60, meaning: "m", steps: [{ label: "a", sessions: 9, ofFirst: 100, droppedFromPrevious: null }, { label: "b", sessions: null, ofFirst: null, droppedFromPrevious: null }], suppressed } as unknown as OrderedFunnelData;

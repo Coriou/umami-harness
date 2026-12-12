@@ -11,6 +11,6 @@ visits  sequence
 <15     /pricing
 withheld: 0 rarer sequence(s), 0 visit(s)
 · the most common sequences of a visit's first 4 hits (pages and custom events), with how many visits followed each; Umami answers the top 100; a sequence followed by fewer than 5 visits is withheld (it would describe a person, not a common path); restricted by the filter above
-· 3 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
+· 3 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it, and a total that would give one back
 --- stderr
 

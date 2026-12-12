@@ -65,7 +65,8 @@ What it changes in the commands:
 - **Small-count suppression.** In any answer that used the unlock, every count of event occurrences, sessions or
   visitors from 1 to `minCount - 1` (default 5; `privacy.minCount` may only raise it) becomes `null`, with
   `"withheld": "<N"`, and what derives from it (a change, a share of step 1, a rate, a drop-off) goes with it. Zero is
-  kept. In the attribution report, every channel under `minCount` is merged into one row
+  kept. A series total that would give a withheld cell back (one withheld day, week or month, or withheld cells
+  summing to under `minCount`) is withheld too. In the attribution report, every channel under `minCount` is merged into one row
   `(fewer than N each)`. When that sum is under `minCount`, the smallest row shown joins it
   (`(fewer than N each, with the next smallest)`) so the total cannot give it back, or, with no row to join, it is
   `null` and the totals are withheld. A personal-looking channel name is withheld, and a total under `minCount` too.
@@ -203,7 +204,9 @@ The guard cannot guarantee the following.
   isolate the conversions of one day; a site with few conversions a day should raise `minCount` or stay strict.
   Filters are differenced too: joined answers take one equals value per filter (no lists, no negations), and an
   attribution dimension merges its smallest shown row into a withheld one, but a filtered answer can still be
-  subtracted from the unfiltered one, which isolates the visitors without that value.
+  subtracted from the unfiltered one, which isolates the visitors without that value. Within one answer, a
+  complement is not withheld: the drop-off between two funnel steps, or the sessions that did not reach a goal, is
+  the difference of two counts shown at or over the floor, and it can be small.
 - that a **narrow segment** stays anonymous under strict. Aggregate traffic by acquisition is part of the strict
   contract, and `traffic`, `pages` and `sources` restricted by a segment, a filter or a page show small counts as
   they are.

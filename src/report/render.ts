@@ -87,13 +87,20 @@ export function renderEventProperties(p: EventPropertiesData): string {
   ].join("\n");
 }
 
+/** A series total: withheld when it would give a withheld cell back; then at least the cells shown ("7+"). */
+const seriesTotal = (e: EventSeriesData["events"][number], few: string): string => {
+  if (e.total !== null) return String(e.total);
+  const known = e.counts.reduce<number>((x, y) => x + (y ?? 0), 0);
+  return known ? `${known}+` : few;
+};
+
 /** Text: one column per day up to 14 days, else per 7-day block from the period's first day (the last may be shorter). */
 export function renderEventSeries(s: EventSeriesData): string {
   if (s.buckets) {
     const head = `Events per ${s.unit === "week" ? "ISO week" : "month"}, ${s.period.label} (${hostsLabel(s.hostnames)}${s.page ? `, page ${s.page}` : ""}); ${s.meaning}`;
     if (!s.events.length) return [head, "no events"].join("\n");
     const few = fewOf(s);
-    const out = [head, table([["event", "total", ...s.buckets], ...s.events.map((e) => [e.name, fmtCount(e.total, few), ...e.counts.map((c) => fmtCount(c, few))])])];
+    const out = [head, table([["event", "total", ...s.buckets], ...s.events.map((e) => [e.name, seriesTotal(e, few), ...e.counts.map((c) => fmtCount(c, few))])])];
     out.push(`· each column is the ${s.unit} from its date${s.unit === "week" ? " (a Monday)" : ""}`);
     if (s.partialDays.length) out.push(`· partial day(s): ${s.partialDays.join(", ")} (the period covers only part of it)`);
     return out.join("\n");
@@ -110,7 +117,7 @@ export function renderEventSeries(s: EventSeriesData): string {
     const known = cs.reduce<number>((x, y) => x + (y ?? 0), 0);
     return cs.some((c) => c === null) ? `${known}+` : String(known);
   };
-  const rows = s.events.map((e) => [e.name, fmtCount(e.total, few), ...blocks.map(([a, b]) => block(e.counts.slice(a, b)))]);
+  const rows = s.events.map((e) => [e.name, seriesTotal(e, few), ...blocks.map(([a, b]) => block(e.counts.slice(a, b)))]);
   out.push(table([head, ...rows]));
   if (size > 1) out.push("· each column is the 7 days from its date (MM-DD); --json has every day");
   if (s.partialDays?.length) out.push(`· partial day(s): ${s.partialDays.join(", ")} (the period covers only part of it)`);
