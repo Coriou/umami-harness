@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  TRAFFIC_MEANING, buildBreakdown, buildEventProperties, buildGoal, buildEventValues, buildEvents, buildPages, buildPrivacy, buildRealtime, buildStatus, buildTraffic, classifyUncatalogued,
+  TRAFFIC_MEANING, buildBreakdown, buildEventProperties, buildFunnel, buildGoal, buildEventValues, buildEvents, buildPages, buildPrivacy, buildRealtime, buildStatus, buildTraffic, classifyUncatalogued,
   dailySeries, trafficMetrics, withHint, type StatusInput,
 } from "../../src/report/build.js";
 import { change, fmtDelta, fmtDuration, fmtPct, fmtPoints, hostsLabel, num, table } from "../../src/report/format.js";
-import { renderEventProperties, renderEventValues, renderEvents, renderPrivacy, renderRealtime, renderStatus, renderTraffic } from "../../src/report/render.js";
+import { renderEventProperties, renderEventValues, renderEvents, renderFunnel, renderPrivacy, renderRealtime, renderStatus, renderTraffic } from "../../src/report/render.js";
 
 const period = { label: "last 28 day(s)", current: { start: "a", end: "b" }, previous: { start: "c", end: "d" } };
 const RULES = { known: [{ name: "share_click", reason: "shared button" }], legacy: [{ prefix: "old_", reason: "retired" }, { name: "gone", reason: "renamed" }] };
@@ -279,5 +279,13 @@ describe("event values", () => {
     const text = renderEventValues(r);
     expect(text).toMatch(/^ {2}\(empty\) +8$/m);
     expect(text).not.toMatch(/^ +8$/m);
+  });
+});
+
+describe("aggregate funnel", () => {
+  it("titles the answer like the ordered funnel, whatever the label says", () => {
+    const side = (n: number) => ({ pageVisitors: n, events: new Map([["play", 3]]) });
+    const f = buildFunnel({ period, hosts: "all", current: side(10), previous: side(5), funnel: { label: "Game: open, play", pages: ["/game"], steps: ["play"], side: [] } });
+    expect(renderFunnel(f).split("\n")[0]).toBe("Funnel Game: open, play (aggregate), last 28 day(s) (all hostnames)");
   });
 });

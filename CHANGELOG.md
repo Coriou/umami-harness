@@ -22,6 +22,8 @@ commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the librar
 
 - **`events --values` prints `(empty)` for an empty-string value** instead of a row with a blank label. The JSON
   keeps `"value": ""`.
+- **`funnel` (aggregate) is titled `Funnel <label> (aggregate), …`**, like `Ordered funnel <label>, …`. It was
+  `<label> path, …`, which read oddly for any label that is not one word.
 
 ## [0.2.1] - 2026-12-12
 

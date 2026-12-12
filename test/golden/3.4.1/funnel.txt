@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Signup path, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
+Funnel Signup (aggregate), last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
 step                         period  of step 1  previous  change
 visitors of /pricing         57      100%       38        +50.0%
 pricing_view                 28      49.1%      19        +47.4%

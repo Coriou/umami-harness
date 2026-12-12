@@ -151,7 +151,7 @@ export function renderFunnel(f: FunnelData): string {
   const few = fewOf(f);
   const row = (s: FunnelStep) => [s.label, fmtCount(s.current, few), s.ofFirst === null ? "-" : `${s.ofFirst}%`, fmtCount(s.previous, few), s.current === null || s.previous === null ? "-" : fmtPct(s.pct, s.current)];
   return [
-    `${f.name} path, ${f.period.label} (${hostsLabel(f.hostnames)})`,
+    `Funnel ${f.name} (aggregate), ${f.period.label} (${hostsLabel(f.hostnames)})`,
     table([["step", "period", "of step 1", "previous", "change"], ...f.steps.map(row), ...f.side.map((s) => row({ ...s, label: `(side) ${s.label}` }))]),
     `· ${f.note}`,
   ].join("\n");
