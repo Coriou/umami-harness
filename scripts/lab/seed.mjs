@@ -257,8 +257,11 @@ async function traffic() {
   }
 
   // 11. Realtime: a few hits in the last minutes of the REAL clock (Umami's realtime window is wall-clock time).
+  //     Never before today's UTC midnight: a run just after midnight would otherwise put them in yesterday, the last
+  //     day of the asserted 28-day windows.
   const wall = Math.floor(Date.now() / 60_000) * 60_000;
-  for (let i = 0; i < 3; i++) await visit(visitor(), wall - (10 - i * 3) * 60_000, [{ url: "/" }, { url: "/pricing" }]);
+  const today = Math.floor(wall / DAY) * DAY;
+  for (let i = 0; i < 3; i++) await visit(visitor(), Math.max(today, wall - (10 - i * 3) * 60_000), [{ url: "/" }, { url: "/pricing" }]);
 
   // 12. A personal-looking URL path (an e-mail in it), 62 days back so the 28-day windows keep their numbers: the
   //     guard withholds it in every answer (pages --from/--to on that day).
