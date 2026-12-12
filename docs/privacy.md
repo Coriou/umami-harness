@@ -141,22 +141,61 @@ Beyond the request guard:
 
 - **The sanitizer** (`sanitizeResponse`) keeps only the fields the reports use, per endpoint.
 - **Value withholding**: a value a visitor's browser sent that could identify a person becomes `(withheld)`, its
-  counts kept. That is an e-mail address (plain or `%40`-encoded), a phone number (`+` and 8 to 15 digits, or 9 to
-  15 digits in groups such as `06 12 34 56 78` or `(555) 123-4567`; dates, times, IPv4 addresses and ISBNs are not
-  phone numbers), or a long opaque id: a UUID, 16 or more hex characters mixing letters and digits (a hash, a reset
-  token), a number of 10 or more digits (a customer or order id), or a random token (a run of 16 or more letters,
-  digits, `_` and `-` whose characters keep switching between lower case, upper case and digits, as base64 does).
+  counts kept. One rule decides it (`src/privacy/personal.ts`), and every answer that prints a label goes through it
+  (`test/privacy/every-label.test.ts` poisons every label field of every allow-listed endpoint and runs every
+  command). A value is read as sent and percent-decoded (twice at most, so `%2B33…`, `jane%40example%2Ecom` and
+  double encoding are caught; a form's `+` between digits reads as a space). It is withheld when it holds:
+  - an e-mail address;
+  - a phone number: `+` and 8 to 15 digits, or 9 to 15 digits in groups such as `06 12 34 56 78` or
+    `(555) 123-4567`. Dates, times, IPv4 addresses (dotted, or dashed as in `ip-172-31-45-120.…` and
+    `203-0-113-195.nip.io`), ISBN-13s and ISBN-10s (with a valid check digit) are not phone numbers;
+  - a long opaque id: a UUID; 16 or more hex characters mixing letters and digits (a hash, a reset token); a number
+    of 10 or more digits (a phone without separators, a customer or order id, a card number), unless a product or
+    campaign key names it (below); or a random token in a run of 16 or more letters, digits, `_` and `-` (base64,
+    base64url, a JWT part, an OAuth code, a cuid, a ULID, a nanoid, a PHP session id).
+
   Dated or long slugs (`/blog/2026-12-11-hello`, `/products/iphone-15-pro-max-256gb-black`), SKUs, versions, locale
-  paths, IP addresses and short ids (under 16 characters) pass. It applies to:
-  - `pages` (and `--entry`, `--exit`), `sources` (referrers, UTM values, every breakdown), `realtime` URLs and
-    referrers, event property values (`--values`), journey path steps, attribution channels and segment filter values;
-  - event names and hostnames, which the site chose, only when they hold an e-mail address or a phone number (so
-    `checkout_step_2_payment_complete`, `127.0.0.1` and preview hostnames always show);
+  paths, IP addresses and short ids (under 16 characters) pass. So does a long number that a product or campaign
+  names, where it cannot be a person's:
+  - the path segment or query key just before it: `/p/4006381333931` (a GTIN), `?variant=44123456789012` (a shop's
+    variant id), `/campaigns/120208765432100123`; the keys are `p`, `dp`, `product`, `item`, `variant`, `sku`, `gtin`,
+    `ean`, `upc`, `barcode`, `campaign`, `adgroup`, `adset`, `ad`, `creative`, `listing`, `offer` and `collection`
+    (singular or plural, with or without `_id`);
+  - the dimension it belongs to: UTM campaigns (`sources --by utm-campaign`, attribution's `utm_campaign`), so
+    `utm_campaign={{campaign.id}}` ad setups keep their Meta and Google Ads ids; an event property whose name holds one
+    of those words (`product_id`, `variant`) under `--values`.
+
+  The token rule is a heuristic, measured on 2,000 seeded random ids of each family (`test/privacy/personal.test.ts`
+  holds the floors): at least 95% of cuids, cuid2s, ULIDs, nanoids, PHP session ids and base62/base64url tokens of
+  16 or more characters are withheld, and at least 90% of 16-character lower-case base36 ids. Shorter ids pass.
+  Not detected at all: names (`/team/jane-doe`), postal addresses, IBANs, card numbers written in groups, IDN
+  e-mail domains and obfuscated addresses (`jane(at)example.com`).
+
+  Known legitimate values that are withheld (the cost of the rule, never a wrong count):
+  - content hashes and git SHAs in paths (`/static/js/main.3f9a2c1b4d5e6f708192.js`, `/commit/<sha>`), and
+    Notion-style pages ending in a 32-hex id (every page of a notion.site or super.so site);
+  - long numbers with no product or campaign key: a bare GTIN, a Unix timestamp, an order number (on purpose);
+  - dashed or dotted numbers that read as phones: `/p/SKU-12345-678-90`, `/download/10.0.19045.3803`,
+    `/history/1990-2000-2010`, and a business's own phone number in a page title;
+  - a long single-case run alternating letters and digits (`/sku/ss2026blk42mmnoir`) or mixed-case run switching on
+    most characters (`/products/MacBookPro16M3Max`).
+
+  A value longer than 2,048 characters (Umami stores 500 at most) is withheld unread.
+
+  It applies to:
+  - `pages` (and `--entry`, `--exit`), `sources` (referrers, UTM values, every breakdown), `realtime` URLs,
+    referrers and countries, event property values (`--values`), journey path steps, attribution channels, segment
+    filter values and cohort actions;
+  - event names, event and session property names and hostnames, which the site chose, only when they hold an e-mail
+    address or a phone number (so `checkout_step_2_payment_complete`, `127.0.0.1` and preview hostnames always
+    show; `lead_0612345678` shows too: a bare number in a name is the site's naming). This covers `events`,
+    `events --by day`, `events --event`, `privacy`'s findings and `doctor`'s hostnames. A property name withheld this
+    way is reported by `privacy` as an identifier-like property;
   - flags: such a value in `--page`, `--path`, `--start`, `--end`, `--steps`, `--referrer` or `--utm-source` is a
     `PERSONAL_VALUE` refusal on every command (exit 5, the value never echoed); a funnel filter with one is refused;
     a segment whose filter value is withheld is not applied.
-  An event catalogue may not list an e-mail-shaped name, so a catalogued event is never reported "never fired"
-  because its name was withheld.
+  An event catalogue may not list a name holding an e-mail address or a phone number, so a catalogued event is never
+  reported "never fired" because its name was withheld.
 - **Name families**: a property whose name reads as an identifier (`userId`, `email`, `phone`…) or as acquisition
   (`utm_*`, `referrer`, `gclid`…) never has its values read, whatever the config says. `privacy.extraIdentifierNames`
   and `extraAcquisitionNames` add names; nothing removes one.
