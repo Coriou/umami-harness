@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import * as lib from "../src/index.js";
 import { loadConfig } from "../src/config/load.js";
 import { labFetch, loadLab } from "./lab.js";
@@ -45,4 +45,16 @@ describe("the public exports", () => {
     }).toThrow(TypeError);
     expect(h.privacyFlag(true)).toMatchObject({ profile: "attribution", widened: true, affected: true });
   });
+});
+
+it("types withheld counts and privacy metadata on the public answers", () => {
+  type Events = Awaited<ReturnType<lib.Harness["events"]>>;
+  expectTypeOf<Events["events"][number]["current"]>().toEqualTypeOf<number | null>();
+  expectTypeOf<Events["filter"]>().toEqualTypeOf<lib.FilterInfo | undefined>();
+  expectTypeOf<Events["privacy"]>().toEqualTypeOf<lib.PrivacyFlag | undefined>();
+  expectTypeOf<lib.GoalData["sessions"]["delta"]>().toEqualTypeOf<number | null>();
+  expectTypeOf<lib.EventSeriesData["events"][number]["counts"]>().toEqualTypeOf<(number | null)[]>();
+  expectTypeOf<lib.OrderedFunnelData["steps"][number]["sessions"]>().toEqualTypeOf<number | null>();
+  expectTypeOf<lib.JourneysData["journeys"][number]["count"]>().toEqualTypeOf<number | null>();
+  expectTypeOf<lib.TrafficData["metrics"]["views"]["current"]>().toEqualTypeOf<number>();
 });

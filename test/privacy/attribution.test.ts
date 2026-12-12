@@ -77,6 +77,8 @@ describe("suppressSmallCounts", () => {
   it("a goal's rate goes with its reached count; a funnel's shares go with step 1, drop-offs with their neighbours", () => {
     const g = suppressSmallCounts({ reached: { current: 2, previous: 8, delta: -6, pct: -75 }, sessions: { current: 40, previous: 50, delta: -10, pct: -20 }, rate: { current: 5, previous: 16 } }, 5);
     expect(g.rate).toEqual({ current: null, previous: 16 });
+    const few = suppressSmallCounts({ reached: { current: 0, previous: 0 }, sessions: { current: 2, previous: 30 }, rate: { current: 0, previous: 0 } }, 5);
+    expect(few.rate).toEqual({ current: null, previous: 0 });
     expect(g.sessions.current).toBe(40);
     const f = suppressSmallCounts({ steps: [{ label: "a", sessions: 4, ofFirst: 100, droppedFromPrevious: null }, { label: "b", sessions: 2, ofFirst: 50, droppedFromPrevious: 2 }, { label: "c", sessions: 0, ofFirst: 0, droppedFromPrevious: 2 }] }, 5);
     expect(f.steps.map((s) => [s.sessions, s.ofFirst, s.droppedFromPrevious])).toEqual([[null, null, null], [null, null, null], [0, null, null]]);

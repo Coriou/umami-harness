@@ -51,7 +51,7 @@ function walk(x: unknown, min: number, n: { withheld: number }): unknown {
 /** The answer with its small counts withheld, and `suppressed` saying so. */
 export function suppressSmallCounts<T extends object>(data: T, min: number): T & { suppressed: Suppressed } {
   const n = { withheld: 0 };
-  const out = walk(data, min, n) as T & { rate?: { current: number | null; previous: number | null }; reached?: { current: unknown; previous: unknown } };
+  const out = walk(data, min, n) as T & { rate?: { current: number | null; previous: number | null }; reached?: { current: unknown; previous: unknown }; sessions?: { current: unknown; previous: unknown } };
   // A funnel's shares of step 1 and its drop-offs are derived from neighbouring steps' counts.
   const steps = (out as { steps?: unknown }).steps;
   if (Array.isArray(steps) && steps.length) {
@@ -66,11 +66,11 @@ export function suppressSmallCounts<T extends object>(data: T, min: number): T &
       });
     }
   }
-  // A goal's rate is derived from its reached count.
+  // A goal's rate is derived from both the reaching and total session counts.
   if (out.rate && out.reached) {
     out.rate = { ...out.rate };
-    if (out.reached.current === null) out.rate.current = null;
-    if (out.reached.previous === null) out.rate.previous = null;
+    if (out.reached.current === null || out.sessions?.current === null) out.rate.current = null;
+    if (out.reached.previous === null || out.sessions?.previous === null) out.rate.previous = null;
   }
   return {
     ...out,

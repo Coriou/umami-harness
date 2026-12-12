@@ -7,6 +7,8 @@
 
 import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIdentifier, type NameMatcher } from "../privacy/names.js";
 import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
+import type { PrivacyFlag } from "../core/harness.js";
+import type { Suppressed } from "../privacy/suppress.js";
 import type { Refusal } from "../core/segments.js";
 import { change, num, ratio, round, type Change } from "./format.js";
 import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
@@ -27,6 +29,7 @@ export interface Finding {
   suggestion?: string;
 }
 export interface FilterInfo {
+  privacy?: PrivacyFlag;
   segment?: { id: unknown; name: unknown; match: string; filters: SegmentFilter[] };
   direct?: SegmentFilter[];
   applied: string;
@@ -213,16 +216,31 @@ export function classifyUncatalogued(name: string, rules: EventRules, catalogued
   };
 }
 
-export interface EventsData {
+/** Event reports may be restricted by acquisition. Their withheld counts and
+ * the changes derived from those counts are null, never zero. */
+interface EventScope {
+  filter?: FilterInfo;
+  privacy?: PrivacyFlag;
+  suppressed?: Suppressed;
+}
+interface EventChange {
+  current: number | null;
+  previous: number | null;
+  delta: number | null;
+  pct: number | null;
+  withheld?: string;
+}
+
+export interface EventsData extends EventScope {
   period: PeriodOut;
   hostnames: HostScope;
   page?: string;
   meaning: string;
   /** The catalogue source kind; "none" means no never-fired list and no "unknown" attention. */
   catalogue: string;
-  events: ({ name: string; status: EventStatus } & Change)[];
-  neverFired: { name: string; previous: number }[];
-  uncatalogued: Record<"known" | "legacy" | "unknown", { name: string; count: number; reason: string }[]>;
+  events: ({ name: string; status: EventStatus } & EventChange)[];
+  neverFired: { name: string; previous: number | null; withheld?: string }[];
+  uncatalogued: Record<"known" | "legacy" | "unknown", { name: string; count: number | null; reason: string; withheld?: string }[]>;
 }
 
 export function buildEvents({ period, hosts, current, previous, catalogue, catalogueKind, rules }: { period: PeriodOut; hosts: HostScope; current: unknown; previous: unknown; catalogue: readonly string[] | null; catalogueKind: string; rules: EventRules }): EventsData {
@@ -284,13 +302,13 @@ export function buildEventProperties({ period, hosts, event, rows, occurrences }
 /** "2026-12-08T00:00:00Z" or "2026-12-08 00:00:00" → "2026-12-08" (Umami's day bucket, already in the asked timezone). */
 const dayOf = (t: unknown): string => String(t ?? "").slice(0, 10);
 
-export interface EventSeriesData {
+export interface EventSeriesData extends EventScope {
   period: PeriodOut;
   hostnames: HostScope;
   page?: string;
   meaning: string;
   days: string[];
-  events: { name: string; total: number; firstDay: string | null; lastDay: string | null; counts: number[] }[];
+  events: { name: string; total: number | null; firstDay: string | null; lastDay: string | null; counts: (number | null)[]; withheld?: string }[];
 }
 
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
@@ -371,12 +389,12 @@ export interface FunnelSide {
   pageVisitors: number;
   events: Map<string, number>;
 }
-export interface FunnelStep extends Change {
+export interface FunnelStep extends EventChange {
   label: string;
   kind: "page_visitors" | "event_occurrences";
   ofFirst: number | null;
 }
-export interface FunnelData {
+export interface FunnelData extends EventScope {
   period: PeriodOut;
   hostnames: HostScope;
   name: string;
@@ -399,14 +417,14 @@ export function buildFunnel({ period, hosts, current, previous, funnel }: { peri
   };
 }
 
-export interface OrderedFunnelData {
+export interface OrderedFunnelData extends EventScope {
   period: PeriodOut;
   hostnames: HostScope;
   name: string | null;
   ordered: true;
   windowMinutes: number;
   meaning: string;
-  steps: { label: string; sessions: number; ofFirst: number | null; droppedFromPrevious: number | null }[];
+  steps: { label: string; sessions: number | null; withheld?: string; ofFirst: number | null; droppedFromPrevious: number | null }[];
 }
 
 /** Umami's ordered funnel: sessions at each step, having done the previous ones in order within the window. */
@@ -430,13 +448,13 @@ export function buildOrderedFunnel({ period, hosts, name = null, steps, windowMi
 
 /* ------------------------------------------------------------------ goal, journeys */
 
-export interface GoalData {
+export interface GoalData extends EventScope {
   period: PeriodOut;
   hostnames: HostScope;
   goal: { type: "path" | "event"; value: string };
   meaning: string;
-  reached: Change;
-  sessions: Change;
+  reached: EventChange;
+  sessions: EventChange;
   rate: { current: number | null; previous: number | null };
 }
 
@@ -457,14 +475,14 @@ export function buildGoal({ period, hosts, goal, current, previous }: { period: 
   };
 }
 
-export interface JourneysData {
+export interface JourneysData extends EventScope {
   period: PeriodOut;
   hostnames: HostScope;
   steps: number;
   startStep?: string;
   endStep?: string;
   meaning: string;
-  journeys: { items: (string | null)[]; count: number }[];
+  journeys: { items: (string | null)[]; count: number | null; withheld?: string }[];
   /** visits: null when under minVisits (a sum over one rare journey would be its count). */
   withheld: { journeys: number; visits: number | null };
   minVisits: number;
@@ -766,6 +784,7 @@ export const ATTRIBUTION_LABELS: Readonly<Record<string, string>> = Object.freez
 });
 
 export interface AttributionData {
+  privacy?: PrivacyFlag;
   period: PeriodOut;
   hostnames: HostScope;
   conversion: { type: "path" | "event"; value: string };
