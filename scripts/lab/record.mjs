@@ -7,6 +7,11 @@
  *   pnpm build
  *   node scripts/lab/record.mjs --lab <seed output file> [--now ISO]
  *
+ * The fixture is a pure function of the seed's --now and this --now: what Umami generates on its own clock (ids of
+ * the user, key, team and segments; createdAt / updatedAt; realtime's timestamp; the order of segment listings and of tied metrics rows) is
+ * normalised, so re-recording a fresh lab of the same
+ * version reproduces the committed file byte for byte (`git diff --exit-code test/fixtures`).
+ *
  * The lab file is what scripts/lab/seed.mjs wrote (url, version, the agent key…); keep it outside the repository.
  * The recording uses the agent key. Secrets never reach the fixture: /api/me's echoed token becomes a sentinel, and
  * the recording fails if any secret of the lab file still appears in it. Only ever point this at a local lab.
@@ -40,6 +45,21 @@ function fixtureKey(method, url, now) {
   return `${method} ${u.pathname.split(LAB_WEBSITE).join(":id")}${rest ? `?${rest}` : ""}${range}`;
 }
 
+/** The seeded website ids are fixed; every other UUID is Umami's (random): numbered in order of appearance. */
+const FIXED_IDS = new Set([LAB_WEBSITE, "22222222-3333-4444-8555-666666666666"]);
+const SEEDED_AT = new Date(Date.parse(lab.now)).toISOString();
+function normalise(text) {
+  const ids = new Map();
+  return text
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (id) => {
+      if (FIXED_IDS.has(id)) return id;
+      if (!ids.has(id)) ids.set(id, `00000000-0000-4000-8000-${String(ids.size + 1).padStart(12, "0")}`);
+      return ids.get(id);
+    })
+    .replace(/"(createdAt|updatedAt)": "[^"]*"/g, (_, k) => `"${k}": "${SEEDED_AT}"`);
+}
+
+const cmp = (a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
 const responses = {};
 const recordingFetch = async (url, init = {}) => {
   const res = await fetch(url, init);
@@ -52,6 +72,12 @@ const recordingFetch = async (url, init = {}) => {
   }
   const path = new URL(url).pathname;
   if (path === "/api/me" && body && typeof body === "object" && typeof body.token === "string") body = { ...body, token: ME_TOKEN_SENTINEL };
+  // Wall-clock values: realtime's own clock, and listings Umami returns in no defined order (segments: by name).
+  if (path.startsWith("/api/realtime/") && body && typeof body === "object" && "timestamp" in body) body = { ...body, timestamp: NOW };
+  if (path.endsWith("/segments") && Array.isArray(body?.data)) body = { ...body, data: [...body.data].sort((a, b) => cmp(a.name, b.name)) };
+  // Ties: Umami sorts /metrics by y and /metrics/expanded by visitors, visits; equal rows come in any order.
+  if (path.endsWith("/metrics") && Array.isArray(body)) body = [...body].sort((a, b) => Number(b?.y) - Number(a?.y) || cmp(a?.x, b?.x));
+  if (path.endsWith("/metrics/expanded") && Array.isArray(body)) body = [...body].sort((a, b) => Number(b?.visitors) - Number(a?.visitors) || Number(b?.visits) - Number(a?.visits) || cmp(a?.name, b?.name));
   responses[fixtureKey(init.method ?? "GET", String(url), NOW)] = { status: res.status, body };
   return new Response(text, { status: res.status, headers: res.headers });
 };
@@ -89,7 +115,7 @@ try {
   // Version detection's fallback probe (a lab with telemetry answers the version first, so the CLI never asks it).
   await recordingFetch(`${lab.url}/api/config`, { method: "GET", redirect: "manual" });
   const fixture = { version: lab.version, recordedAt: new Date(NOW).toISOString(), now: NOW, responses: Object.fromEntries(Object.entries(responses).sort(([a], [b]) => a.localeCompare(b))) };
-  const text = `${JSON.stringify(fixture, null, 1)}\n`;
+  const text = normalise(`${JSON.stringify(fixture, null, 1)}\n`);
   for (const secret of [lab.agentKey, lab.agentPassword, lab.adminPassword].filter((s) => typeof s === "string" && s.length >= 6)) {
     if (text.includes(secret)) throw new Error("a lab secret would be written to the fixture: refusing");
   }

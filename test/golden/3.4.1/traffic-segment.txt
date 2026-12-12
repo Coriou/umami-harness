@@ -1,9 +1,9 @@
 exit: 0
 --- stdout
-Segment "France" (c59aa924-8d58-4a13-8d9e-62fb6423db9c): country is FR
+Segment "France" (00000000-0000-4000-8000-000000000003): country is FR
 · the segment's filters are sent as Umami's own filter parameters (what Umami derives from the segment; the same SQL as the UI, which matches these numbers once filtered to the same hostnames), not as segment=<id>, so the privacy guard sees every filter and the hostname filter stays ANDed
 
-Traffic, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Traffic, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
              period      previous    change
 visitors     25          13          +92.3%
 visits       25          13          +92.3%
@@ -12,6 +12,6 @@ bounce rate  8.0%        23.1%       -15.1 pt
 avg visit    1 min 05 s  1 min 28 s  -26.1%
 views/visit  1.76        2.00        -12.0%
 
-· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.
+· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.
 --- stderr
 

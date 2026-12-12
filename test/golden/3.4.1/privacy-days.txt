@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Privacy checks, last 7 day(s), to 2026-12-11 19:30 UTC (narrowed by the period; the default is the whole data range) (all hostnames): 3 need attention
+Privacy checks, last 7 day(s), to 2026-12-11 20:30 (Europe/Paris) (narrowed by the period; the default is the whole data range) (all hostnames): 3 need attention
   identified users: 0; session properties: 0; identifier-like event properties: 2; acquisition event properties: 1; recorder: ENABLED
 ! event properties named like identifiers: signup_done.email (1), signup_done.userId (1)
     fix: stop sending them; purge the stored values in Umami (docs/privacy.md, "Cleaning up stored data"); see the lab's privacy notes

@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",
@@ -24,7 +27,7 @@
   },
   "data": {
     "period": {
-      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "label": "last 28 day(s), to 2026-12-11 20:30 (Europe/Paris)",
       "current": {
         "start": "2026-11-13T19:30:00.000Z",
         "end": "2026-12-11T19:30:00.000Z"
@@ -67,6 +70,10 @@
       "2026-12-08",
       "2026-12-09",
       "2026-12-10",
+      "2026-12-11"
+    ],
+    "partialDays": [
+      "2026-11-13",
       "2026-12-11"
     ],
     "events": [

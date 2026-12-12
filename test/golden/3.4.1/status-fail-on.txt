@@ -2,7 +2,7 @@ exit: 0
 --- stdout
 Umami https://lab.invalid (version 3.4.1, from the telemetry script): heartbeat ok
 credential: api_key, user "lab-agent", role view-only; sees UNKNOWN website(s) (at least 1); least privilege NOT established by this listing: run `umami-harness provision check`
-website shop (11111111-2222-4333-8444-555555555555): data 2026-10-07 → 2026-12-11 19:14 UTC (0.3 h ago); 6 production view(s) in 24 h
+website shop (11111111-2222-4333-8444-555555555555): data 2026-10-07 → 2026-12-11 17:57 UTC (1.6 h ago); 6 production view(s) in 24 h
 · website 11111111-2222-4333-8444-555555555555 is not in /api/websites for this user: this Umami version cannot list a team's websites for a view-only member (3.4.x lists them to team owners and managers only), so how many websites the credential can read is UNKNOWN; `umami-harness provision check` is the proof (it tries every website)
 --- stderr
 

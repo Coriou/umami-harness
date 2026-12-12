@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",
@@ -54,6 +57,18 @@
       },
       {
         "path": "(withheld)",
+        "visitors": 1,
+        "visits": 1,
+        "views": 1
+      },
+      {
+        "path": "/blog/2026-10-11-lab-notes",
+        "visitors": 1,
+        "visits": 1,
+        "views": 1
+      },
+      {
+        "path": "/products/lab-widget-15-pro-max-256gb-black-titanium",
         "visitors": 1,
         "visits": 1,
         "views": 1

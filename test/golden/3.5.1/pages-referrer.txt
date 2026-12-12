@@ -3,7 +3,7 @@ exit: 0
 Filtered: referrer is news.example.org
 · Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
 
-Top pages viewed, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Top pages viewed, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
 page      visitors  visits  views
 /         16        16      16
 /pricing  5         5       5

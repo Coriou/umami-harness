@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Ordered funnel, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com), window 60 min
+Ordered funnel, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com), window 60 min
 step               sessions  of step 1  dropped
 path:/             100       100%       -
 path:/signup       27        27%        73

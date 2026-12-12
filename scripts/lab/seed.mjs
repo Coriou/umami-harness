@@ -265,19 +265,20 @@ async function traffic() {
     for (const d of [2 + r, 9 + r, 16 + r]) await visit(v, at(d, 7), [{ url: "/" }, { url: "/docs" }]);
   }
 
-  // 11. Realtime: a few hits in the last minutes of the REAL clock (Umami's realtime window is wall-clock time).
-  //     Never before today's UTC midnight: a run just after midnight would otherwise put them in yesterday, the last
-  //     day of the asserted 28-day windows.
-  const wall = Math.floor(Date.now() / 60_000) * 60_000;
-  const today = Math.floor(wall / DAY) * DAY;
-  for (let i = 0; i < 3; i++) await visit(visitor(), Math.max(today, wall - (10 - i * 3) * 60_000), [{ url: "/" }, { url: "/pricing" }]);
+  // 11. Recent hits: three visits in the last minutes. Without --now, of the REAL clock, so realtime (whose window is
+  //     wall-clock time) shows them; never before today's UTC midnight, or a run just after midnight would put them in
+  //     yesterday, the last day of the asserted 28-day windows. With --now, of --now: the seed stays a pure function
+  //     of it (the fixtures are recorded that way), and realtime is empty.
+  const recent = args.now ? NOW : Math.floor(Date.now() / 60_000) * 60_000;
+  const today = Math.floor(recent / DAY) * DAY;
+  for (let i = 0; i < 3; i++) await visit(visitor(), Math.max(today, recent - (10 - i * 3) * 60_000), [{ url: "/" }, { url: "/pricing" }]);
 
-  // 12. A personal-looking URL path (an e-mail in it), 62 days back so the 28-day windows keep their numbers: the
-  //     guard withholds it in every answer (pages --from/--to on that day).
+  // 12. A personal-looking URL path (an e-mail in it), 62 days back: outside the 28-day windows, inside the previous
+  //     window of the --from/--to goldens. The guard withholds it in every answer (pages --from/--to on that day).
   await visit(PERSONAL_PATH_VISITOR, at(62, 13), [{ url: PERSONAL_PATH }]);
 
   // 13. Ordinary values the personal-value rule must keep (a dated slug, a long product slug, a long event name with
-  //     digits), the same day, so they sit beside the withheld path and outside the 28-day windows.
+  //     digits), the same day, so they sit beside the withheld path (outside the 28-day windows).
   await visit(ORDINARY_VISITOR, at(62, 15), [{ url: ORDINARY_PATHS[0] }, { url: ORDINARY_PATHS[1] }, { url: ORDINARY_PATHS[1], name: ORDINARY_EVENT }]);
 }
 

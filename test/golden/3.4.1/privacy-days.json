@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",
@@ -25,7 +28,7 @@
   "data": {
     "period": {
       "scope": "explicit",
-      "label": "last 7 day(s), to 2026-12-11 19:30 UTC (narrowed by the period; the default is the whole data range)",
+      "label": "last 7 day(s), to 2026-12-11 20:30 (Europe/Paris) (narrowed by the period; the default is the whole data range)",
       "current": {
         "start": "2026-12-04T19:30:00.000Z",
         "end": "2026-12-11T19:30:00.000Z"

@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",

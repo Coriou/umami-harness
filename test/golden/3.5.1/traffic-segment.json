@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",
@@ -24,7 +27,7 @@
   },
   "data": {
     "period": {
-      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "label": "last 28 day(s), to 2026-12-11 20:30 (Europe/Paris)",
       "current": {
         "start": "2026-11-13T19:30:00.000Z",
         "end": "2026-12-11T19:30:00.000Z"
@@ -37,7 +40,7 @@
     "hostnames": [
       "www.example.com"
     ],
-    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.",
+    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.",
     "metrics": {
       "visitors": {
         "current": 25,
@@ -60,8 +63,8 @@
       "bounceRate": {
         "current": 0.08,
         "previous": 0.2308,
-        "delta": -0.15,
-        "pct": -65.3
+        "delta": -0.1508,
+        "pct": null
       },
       "avgVisitSeconds": {
         "current": 115.2,
@@ -78,7 +81,7 @@
     },
     "filter": {
       "segment": {
-        "id": "5781e67f-4415-47b6-b586-d6d659a4d654",
+        "id": "00000000-0000-4000-8000-000000000005",
         "name": "France",
         "match": "all",
         "filters": [

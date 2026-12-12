@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Events on /pricing, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com); counts = occurrences (not visitors)
+Events on /pricing, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com); counts = occurrences (not visitors)
 event         period  previous  change
 pricing_view  28      19        +47.4%
 plan_select   27      19        +42.1%

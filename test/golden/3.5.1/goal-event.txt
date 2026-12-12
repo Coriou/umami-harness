@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Goal event:signup_done, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Goal event:signup_done, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
                       period  previous  change
 sessions reaching it  15      0         new
 all sessions          152     68        +123.5%

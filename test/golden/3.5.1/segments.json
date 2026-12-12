@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",
@@ -26,43 +29,7 @@
     "meaning": "saved segments and cohorts of the website (Umami UI → Segments): definitions only. A segment is applied with --segment NAME|ID on traffic, pages and sources; a filter value is shown only for pages, referrers, UTM values and coarse audience fields",
     "segments": [
       {
-        "id": "48717e1f-26c4-455e-a04e-8c21b0a401a0",
-        "name": "Pricing readers",
-        "type": "segment",
-        "match": "all",
-        "filters": [
-          {
-            "name": "path",
-            "operator": "eq",
-            "value": "/pricing"
-          }
-        ],
-        "sessionPropertyFilters": [],
-        "applicable": true,
-        "createdAt": "2026-12-11T19:17:55.318Z",
-        "updatedAt": "2026-12-11T19:17:55.318Z"
-      },
-      {
-        "id": "56e3067a-e244-4564-9f9e-ad9fdcfa3072",
-        "name": "Paying plans",
-        "type": "segment",
-        "match": "all",
-        "filters": [],
-        "sessionPropertyFilters": [
-          {
-            "propertyName": "plan",
-            "operator": "eq",
-            "value": "(withheld)"
-          }
-        ],
-        "applicable": false,
-        "refused": "it filters on session properties (plan), which come from identify()",
-        "refusedBy": "privacy_guard",
-        "createdAt": "2026-12-11T19:17:55.569Z",
-        "updatedAt": "2026-12-11T19:17:55.569Z"
-      },
-      {
-        "id": "5781e67f-4415-47b6-b586-d6d659a4d654",
+        "id": "00000000-0000-4000-8000-000000000005",
         "name": "France",
         "type": "segment",
         "match": "all",
@@ -75,11 +42,11 @@
         ],
         "sessionPropertyFilters": [],
         "applicable": true,
-        "createdAt": "2026-12-11T19:17:55.391Z",
-        "updatedAt": "2026-12-11T19:17:55.391Z"
+        "createdAt": "2026-12-11T18:00:00.000Z",
+        "updatedAt": "2026-12-11T18:00:00.000Z"
       },
       {
-        "id": "5960981b-aee9-4ee5-addc-1ec6155fefd1",
+        "id": "00000000-0000-4000-8000-000000000010",
         "name": "From the search engine",
         "type": "segment",
         "match": "all",
@@ -92,11 +59,11 @@
         ],
         "sessionPropertyFilters": [],
         "applicable": true,
-        "createdAt": "2026-12-11T19:17:55.440Z",
-        "updatedAt": "2026-12-11T19:17:55.440Z"
+        "createdAt": "2026-12-11T18:00:00.000Z",
+        "updatedAt": "2026-12-11T18:00:00.000Z"
       },
       {
-        "id": "7ad1663d-0745-4e81-9aa0-9c85d007744e",
+        "id": "00000000-0000-4000-8000-000000000006",
         "name": "One visitor",
         "type": "segment",
         "match": "all",
@@ -111,11 +78,47 @@
         "applicable": false,
         "refused": "it filters on distinctId: identified-user ids",
         "refusedBy": "privacy_guard",
-        "createdAt": "2026-12-11T19:17:55.518Z",
-        "updatedAt": "2026-12-11T19:17:55.518Z"
+        "createdAt": "2026-12-11T18:00:00.000Z",
+        "updatedAt": "2026-12-11T18:00:00.000Z"
       },
       {
-        "id": "9c0b36f6-f4a8-4394-b486-704d36af1b10",
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "Paying plans",
+        "type": "segment",
+        "match": "all",
+        "filters": [],
+        "sessionPropertyFilters": [
+          {
+            "propertyName": "plan",
+            "operator": "eq",
+            "value": "(withheld)"
+          }
+        ],
+        "applicable": false,
+        "refused": "it filters on session properties (plan), which come from identify()",
+        "refusedBy": "privacy_guard",
+        "createdAt": "2026-12-11T18:00:00.000Z",
+        "updatedAt": "2026-12-11T18:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "name": "Pricing readers",
+        "type": "segment",
+        "match": "all",
+        "filters": [
+          {
+            "name": "path",
+            "operator": "eq",
+            "value": "/pricing"
+          }
+        ],
+        "sessionPropertyFilters": [],
+        "applicable": true,
+        "createdAt": "2026-12-11T18:00:00.000Z",
+        "updatedAt": "2026-12-11T18:00:00.000Z"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000009",
         "name": "Signed up",
         "type": "cohort",
         "match": "all",
@@ -129,8 +132,8 @@
         "applicable": false,
         "refused": "it is a cohort of visitors who fired the event \"signup_done\": restricting traffic to it joins an event to the visitors' acquisition, which is conversion attribution",
         "refusedBy": "privacy_guard",
-        "createdAt": "2026-12-11T19:17:55.616Z",
-        "updatedAt": "2026-12-11T19:17:55.616Z"
+        "createdAt": "2026-12-11T18:00:00.000Z",
+        "updatedAt": "2026-12-11T18:00:00.000Z"
       }
     ]
   },

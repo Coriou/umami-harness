@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Events per page, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com); per page (the top pages by visitors): distinct visitors who viewed it, then custom-event occurrences recorded with that page's URL
+Events per page, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com); per page (the top pages by visitors): distinct visitors who viewed it, then custom-event occurrences recorded with that page's URL
 
 /  (92 visitors)
   newsletter_subscribe  14

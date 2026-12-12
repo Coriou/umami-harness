@@ -1,9 +1,9 @@
 exit: 0
 --- stdout
-Segment "Pricing readers" (7d7b29a9-196c-464e-8a7f-b45c41199e92): path is /pricing
+Segment "Pricing readers" (00000000-0000-4000-8000-000000000006): path is /pricing
 · the segment's filters are sent as Umami's own filter parameters (what Umami derives from the segment; the same SQL as the UI, which matches these numbers once filtered to the same hostnames), not as segment=<id>, so the privacy guard sees every filter and the hostname filter stays ANDed
 
-Traffic, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Traffic, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
              period  previous  change
 visitors     57      38        +50.0%
 visits       57      38        +50.0%
@@ -12,6 +12,6 @@ bounce rate  5.3%    0.0%      +5.3 pt
 avg visit    0 s     0 s       -
 views/visit  1.00    1.00      0.0%
 
-· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.
+· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.
 --- stderr
 

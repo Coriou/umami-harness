@@ -9,7 +9,10 @@
   "umami": {
     "flavor": "self-hosted",
     "baseUrl": "https://lab.invalid",
-    "version": null
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
   },
   "website": {
     "key": "shop",
@@ -27,7 +30,7 @@
   },
   "data": {
     "period": {
-      "label": "last 28 day(s), to 2026-12-11 19:30 UTC",
+      "label": "last 28 day(s), to 2026-12-11 20:30 (Europe/Paris)",
       "current": {
         "start": "2026-11-13T19:30:00.000Z",
         "end": "2026-12-11T19:30:00.000Z"
@@ -40,7 +43,7 @@
     "hostnames": [
       "www.example.com"
     ],
-    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.",
+    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.",
     "metrics": {
       "visitors": {
         "current": 149,
@@ -63,8 +66,8 @@
       "bounceRate": {
         "current": 0.0903,
         "previous": 0.1618,
-        "delta": -0.07,
-        "pct": -44.2
+        "delta": -0.0715,
+        "pct": null
       },
       "avgVisitSeconds": {
         "current": 72.4,

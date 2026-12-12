@@ -54,8 +54,8 @@
       "id": "11111111-2222-4333-8444-555555555555",
       "readable": true,
       "firstEvent": "2026-10-07T10:02:00.000Z",
-      "lastEvent": "2026-12-11T19:15:00.000Z",
-      "hoursSinceLastEvent": 0.3,
+      "lastEvent": "2026-12-11T17:57:00.000Z",
+      "hoursSinceLastEvent": 1.6,
       "productionViewsLast24h": 6
     },
     "findings": []

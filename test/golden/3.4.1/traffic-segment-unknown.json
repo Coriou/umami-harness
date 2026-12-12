@@ -25,7 +25,7 @@
   "error": {
     "kind": "usage",
     "code": "UNKNOWN_SEGMENT",
-    "message": "no saved segment named or with the id \"Nobody\"; the website has \"From the search engine\" (segment), \"Paying plans\" (segment), \"Pricing readers\" (segment), \"One visitor\" (segment), \"France\" (segment), \"Signed up\" (cohort)",
+    "message": "no saved segment named or with the id \"Nobody\"; the website has \"France\" (segment), \"From the search engine\" (segment), \"One visitor\" (segment), \"Paying plans\" (segment), \"Pricing readers\" (segment), \"Signed up\" (cohort)",
     "fix": "list them with umami-harness segments",
     "exitCode": 2
   },

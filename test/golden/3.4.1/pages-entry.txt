@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Top entry pages (where visits started), last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Top entry pages (where visits started), last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
 page         visitors  visits  views
 /            92        98      98
 /pricing     27        27      27

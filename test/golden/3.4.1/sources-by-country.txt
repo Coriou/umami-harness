@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Sources and audience, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Sources and audience, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
 
 countries:
     visitors  previous  change

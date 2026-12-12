@@ -3,15 +3,15 @@ exit: 0
 Filtered: utmSource is newsletter
 · Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)
 
-Traffic, last 28 day(s), to 2026-12-11 19:30 UTC (www.example.com)
+Traffic, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
              period  previous  change
 visitors     14      0         new
 visits       14      0         new
 views        14      0         new
-bounce rate  0.0%    0.0%      0.0 pt
-avg visit    0 s     0 s       -
-views/visit  1.00    0.00      new
+bounce rate  0.0%    -         -
+avg visit    0 s     -         -
+views/visit  1.00    -         -
 
-· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.
+· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.
 --- stderr
 

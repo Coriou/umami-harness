@@ -18,16 +18,16 @@
    "body": {
     "token": "SENTINEL-ECHOED-BEARER-0123456789",
     "user": {
-     "id": "2dc8b337-10e9-4a6b-943d-b480bdedd420",
+     "id": "00000000-0000-4000-8000-000000000001",
      "username": "lab-agent",
      "role": "view-only",
-     "createdAt": "2026-12-11T19:17:54.737Z",
+     "createdAt": "2026-12-11T18:00:00.000Z",
      "twoFactorRequired": false,
      "isAdmin": false
     },
     "authType": "api-key",
     "apiKey": {
-     "id": "8ba7294d-aebe-45b8-965c-fbe8d632f1ed",
+     "id": "00000000-0000-4000-8000-000000000002",
      "name": "lab-agent-key"
     }
    }
@@ -49,7 +49,7 @@
      "events": 0,
      "countries": 0
     },
-    "timestamp": 1797027598281
+    "timestamp": 1797017400000
    }
   },
   "GET /api/scripts/telemetry": {
@@ -66,10 +66,10 @@
       "domain": "www.example.com",
       "resetAt": null,
       "userId": null,
-      "teamId": "5e0475d8-52f7-49de-a516-59f65a5223f0",
-      "createdBy": "41e2b680-648e-4b09-bcd7-3e2b10c06264",
-      "createdAt": "2026-12-11T19:17:54.510Z",
-      "updatedAt": "2026-12-11T19:17:55.267Z",
+      "teamId": "00000000-0000-4000-8000-000000000003",
+      "createdBy": "00000000-0000-4000-8000-000000000004",
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z",
       "deletedAt": null,
       "recorderEnabled": true,
       "replayConfig": {
@@ -143,7 +143,7 @@
    "status": 200,
    "body": {
     "startDate": "2026-10-07T10:02:00.000Z",
-    "endDate": "2026-12-11T19:15:00.000Z"
+    "endDate": "2026-12-11T17:57:00.000Z"
    }
   },
   "GET /api/websites/:id/event-data/events [1582h..0h]": {
@@ -401,6 +401,11 @@
   "GET /api/websites/:id/events/series?hostname=eq.www.example.com&timezone=Europe/Paris&unit=day [2542h..381h]": {
    "status": 200,
    "body": [
+    {
+     "x": "checkout_step_2_payment_complete",
+     "t": "2026-10-10T00:00:00Z",
+     "y": 1
+    },
     {
      "x": "checkout_start",
      "t": "2026-10-16T00:00:00Z",
@@ -3693,6 +3698,10 @@
    "status": 200,
    "body": [
     {
+     "x": "checkout_start",
+     "y": 19
+    },
+    {
      "x": "plan_select",
      "y": 19
     },
@@ -3702,10 +3711,6 @@
     },
     {
      "x": "video_play",
-     "y": 19
-    },
-    {
-     "x": "checkout_start",
      "y": 19
     }
    ]
@@ -3718,15 +3723,15 @@
      "y": 28
     },
     {
+     "x": "checkout_start",
+     "y": 27
+    },
+    {
      "x": "plan_select",
      "y": 27
     },
     {
      "x": "video_play",
-     "y": 27
-    },
-    {
-     "x": "checkout_start",
      "y": 27
     },
     {
@@ -3906,7 +3911,7 @@
    "body": [
     {
      "x": "www.example.com",
-     "y": 229
+     "y": 230
     },
     {
      "x": "localhost",
@@ -4035,6 +4040,22 @@
      "visits": 1,
      "bounces": 0,
      "totaltime": 0
+    },
+    {
+     "name": "/blog/2026-10-11-lab-notes",
+     "pageviews": "1",
+     "visitors": 1,
+     "visits": 1,
+     "bounces": 0,
+     "totaltime": 0
+    },
+    {
+     "name": "/products/lab-widget-15-pro-max-256gb-black-titanium",
+     "pageviews": "1",
+     "visitors": 1,
+     "visits": 1,
+     "bounces": 0,
+     "totaltime": 0
     }
    ]
   },
@@ -4090,7 +4111,7 @@
      "totaltime": 0
     },
     {
-     "name": "/careers",
+     "name": "/account",
      "pageviews": "2",
      "visitors": 2,
      "visits": 2,
@@ -4098,7 +4119,7 @@
      "totaltime": 0
     },
     {
-     "name": "/legal",
+     "name": "/careers",
      "pageviews": "2",
      "visitors": 2,
      "visits": 2,
@@ -4114,7 +4135,7 @@
      "totaltime": 0
     },
     {
-     "name": "/account",
+     "name": "/legal",
      "pageviews": "2",
      "visitors": 2,
      "visits": 2,
@@ -4251,7 +4272,7 @@
      },
      {
       "x": "2026-10-10T00:00:00Z",
-      "y": 3
+      "y": 5
      },
      {
       "x": "2026-10-11T00:00:00Z",
@@ -4453,7 +4474,7 @@
      },
      {
       "x": "2026-10-10T00:00:00Z",
-      "y": 2
+      "y": 3
      },
      {
       "x": "2026-10-11T00:00:00Z",
@@ -4813,7 +4834,7 @@
    "body": {
     "data": [
      {
-      "id": "5781e67f-4415-47b6-b586-d6d659a4d654",
+      "id": "00000000-0000-4000-8000-000000000005",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
       "name": "France",
@@ -4826,8 +4847,8 @@
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.391Z",
-      "updatedAt": "2026-12-11T19:17:55.391Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 1,
@@ -4871,7 +4892,7 @@
    "body": {
     "data": [
      {
-      "id": "7ad1663d-0745-4e81-9aa0-9c85d007744e",
+      "id": "00000000-0000-4000-8000-000000000006",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
       "name": "One visitor",
@@ -4884,8 +4905,8 @@
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.518Z",
-      "updatedAt": "2026-12-11T19:17:55.518Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 1,
@@ -4909,7 +4930,7 @@
    "body": {
     "data": [
      {
-      "id": "56e3067a-e244-4564-9f9e-ad9fdcfa3072",
+      "id": "00000000-0000-4000-8000-000000000007",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
       "name": "Paying plans",
@@ -4924,8 +4945,8 @@
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.569Z",
-      "updatedAt": "2026-12-11T19:17:55.569Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 1,
@@ -4949,7 +4970,7 @@
    "body": {
     "data": [
      {
-      "id": "48717e1f-26c4-455e-a04e-8c21b0a401a0",
+      "id": "00000000-0000-4000-8000-000000000008",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
       "name": "Pricing readers",
@@ -4963,8 +4984,8 @@
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.318Z",
-      "updatedAt": "2026-12-11T19:17:55.318Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 1,
@@ -4978,7 +4999,7 @@
    "body": {
     "data": [
      {
-      "id": "9c0b36f6-f4a8-4394-b486-704d36af1b10",
+      "id": "00000000-0000-4000-8000-000000000009",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "cohort",
       "name": "Signed up",
@@ -4990,8 +5011,8 @@
        "filters": [],
        "dateRange": "30day"
       },
-      "createdAt": "2026-12-11T19:17:55.616Z",
-      "updatedAt": "2026-12-11T19:17:55.616Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 1,
@@ -5015,7 +5036,7 @@
    "body": {
     "data": [
      {
-      "id": "9c0b36f6-f4a8-4394-b486-704d36af1b10",
+      "id": "00000000-0000-4000-8000-000000000009",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "cohort",
       "name": "Signed up",
@@ -5027,8 +5048,8 @@
        "filters": [],
        "dateRange": "30day"
       },
-      "createdAt": "2026-12-11T19:17:55.616Z",
-      "updatedAt": "2026-12-11T19:17:55.616Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 1,
@@ -5041,25 +5062,58 @@
    "body": {
     "data": [
      {
-      "id": "48717e1f-26c4-455e-a04e-8c21b0a401a0",
+      "id": "00000000-0000-4000-8000-000000000005",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
-      "name": "Pricing readers",
+      "name": "France",
       "parameters": {
-       "match": "all",
        "filters": [
         {
-         "name": "path",
-         "value": "/pricing",
+         "name": "country",
+         "value": "FR",
          "operator": "eq"
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.318Z",
-      "updatedAt": "2026-12-11T19:17:55.318Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      },
      {
-      "id": "56e3067a-e244-4564-9f9e-ad9fdcfa3072",
+      "id": "00000000-0000-4000-8000-000000000010",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "From the search engine",
+      "parameters": {
+       "filters": [
+        {
+         "name": "referrer",
+         "value": "search.example",
+         "operator": "c"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "websiteId": "11111111-2222-4333-8444-555555555555",
+      "type": "segment",
+      "name": "One visitor",
+      "parameters": {
+       "filters": [
+        {
+         "name": "distinctId",
+         "value": "lab-identified-1",
+         "operator": "eq"
+        }
+       ]
+      },
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000007",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
       "name": "Paying plans",
@@ -5074,59 +5128,26 @@
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.569Z",
-      "updatedAt": "2026-12-11T19:17:55.569Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      },
      {
-      "id": "5781e67f-4415-47b6-b586-d6d659a4d654",
+      "id": "00000000-0000-4000-8000-000000000008",
       "websiteId": "11111111-2222-4333-8444-555555555555",
       "type": "segment",
-      "name": "France",
+      "name": "Pricing readers",
       "parameters": {
+       "match": "all",
        "filters": [
         {
-         "name": "country",
-         "value": "FR",
+         "name": "path",
+         "value": "/pricing",
          "operator": "eq"
         }
        ]
       },
-      "createdAt": "2026-12-11T19:17:55.391Z",
-      "updatedAt": "2026-12-11T19:17:55.391Z"
-     },
-     {
-      "id": "5960981b-aee9-4ee5-addc-1ec6155fefd1",
-      "websiteId": "11111111-2222-4333-8444-555555555555",
-      "type": "segment",
-      "name": "From the search engine",
-      "parameters": {
-       "filters": [
-        {
-         "name": "referrer",
-         "value": "search.example",
-         "operator": "c"
-        }
-       ]
-      },
-      "createdAt": "2026-12-11T19:17:55.440Z",
-      "updatedAt": "2026-12-11T19:17:55.440Z"
-     },
-     {
-      "id": "7ad1663d-0745-4e81-9aa0-9c85d007744e",
-      "websiteId": "11111111-2222-4333-8444-555555555555",
-      "type": "segment",
-      "name": "One visitor",
-      "parameters": {
-       "filters": [
-        {
-         "name": "distinctId",
-         "value": "lab-identified-1",
-         "operator": "eq"
-        }
-       ]
-      },
-      "createdAt": "2026-12-11T19:17:55.518Z",
-      "updatedAt": "2026-12-11T19:17:55.518Z"
+      "createdAt": "2026-12-11T18:00:00.000Z",
+      "updatedAt": "2026-12-11T18:00:00.000Z"
      }
     ],
     "count": 5,
@@ -5162,11 +5183,11 @@
     "bounces": 11,
     "totaltime": 9120,
     "comparison": {
-     "pageviews": 24,
-     "visitors": 12,
-     "visits": 12,
+     "pageviews": 26,
+     "visitors": 13,
+     "visits": 13,
      "bounces": 1,
-     "totaltime": 900
+     "totaltime": 1020
     }
    }
   },
@@ -5196,11 +5217,11 @@
     "bounces": 3,
     "totaltime": 1560,
     "comparison": {
-     "pageviews": 3,
-     "visitors": 2,
-     "visits": 2,
+     "pageviews": 5,
+     "visitors": 3,
+     "visits": 3,
      "bounces": 1,
-     "totaltime": 60
+     "totaltime": 180
     }
    }
   },
@@ -5230,11 +5251,11 @@
     "bounces": 11,
     "totaltime": 9120,
     "comparison": {
-     "pageviews": 24,
-     "visitors": 12,
-     "visits": 12,
+     "pageviews": 26,
+     "visitors": 13,
+     "visits": 13,
      "bounces": 1,
-     "totaltime": 900
+     "totaltime": 1020
     }
    }
   },
@@ -5275,11 +5296,11 @@
   "GET /api/websites/:id/stats?hostname=eq.www.example.com [1702h..981h]": {
    "status": 200,
    "body": {
-    "pageviews": 99,
-    "visitors": 47,
-    "visits": 47,
+    "pageviews": 101,
+    "visitors": 48,
+    "visits": 48,
     "bounces": 6,
-    "totaltime": 5700,
+    "totaltime": 5820,
     "comparison": {
      "pageviews": 0,
      "visitors": 0,
@@ -5343,11 +5364,11 @@
   "GET /api/websites/:id/stats?hostname=eq.www.example.com [6861h..21h]": {
    "status": 200,
    "body": {
-    "pageviews": 450,
-    "visitors": 226,
-    "visits": 232,
+    "pageviews": 452,
+    "visitors": 227,
+    "visits": 233,
     "bounces": 26,
-    "totaltime": 28620,
+    "totaltime": 28740,
     "comparison": {
      "pageviews": 0,
      "visitors": 0,
@@ -5366,11 +5387,11 @@
     "bounces": 15,
     "totaltime": 15720,
     "comparison": {
-     "pageviews": 99,
-     "visitors": 47,
-     "visits": 47,
+     "pageviews": 101,
+     "visitors": 48,
+     "visits": 48,
      "bounces": 6,
-     "totaltime": 5700
+     "totaltime": 5820
     }
    }
   },
