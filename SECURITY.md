@@ -29,6 +29,14 @@ it.
 - **provision** doing anything beyond its plan: a write outside its own allow-list, a website other than the
   configured ones, a role wider than view-only.
 
+## The config is trusted input
+
+`umami-harness.config.json` is trusted like a `package.json` script: it chooses the instance URL your credentials
+are sent to. Read it before running the harness in a repository you did not write. Two limits keep a hostile config
+from reaching other secrets: the variables it names must contain `UMAMI` (never `AWS_SECRET_ACCESS_KEY`,
+`GITHUB_TOKEN` or `USER`), and its `dotenv` file must resolve inside the project (`--dotenv PATH` on your own
+command line may point anywhere). The Umami credentials themselves still go wherever `instance.url` says.
+
 ## Out of scope
 
 - What the key itself can do outside this tool. The guard lives in the client; the protection against misuse of the

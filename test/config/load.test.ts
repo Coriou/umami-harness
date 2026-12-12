@@ -92,18 +92,35 @@ describe("dotenv", () => {
   });
 
   it("credentialEnv: the environment wins, then the dotenv file; only the named variables; where each came from", () => {
-    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ credentials: { apiKeyEnv: "MY_KEY" } }));
-    writeFileSync(join(dir, ".env"), "MY_KEY=from-file\nUMAMI_USERNAME=u\nOTHER_SECRET=never-read\n");
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ credentials: { apiKeyEnv: "MY_UMAMI_KEY" } }));
+    writeFileSync(join(dir, ".env"), "MY_UMAMI_KEY=from-file\nUMAMI_USERNAME=u\nOTHER_SECRET=never-read\n");
     const l = loadConfig({ cwd: dir, env: {} });
     const c = credentialEnv(l, { env: { UMAMI_PASSWORD: "p" } });
-    expect(c.values).toEqual({ MY_KEY: { value: "from-file", source: ".env" }, UMAMI_USERNAME: { value: "u", source: ".env" }, UMAMI_PASSWORD: { value: "p", source: "environment" } });
+    expect(c.values).toEqual({ MY_UMAMI_KEY: { value: "from-file", source: ".env" }, UMAMI_USERNAME: { value: "u", source: ".env" }, UMAMI_PASSWORD: { value: "p", source: "environment" } });
     expect(c).toMatchObject({ dotenvFile: join(dir, ".env"), dotenvFound: true });
     expect(JSON.stringify(c)).not.toContain("never-read");
-    expect(credentialEnv(l, { env: { MY_KEY: "from-env" } }).values.MY_KEY).toEqual({ value: "from-env", source: "environment" });
-    writeFileSync(join(dir, "other.env"), "MY_KEY=other\n");
-    expect(credentialEnv(l, { env: {}, dotenvPath: "other.env", cwd: dir }).values.MY_KEY?.value).toBe("other");
-    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ credentials: { apiKeyEnv: "MY_KEY" }, dotenv: false }));
+    expect(credentialEnv(l, { env: { MY_UMAMI_KEY: "from-env" } }).values.MY_UMAMI_KEY).toEqual({ value: "from-env", source: "environment" });
+    writeFileSync(join(dir, "other.env"), "MY_UMAMI_KEY=other\n");
+    expect(credentialEnv(l, { env: {}, dotenvPath: "other.env", cwd: dir }).values.MY_UMAMI_KEY?.value).toBe("other");
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ credentials: { apiKeyEnv: "MY_UMAMI_KEY" }, dotenv: false }));
     expect(credentialEnv(loadConfig({ cwd: dir, env: {} }), { env: {} })).toEqual({ values: {}, dotenvFile: null, dotenvFound: false });
+  });
+});
+
+describe("the dotenv file stays inside the project (GLOBAL-A S2)", () => {
+  it("refuses a config whose dotenv resolves outside the project root, and allows --dotenv anywhere", () => {
+    const outside = mkdtempSync(join(tmpdir(), "uh-outside-"));
+    writeFileSync(join(outside, "secrets"), "UMAMI_API_KEY=outside\n");
+    for (const dotenv of [join(outside, "secrets"), "../" + outside.split("/").pop() + "/secrets"]) {
+      writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ dotenv }));
+      const l = loadConfig({ cwd: dir, env: {} });
+      expect(() => credentialEnv(l, { env: {} }), dotenv).toThrow(expect.objectContaining({ code: "DOTENV_OUTSIDE_PROJECT" }));
+    }
+    symlinkSync(join(outside, "secrets"), join(dir, "linked.env"));
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG({ dotenv: "linked.env" }));
+    expect(() => credentialEnv(loadConfig({ cwd: dir, env: {} }), { env: {} })).toThrow(expect.objectContaining({ code: "DOTENV_OUTSIDE_PROJECT" }));
+    // The user's own --dotenv choice is not the config's.
+    expect(credentialEnv(loadConfig({ cwd: dir, env: {} }), { env: {}, dotenvPath: join(outside, "secrets"), cwd: dir }).values.UMAMI_API_KEY?.value).toBe("outside");
   });
 });
 

@@ -50,8 +50,8 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 | `$schema` | | The JSON Schema URL (for editors). |
 | `version` | required | The config format version: `1`. |
 | `instance` | required | `{ "url": "https://umami.example.com" }` for a self-hosted instance: its `http(s)` origin plus an optional base path (no query, no fragment, no credentials). Or `{ "cloud": true, "region": "eu" \| "us" }` for Umami Cloud (`region` optional). |
-| `credentials` | `{}` | The **names** of the environment variables holding the credential, never values: `apiKeyEnv` (`UMAMI_API_KEY`), `usernameEnv` (`UMAMI_USERNAME`), `passwordEnv` (`UMAMI_PASSWORD`). |
-| `dotenv` | `".env"` | The dotenv file credentials may come from, relative to the project root, or `false` for the environment only. |
+| `credentials` | `{}` | The **names** of the environment variables holding the credential, never values: `apiKeyEnv` (`UMAMI_API_KEY`), `usernameEnv` (`UMAMI_USERNAME`), `passwordEnv` (`UMAMI_PASSWORD`). A name is upper case and contains `UMAMI` (SECURITY.md, "The config is trusted input"). |
+| `dotenv` | `".env"` | The dotenv file credentials may come from, relative to the project root and inside it, or `false` for the environment only. |
 | `defaultWebsite` | the only website | The website key used without `--website`. Required when `websites` has more than one entry. |
 | `websites` | required | One or more websites, by a key you choose (lower case letters, digits and `-`, up to 40). |
 | `privacy` | `{}` | The privacy profile and narrowing options (below). |

@@ -316,8 +316,8 @@ describe("provision: errors and usage", () => {
   });
 
   it("the password file variable may live in the dotenv file, under the name the config gives", async () => {
-    writeConfig({ provision: { adminPasswordFileEnv: "LAB_ADMIN_PW_FILE" } });
-    writeFileSync(envFile, `LAB_ADMIN_PW_FILE=${pwFile}\n`);
+    writeConfig({ provision: { adminPasswordFileEnv: "LAB_UMAMI_PW_FILE" } });
+    writeFileSync(envFile, `LAB_UMAMI_PW_FILE=${pwFile}\n`);
     const fake = fakeUmami(prodLikeState());
     const r = await run(fake, ["provision", "agent"], { UMAMI_ADMIN_PASSWORD_FILE: "" });
     expect(r.code).toBe(0);

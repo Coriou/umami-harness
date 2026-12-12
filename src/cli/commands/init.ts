@@ -50,7 +50,7 @@ export const init: FreeCommand = {
     let key = args.opts.key;
     const keyEnv = args.opts["key-env"];
     if (keyEnv !== undefined) {
-      const problem = envNameProblem(keyEnv);
+      const problem = envNameProblem(keyEnv, { onCommandLine: true });
       if (problem) throw usageError("BAD_VALUE", `--key-env: ${problem}`, "pass the variable's NAME, not the key: --key-env UMAMI_API_KEY");
       key = ctx.env[keyEnv];
       if (!key) throw usageError("MISSING_OPTION", `--key-env ${keyEnv}: the variable is not set (or empty) in the environment`, `export ${keyEnv}=… in this shell first (read -s ${keyEnv} keeps it off the screen)`);

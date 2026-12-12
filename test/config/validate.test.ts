@@ -42,7 +42,7 @@ describe("a valid config", () => {
       $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json",
       version: 1,
       instance: { url: "https://example.com/umami" },
-      credentials: { apiKeyEnv: "MY_KEY", usernameEnv: "MY_USER", passwordEnv: "MY_PASS" },
+      credentials: { apiKeyEnv: "MY_UMAMI_KEY", usernameEnv: "MY_UMAMI_USER", passwordEnv: "MY_UMAMI_PASS" },
       dotenv: "config/.env.local",
       defaultWebsite: "shop",
       websites: {
@@ -65,7 +65,7 @@ describe("a valid config", () => {
         blog: { id: "22222222-2222-4333-8444-555555555555" },
       },
       privacy: { profile: "attribution", acknowledge: ACKNOWLEDGEMENTS.attribution, journeyMinVisits: 10, minCount: 8, disabledCommands: ["realtime"], extraIdentifierNames: ["memberNo"], extraAcquisitionNames: ["promoCode"], policyRef: "docs/analytics-policy.md" },
-      provision: { agentUsername: "agent", teamName: "Shop (agents)", keyNamePrefix: "shop-", adminUsername: "root", adminPasswordFileEnv: "ADMIN_PW_FILE" },
+      provision: { agentUsername: "agent", teamName: "Shop (agents)", keyNamePrefix: "shop-", adminUsername: "root", adminPasswordFileEnv: "UMAMI_ADMIN_PW_FILE" },
     };
     const c = validateConfig(full);
     expect(c.websites.blog?.timezone).toBe("UTC");
@@ -99,7 +99,12 @@ describe("problems, all reported in one run", () => {
     expect(problems({ ...minimal(), instance: { url: "https://x.example/?a=1" } })).toEqual(["instance.url: must not have a query string or a fragment"]);
     expect(problems({ ...minimal(), instance: { cloud: false } })).toEqual(["instance.cloud: must be true (got false)"]);
     expect(problems({ ...minimal(), instance: { cloud: true, region: "asia" } })).toEqual(['instance.region: must be one of "eu", "us" (got "asia")']);
-    expect(problems({ ...minimal(), credentials: { apiKeyEnv: "1BAD" } })).toEqual(["credentials.apiKeyEnv: must be an environment variable name (letters, digits and _, at most 40 characters; the value itself goes in .env, never in the config)"]);
+    expect(problems({ ...minimal(), credentials: { apiKeyEnv: "1BAD" } })).toEqual(["credentials.apiKeyEnv: must be an environment variable name (upper-case letters, digits and _, at most 40 characters; the value itself goes in .env, never in the config)"]);
+    // A committed config must not be able to send an unrelated secret to its instance URL (GLOBAL-A S2).
+    for (const [field, value] of [["apiKeyEnv", "AWS_SECRET_ACCESS_KEY"], ["usernameEnv", "USER"], ["passwordEnv", "GITHUB_TOKEN"], ["passwordEnv", "umami_password"]] as const) {
+      expect(problems({ ...minimal(), credentials: { [field]: value } }), value).toEqual([`credentials.${field}: ${value === "umami_password" ? "must be an environment variable name (upper-case letters, digits and _, at most 40 characters; the value itself goes in .env, never in the config)" : "must contain UMAMI (e.g. UMAMI_API_KEY, SHOP_UMAMI_KEY): a config may only name variables meant for Umami, never another secret of the environment"}`]);
+    }
+    expect(problems({ ...minimal(), provision: { adminPasswordFileEnv: "GOOGLE_APPLICATION_CREDENTIALS" } })).toHaveLength(1);
     // A key or a password pasted where the variable's NAME belongs is never echoed.
     const key = `umami_${"Ab1".repeat(10)}xy`;
     for (const [field, value] of [["apiKeyEnv", key], ["apiKeyEnv", "api_0123456789abcdefXYZ"], ["passwordEnv", "Hunter2!\"secret"], ["usernameEnv", "x".repeat(41)]] as const) {

@@ -114,6 +114,15 @@ export function credentialEnv(loaded: LoadedConfig, o: { env?: Env; dotenvPath?:
   const names = [...new Set([c.apiKeyEnv, c.usernameEnv, c.passwordEnv, ...(o.extraNames ?? [])])];
   const dotenvSetting = o.dotenvPath ?? loaded.config.dotenv;
   const dotenvFile = dotenvSetting === false ? null : resolve(o.dotenvPath ? (o.cwd ?? process.cwd()) : loaded.root, dotenvSetting);
+  // The config's dotenv must stay in the project: a cloned repository's config must not read ~/.aws/credentials or
+  // any KEY=VALUE file elsewhere (symlinks resolved). The user's own --dotenv may point anywhere.
+  if (dotenvFile && !o.dotenvPath && !isInside(loaded.root, dotenvFile)) {
+    throw new HarnessError({
+      kind: "config", code: "DOTENV_OUTSIDE_PROJECT",
+      message: `dotenv in ${loaded.display} resolves outside the project (${loaded.root}): a config may only read a dotenv file inside its project`,
+      fix: "move the file into the project and set dotenv to its relative path, or pass --dotenv PATH yourself",
+    });
+  }
   const file = dotenvFile ? readDotenv(dotenvFile) : null;
   const values: Record<string, EnvValue> = {};
   for (const name of names) {
