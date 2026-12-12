@@ -22,7 +22,7 @@ In a project with a `package.json`, with an API key of a [view-only user](#least
 `UMAMI_API_KEY` (exported, or in a Git-ignored `.env`). Replace the instance URL and the production hostname.
 
 ```sh
-npm install -D https://github.com/Coriou/umami-harness/releases/download/v0.2.1/umami-harness-0.2.1.tgz
+npm install -D https://github.com/Coriou/umami-harness/releases/download/v0.2.2/umami-harness-0.2.2.tgz
 npx umami-harness init --yes --url https://umami.example.com --hostname www.example.com
 npm run --silent umami -- traffic --week last
 ```
@@ -41,7 +41,7 @@ npm run --silent umami -- traffic --week last
 - **Other package managers**: install the same tarball, run the `umami-harness` binary; `--no-script` leaves
   `package.json` scripts alone.
 
-Upgrading from 0.1.0: install the v0.2.1 tarball and read the 0.2.0
+Upgrading from 0.1.0: install the v0.2.2 tarball and read the 0.2.0
 [breaking changes](CHANGELOG.md#upgrading-from-010).
 
 ## Commands

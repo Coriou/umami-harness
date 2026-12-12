@@ -28,7 +28,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.1/schema/config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.2/schema/config.schema.json",
   "version": 1,
   "instance": { "url": "https://umami.example.com" },
   "websites": {

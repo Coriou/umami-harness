@@ -4,7 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
 commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
 
-## [Unreleased]
+## [0.2.2] - 2026-12-12
+
+Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
 
 ### Added
 
@@ -189,6 +191,7 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or n
 - Umami older than 3.4.0.
 - ClickHouse-specific behaviour (same API, untested).
 
+[0.2.2]: https://github.com/Coriou/umami-harness/releases/tag/v0.2.2
 [0.2.1]: https://github.com/Coriou/umami-harness/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.1.0

@@ -149,7 +149,7 @@ describe("package.json", () => {
     if (!p) return;
     expect(setScript(p, "umami", NPX_COMMAND(), false)).toBe("added");
     const text = readFileSync(join(dir, "package.json"), "utf8");
-    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.2.1/umami-harness-0.2.1.tgz -- umami-harness"');
+    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.2.2/umami-harness-0.2.2.tgz -- umami-harness"');
     expect(text.indexOf('"dev"')).toBeLessThan(text.indexOf('"umami"'));
     const again = readPackageJson(dir);
     if (!again) return;
@@ -191,7 +191,7 @@ describe("package.json", () => {
 describe("skill", () => {
   it("renders the version and the run command; no placeholder survives", () => {
     const s = renderTemplate("skill/SKILL.md", "npm run --silent umami --");
-    expect(s).toContain('umami-harness-version: "0.2.1"');
+    expect(s).toContain('umami-harness-version: "0.2.2"');
     expect(s).toContain("npm run --silent umami -- <command>");
     expect(s).not.toMatch(/\{\{\w+\}\}/);
     expect(renderTemplate("agents-snippet.md", "X")).not.toMatch(/\{\{\w+\}\}/);
@@ -578,7 +578,7 @@ describe("init", () => {
     mkdirSync(join(dir, ".git"));
     const r = await cli(["init", "--yes", "--url", `${URL_}/`, "--website-id", SITE, "--timezone", "UTC", "--no-doctor"]);
     expect(r.code).toBe(0);
-    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.1/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
+    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.2/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
     const pj = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
     expect(pj.scripts.umami).toBe("umami-harness"); // the installed route is the default
     expect(pj.devDependencies).toEqual({ "umami-harness": RELEASE_URL() });

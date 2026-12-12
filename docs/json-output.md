@@ -13,11 +13,11 @@ Real responses from a lab (Umami 3.5.1), reformatted for space. `--version --jso
   "ok": true,
   "command": "version",
   "generatedAt": "2026-12-12T08:21:09.352Z",
-  "harness": {"version": "0.2.1"},
+  "harness": {"version": "0.2.2"},
   "umami": null,
   "website": null,
   "privacy": null,
-  "data": {"text": "umami-harness 0.2.1 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
+  "data": {"text": "umami-harness 0.2.2 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
   "warnings": []
 }
 ```
@@ -30,7 +30,7 @@ With a strict project, `events --utm-source newsletter --json` exits 5 before co
   "ok": false,
   "command": "events",
   "generatedAt": "2026-12-12T08:21:10.424Z",
-  "harness": {"version": "0.2.1"},
+  "harness": {"version": "0.2.2"},
   "umami": {"flavor": "self-hosted", "baseUrl": "http://127.0.0.1:3971", "version": null},
   "website": {"key": "example", "id": "11111111-2222-4333-8444-555555555555"},
   "privacy": {"profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json"},

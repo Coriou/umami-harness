@@ -1,6 +1,6 @@
 {
   "name": "umami-harness",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Read-only, aggregate-only Umami analytics for agents and scripts: a CLI and TypeScript library with a request-level privacy guard.",
   "keywords": [
     "umami",
