@@ -22,7 +22,7 @@ export function generalHelp(commands: readonly CommandDef[]): string {
     ...commands.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`),
     `  ${"help".padEnd(width)}  help [command]`,
     "",
-    "PERIOD = --days N | --from YYYY-MM-DD --to YYYY-MM-DD",
+    "PERIOD = --days N | --from YYYY-MM-DD --to YYYY-MM-DD | --week last|YYYY-Www | --month last|YYYY-MM",
     "FILTER = --segment NAME|ID --referrer D[,D] --utm-source V[,V] --utm-medium V[,V] --utm-campaign V[,V]",
     "",
     "global options:",
