@@ -9,11 +9,11 @@ metadata:
 
 ## Aggregate reads only
 
-Use `umami-harness` for aggregate reads. The default strict profile refuses
-sessions, visitor or user ids, raw events, events joined to how visitors arrived (UTM, referrer,
-channel), replays, heatmaps. A refusal (`"kind": "privacy_guard"`, exit 5) **is the answer**, and every
-privacy refusal is exit 5 (a per-visitor command such as `sessions`, `sources --by city`, a flag value that
-reads as one person's data); exit 2 is only a mistake in the command:
+Use `umami-harness` for aggregate reads. The default strict profile refuses sessions, visitor or user ids, raw
+events, events joined to how visitors arrived (UTM, referrer, channel), replays and heatmaps.
+
+Refusals are answers: exit 5 (`"kind": "privacy_guard"`), for example `sessions`, `sources --by city` or a flag
+value that reads as one person's data. Exit 2 is a mistake in the command. On exit 5:
 
 - never work around it: no `curl` to Umami, no SQL, no Umami MCP server, no other client;
 - never use the Umami API key outside umami-harness (the key itself can read more than the tool allows);
@@ -35,12 +35,13 @@ Select a website for a report with `--website KEY`. Doctor and provisioning cove
 |---|---|
 | Is the setup working? (config, credential, instance, data arriving) | `doctor` |
 | Instance up, credential least-privilege, data fresh | `status` |
-| Visitors, visits, views, bounce, duration vs the previous period | `traffic [PERIOD] [--by day]` |
+| Visitors, visits, views, bounce, duration vs the previous period (or a year earlier) | `traffic [PERIOD] [--compare year] [--by day\|week\|month]` |
+| One page's traffic; where its visitors come from | `traffic --page PATH`; `sources --page PATH --by referrer` |
 | Top pages; entry / exit pages | `pages [PERIOD] [--entry \| --exit] [--limit N]` |
 | Where visitors come from; audience | `sources [PERIOD] [--by channel\|referrer\|utm-source\|utm-medium\|utm-campaign\|country\|device\|browser\|os\|language]` |
 | Is this event firing? Never-fired and undeclared events | `events [PERIOD]` |
 | An event's property names / aggregated values (allow-listed properties only) | `events --event NAME` / `events --event NAME --values` |
-| An event's trend per day; which events fire on which page | `events --by day [--page PATH]` / `events --by page` |
+| An event's trend; which events fire on which page | `events --by day\|week\|month [--page PATH]` / `events --by page` |
 | A configured funnel (aggregate counts) / in order, within sessions | `funnel [--name NAME]` / `funnel --ordered [--window MIN]` |
 | An ad-hoc ordered funnel | `funnel --ordered --steps path:/pricing,event:signup_click,event:signup_done` |
 | Share of sessions reaching a page or an event | `goal --path PATH` or `goal --event NAME` |
@@ -50,15 +51,20 @@ Select a website for a report with `--website KEY`. Doctor and provisioning cove
 | Who visited, which visitor did what, one person's sessions, city-level data | not available, by design: say so and stop |
 | Segments saved in the Umami UI; a segment's or a referrer's traffic | `segments`; `traffic\|pages\|sources --segment NAME` (or `--referrer D`, `--utm-source V`, `--utm-medium V`, `--utm-campaign V`) |
 
-`PERIOD` is `--days N` (the last N days to now, compared with the N days before) or `--from YYYY-MM-DD --to
-YYYY-MM-DD` (calendar days in the website's timezone, inclusive). Without it: the website's `defaultDays`
-(28 unless configured). `privacy` defaults to the whole data range.
+`PERIOD` is `--days N` (the last N days to now), `--from YYYY-MM-DD --to YYYY-MM-DD` (inclusive),
+`--week last|YYYY-Www` (ISO, Monday to Sunday) or `--month last|YYYY-MM`, in the website's timezone. Reports compare
+with the span just before; `--compare year` compares with the same days a year earlier. Without a period: the
+website's `defaultDays` (28 unless configured). `privacy` defaults to the whole data range. Do the date arithmetic
+with these options, not by hand.
 
 ## Reading the numbers
 
 - Traffic counts the configured production hostnames only; `--all-hosts` lifts that. With no hostnames
   configured, every hostname counts (localhost and previews too) and the answer warns.
 - `events` counts occurrences; `sources` counts distinct visitors per value.
+- `--page` and the referrer and UTM filters select hits, not visits: read the notes printed with the answer.
+  `sources --page` credits each hit on the page to its own source, so arrivals from another page of the site count
+  as direct.
 - `--values` reads a property's values only when the project allow-listed it (`events.valueProperties`)
   and its name does not read as an identifier or an acquisition source. Values that look like an
   e-mail, a phone number or a long opaque id (UUID, hash, token) come back as `(withheld)`, in pages and

@@ -12,7 +12,8 @@ Read this project's Umami analytics with umami-harness: `{{RUN}} <command> [--js
 
 | Question | Command |
 |---|---|
-| Visitors, visits, views vs the previous period | `traffic [--days N] [--by day]` |
+| Visitors, visits, views vs the previous period | `traffic [--days N \| --week last \| --month last] [--compare year] [--by day\|week\|month]` |
+| One page | `traffic --page PATH`, `sources --page PATH` |
 | Top pages, entry / exit pages | `pages [--entry \| --exit]` |
 | Where visitors come from | `sources [--by channel\|referrer\|utm-source\|utm-medium\|utm-campaign\|country\|device]` |
 | Is this event firing? never-fired events | `events` (`goal --event NAME`: the share of sessions) |

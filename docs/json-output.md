@@ -5,19 +5,19 @@ banner. The `umami-harness.v1` envelope evolves by adding fields. Ignore fields 
 
 ## The envelope
 
-Actual responses from this checkout, reformatted for space. `--version --json` works without a project.
+Real responses from a lab (Umami 3.5.1), reformatted for space. `--version --json` works without a project.
 
 ```json
 {
   "schema": "umami-harness.v1",
   "ok": true,
   "command": "version",
-  "generatedAt": "2026-12-12T01:40:09.003Z",
-  "harness": {"version": "0.1.0"},
+  "generatedAt": "2026-12-12T08:21:09.352Z",
+  "harness": {"version": "0.2.0"},
   "umami": null,
   "website": null,
   "privacy": null,
-  "data": {"text": "umami-harness 0.1.0 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
+  "data": {"text": "umami-harness 0.2.0 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
   "warnings": []
 }
 ```
@@ -29,10 +29,10 @@ With a strict project, `events --utm-source newsletter --json` exits 5 before co
   "schema": "umami-harness.v1",
   "ok": false,
   "command": "events",
-  "generatedAt": "2026-12-12T01:40:09.574Z",
-  "harness": {"version": "0.1.0"},
-  "umami": {"flavor": "self-hosted", "baseUrl": "http://127.0.0.1:13511", "version": null},
-  "website": {"key": "lab-shop", "id": "11111111-2222-4333-8444-555555555555"},
+  "generatedAt": "2026-12-12T08:21:10.424Z",
+  "harness": {"version": "0.2.0"},
+  "umami": {"flavor": "self-hosted", "baseUrl": "http://127.0.0.1:3971", "version": null},
+  "website": {"key": "example", "id": "11111111-2222-4333-8444-555555555555"},
   "privacy": {"profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json"},
   "error": {"kind": "privacy_guard", "code": "EVENTS_WITH_ACQUISITION", "message": "events restricted by --utm-source would join events to how visitors arrived", "fix": "read that audience's traffic with traffic, pages or sources (--utm-source works there)", "exitCode": 5},
   "warnings": []
@@ -88,6 +88,7 @@ With a strict project, `events --utm-source newsletter --json` exits 5 before co
 | `note` | any other line the client logged (for example a token refreshed) |
 | `profile_from_explicit_config` | a non-strict profile comes from a config chosen with `--config` / `UMAMI_HARNESS_CONFIG` |
 | `small_counts_withheld` | an answer restricted by acquisition (attribution profile) withheld small counts |
+| `dotenv_not_ignored` | a `provision agent` dry run whose dotenv file `--apply` would refuse (tracked, not ignored, or unverifiable) |
 
 ## Findings
 
@@ -124,7 +125,8 @@ Shared pieces:
 ```ts
 type PeriodOut = {
   label: string; current: { start: string; end: string }; previous: { start: string; end: string };
-  partial?: true; // --to today: the period ends now, and the previous one ends at the same elapsed time
+  partial?: true;   // the period includes today: it ends now, and the previous one ends at the same elapsed time
+  compare?: "year"; // --compare year: previous is the same span a year earlier (52 weeks for --week)
 };
 type Change = { current: number; previous: number; delta: number; pct: number | null }; // pct null when previous is 0
 type HostScope = string[] | string; // the hostnames counted, "all", or a description
@@ -145,13 +147,13 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 | `--version` | `{ text, supportedUmami: { floor, tested, cloud } }` |
 | `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, leastPrivilege, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
 | `segments` | `{ meaning, segments: [{ id, name, type, match, filters, sessionPropertyFilters, applicable, refused?, refusedBy?, createdAt, updatedAt }] }` |
-| `traffic` | `{ period, hostnames, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, series?: [{ date, views, visitors }], filter? }` (`series` is sparse: only the days with data, unlike `events --by day`, which lists every day) |
+| `traffic` | `{ period, hostnames, page?, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, unit?, series?: [{ date, views, visitors, days?, visits?, partial? }], partialDays?, filter? }` (`bounceRate`, `avgVisitSeconds` and `viewsPerVisit` are null without visits. With `--by`: `unit` is `day`, `week` or `month` and `series` has a point for every day, ISO week or month of the period, zeros included; a week or month point is named by its first day and carries `days` (its days in the period), `visits` and `partial`) |
 | `pages` | `{ period, hostnames, kind: "path" \| "entry" \| "exit", meaning, rows: [{ path, visitors, visits, views }], filter? }` |
-| `sources` | `{ period, hostnames, meaning, breakdowns: [{ by, label, rows: [{ value } & Change] }], filter? }` |
+| `sources` | `{ period, hostnames, page?, meaning, breakdowns: [{ by, label, rows: [{ value } & Change] }], filter? }` |
 | `events` | `{ period, hostnames, page?, meaning, catalogue, events: [{ name, status } & Change], neverFired: [{ name, previous }], uncatalogued: { known, legacy, unknown: [{ name, count, reason }] } }` |
 | `events --event E` | `{ period, hostnames, event, occurrences: { current, previous }, meaning, properties: [{ name, type, count }] }` (`occurrences`: times the event fired; retries a full 500-row list at 10,000 names and fails on a still-full list) |
 | `events --event E --values` | `{ period, hostnames, event, occurrences, meaning, properties: [{ name, count, values?: [{ value, count }], withheld? }] }` |
-| `events --by day` | `{ period, hostnames, page?, meaning, days: string[], events: [{ name, total, firstDay, lastDay, counts: number[] }] }` |
+| `events --by day\|week\|month` | `{ period, hostnames, page?, meaning, unit, days: string[], buckets?: string[], partialDays, events: [{ name, total, firstDay, lastDay, counts: number[] }] }` (`counts` follow `days`, or `buckets` (each week's Monday, each month's 1st) by week or month) |
 | `events --by page` | `{ period, hostnames, meaning, pages: [{ path, visitors, events: [{ name, count }] }] }` (the top pages by distinct visitors) |
 | `funnel` | `{ period, hostnames, name, note, steps: [{ label, kind, ofFirst } & Change], side: [...] }` |
 | `funnel --ordered` | `{ period, hostnames, name, ordered: true, windowMinutes, meaning, steps: [{ label, sessions, ofFirst, droppedFromPrevious }] }` |

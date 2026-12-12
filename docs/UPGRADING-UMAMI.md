@@ -1,8 +1,7 @@
 # Upgrading to a new Umami version
 
-A runbook for adding a Umami release to the versions umami-harness is verified against. Pure instructions: any
-executor (a maintainer, or an agent with a shell, git, Docker and Node.js 22 or newer) can run it top to bottom. It changes code
-only in its last steps, in a normal pull request.
+A runbook for adding a Umami release to the versions umami-harness is verified against. It needs a shell, git,
+Docker and Node.js 22 or newer, and changes code only in its last steps, in a normal pull request.
 
 ## Trigger
 
@@ -29,7 +28,7 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    diff -ru /tmp/umami-old/src/app/api /tmp/umami-new/src/app/api | grep -E '^(\+\+\+|---|Only in)'
    for f in lib/schema.ts lib/analytics-schema.ts lib/request.ts lib/api-key.ts lib/auth.ts lib/date.ts; do diff -u /tmp/umami-old/src/$f /tmp/umami-new/src/$f; done
    diff -ru /tmp/umami-old/src/permissions /tmp/umami-new/src/permissions
-   diff -ru /tmp/umami-old/packages/mcp/src /tmp/umami-new/packages/mcp/src   # for the README's "Umami's MCP server" paragraph
+   diff -ru /tmp/umami-old/packages/mcp/src /tmp/umami-new/packages/mcp/src   # for the README's "Not an MCP server" paragraph
    ```
 
    In `lib/date.ts`, check the unit rules (`getMinimumUnit`, `getAllowedUnits`): today a range over 7 calendar months

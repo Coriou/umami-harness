@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. umami-harness is small on purpose: zero runtime dependencies, one request function, a guard
+umami-harness is small on purpose: zero runtime dependencies, one request function, a guard
 as data. Changes that keep it that way are the easiest to accept.
 
 ## Setup

@@ -52,6 +52,9 @@ describe("the docs keep in step with the code", () => {
     expect(readme.match(/releases\/download\/v(\d+\.\d+\.\d+)\//g)?.every((m) => m.includes(`v${HARNESS_VERSION}/`))).toBe(true);
     expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## \\[${HARNESS_VERSION.replaceAll(".", "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m"));
     expect(JSON.parse(read("package.json")).version).toBe(HARNESS_VERSION);
+    // A released README describes the release: no notes about an unreleased checkout.
+    expect(readme).not.toMatch(/unreleased|this checkout/i);
+    expect(read("docs/json-output.md")).not.toMatch(/this checkout/i);
     for (const v of SUPPORTED_UMAMI.tested) {
       expect(readme, `README: Umami ${v}`).toContain(v);
       expect(read(".github/workflows/integration.yml"), `integration matrix: ${v}`).toContain(`"${v}"`);

@@ -4,33 +4,69 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
 commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
 
-## Unreleased
+## [0.2.0] - 2026-12-12
 
-- Filter by UTM medium and campaign. Discover commands, options and supported versions with JSON help and version output.
-- Enforce file-backed policy and check filter values and period bounds before sending analytics requests.
-  Report withheld counts as nullable in TypeScript.
-- Reject malformed aggregate responses. Avoid double counting capped property lists and false zeroes in event and source comparisons.
-- Check credential destinations before setup. Keep token files private and verify the config just written.
-- Preserve whole local days across clock changes and separate 24-hour views from configurable freshness checks.
-- **Breaking:** a config may only name credential variables matching `^[A-Z][A-Z0-9_]*$` that contain `UMAMI`,
-  and its `dotenv` must resolve inside the project (`DOTENV_OUTSIDE_PROJECT`); `--dotenv` may point anywhere.
-- **Breaking:** goal and step paths take `*` only as a whole last segment (`/blog/*`); partial-match operators on
-  path and title are refused in segments.
-- **Breaking:** answers joined to acquisition refuse value lists, `any`-match segments and non-`eq` operators
-  (`FILTER_LIST_REFUSED`); attribution merges a lone small channel with the next smallest, so no count is recovered
-  by subtraction.
-- **Breaking:** bounce rate, average visit and views per visit are `null` for a period without visits; JSON deltas
-  are no longer rounded.
-- E-mail detection covers Unicode and IDN addresses, `(at)`/`[dot]` spellings and regex-escaped forms.
+Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
+
+### Upgrading from 0.1.0
+
+Install the new tarball (the `v0.2.0` URL in the [README](README.md#quick-start)), then check these breaking changes:
+
+- **Config.** Credential variable names must match `^[A-Z][A-Z0-9_]*$` and contain `UMAMI` (`CONFIG_INVALID`), a
+  `dotenv` path must resolve inside the project (`DOTENV_OUTSIDE_PROJECT`; `--dotenv PATH` may still point anywhere),
+  and `privacy.policyRef` is an `https://` URL or a relative path. Rename the variable or move the file.
+- **Paths.** Goal, funnel, journey and attribution steps take `*` only as a whole last segment (`/blog/*`); `/acc*`
+  is a usage error. A saved segment with a partial match (`contains`, `regex` and their negations) on `path` or
+  `title` is refused (`SEGMENT_REFUSED`, exit 5). `events --page` takes one exact path (a `*` matched nothing).
+- **Attribution profile.** Answers joined to acquisition refuse value lists, `any`-match segments and operators
+  other than equals (`FILTER_LIST_REFUSED`, exit 5): filter on one value at a time. The attribution report may merge
+  its smallest shown channel into the withheld row.
+- **JSON.** `bounceRate`, `avgVisitSeconds` and `viewsPerVisit` are `null` (text `-`) for a period without visits.
+  Change `delta` and `pct` are no longer rounded. `traffic --by day` lists every day of the period (zeros included).
+  The text of `events --by day` over more than 14 days is headed "Events per day (7-day columns)".
+- **Library types.** Counts an answer may withhold (event reports under attribution) are `number | null`.
+- **Setup.** `init` and `provision --apply` refuse to write a key to a dotenv file whose Git status they cannot
+  verify; `--config`, `--website` and `--dotenv` are refused where they would be ignored (`OPTION_NOT_APPLICABLE`).
+
+### Added
+
+- Page-scoped reads: `traffic --page PATH` and `sources --page PATH` (library: `page`). The filter is the one a saved
+  path segment sends; a personal-looking page is refused (exit 5).
+- Calendar periods on every period command: `--week last|YYYY-Www` (ISO, Monday to Sunday) and
+  `--month last|YYYY-MM`; the current week or month runs to now. `--compare year` compares with the same days a year
+  earlier (52 weeks for a week) on `traffic`, `sources`, `events`, `goal` and `funnel`; JSON `period.compare` is
+  `"year"` then. Library: `period: { week | month | days | from/to, compare }`.
+- `traffic --by week|month` (one `/stats` per bucket, so visitors are distinct over the bucket) and
+  `events --by week|month`. Series carry `unit`; week and month points carry `days`, `visits` and `partial`.
+- Direct `--utm-medium` and `--utm-campaign` filters.
 - `--timeout SECONDS` (default 30, retries included; exit 7 `TIMEOUT`), and the `timeoutMs`, `maxTries` and `signal`
   library options (`ABORTED`).
-- Read answers carry the detected Umami version in `umami.version`.
-- Daily series are zero-filled and flag partial first and last days; rolling periods name their end and timezone.
-- `doctor` reports least privilege as proven after a passed `provision check` or `--apply`; an unknown version
-  (telemetry off) is information, not a warning.
-- Hints print in the install mode in use; messages link to this release's docs; `help` lists only the options the
-  config's profile accepts.
+- The detected Umami version in every read answer (`umami.version`).
+- `help COMMAND --json` and `--version --json`; `help` lists only the options the config's profile accepts.
+- `doctor` reports least privilege as proven after a passed `provision check` or `--apply`.
+
+### Changed
+
+- Daily series flag partial first and last days; rolling periods name their end and the website's timezone.
+- Hints print in the install mode in use (npm script, npx or bare); messages link to this release's docs.
+- An unknown Umami version (telemetry off) is information in `doctor`, not a warning.
+
+### Fixed
+
+- Privacy: e-mail detection covers Unicode and IDN addresses, `(at)`/`[dot]` spellings and regex-escaped forms; nested
+  identifier names (`order:user_id`, `tracking.gclid`) are caught; personal values are checked at the request
+  boundary; extra fields in aggregate answers are dropped; a library caller cannot slip a profile in through a
+  hand-made config or extra fields in a resolved period.
+- Correctness: malformed aggregate answers are refused; capped property and event lists are neither double counted
+  nor read as zero; source comparisons fetch a missing previous row instead of reporting it as new; whole local
+  days survive clock changes; the 24-hour views in `status` no longer depend on `staleHours`.
+- Credentials: a symlinked or hard-linked token cache is replaced atomically; `init` checks the file it just wrote.
+- The CLI exits as soon as its answer is written (an unreachable host: exit 7 at the timeout, not later).
 - Re-recording a lab fixture reproduces it byte for byte, checked in CI.
+
+### Not in this release
+
+- A multi-website rollup (`--website all`) and an MCP adapter.
 
 ## [0.1.0] - 2026-12-12
 
@@ -87,4 +123,5 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or n
 - Umami older than 3.4.0.
 - ClickHouse-specific behaviour (same API, untested).
 
+[0.2.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.1.0

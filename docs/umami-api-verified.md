@@ -8,11 +8,12 @@ Labs hold synthetic data only. Re-check every point when a new Umami version is 
 
 | Umami | Postgres | Recorded | Fixture |
 |---|---|---|---|
-| 3.4.1 | 15 (alpine) | 2026-12-11 | `test/fixtures/lab-3.4.1.json` |
-| 3.5.1 | 15 (alpine) | 2026-12-11 | `test/fixtures/lab-3.5.1.json` |
+| 3.4.1 | 15 (alpine) | 2026-12-12 | `test/fixtures/lab-3.4.1.json` |
+| 3.5.1 | 15 (alpine) | 2026-12-12 | `test/fixtures/lab-3.5.1.json` |
 
 The integration suite (`test/integration/lab.test.ts`, provisioning included) passed on fresh labs at 3.4.0, 3.4.1 and
-3.5.1 on 2026-12-12. The two recorded fixtures above are separate from those live runs.
+3.5.1 on 2026-12-12. The two recorded fixtures above are separate from those live runs. The seed changes the admin
+password on every version: leaving `admin/umami` on a reachable lab is never right, and 3.5.x requires the change.
 
 ## Endpoints the harness calls
 
@@ -70,6 +71,16 @@ The integration test compares the 28 whole UTC days before the seed date, restri
 - A full 500-row event metrics listing is retried at 10,000 rows. Source comparisons retry the
   previous period only if a current top value is missing from a full listing. A still-ambiguous
   comparison fails with `UMAMI_PARTIAL_LISTING`.
+- A page filter (`path=eq./pricing`) selects hits, like the referrer and UTM filters. On the 28-day slice, `/stats`
+  answered 56 views, 56 visitors and 56 visits on all three labs, the same as SQL over the hits on `/pricing` and as
+  the seeded "Pricing readers" segment. `/metrics?type=referrer` with it counts the distinct sessions of each referrer
+  domain carried by those hits (search.example 9, news.example.org 5, social.example 3). `/metrics?type=channel`
+  ranks each visit's first non-empty channel among the selected hits only, so a visit that reached the page from
+  another page counts as direct ([getChannelMetrics](https://github.com/umami-software/umami/blob/v3.5.1/src/queries/sql/getChannelMetrics.ts)).
+- Umami has no week unit (`getAllowedUnits`, `src/lib/date.ts`). `traffic --by week|month` asks `/stats` once per
+  bucket; on 3.5.1 the weekly and monthly visitors, visits and views matched SQL grouped by
+  `date_trunc('week'|'month', created_at at time zone 'Europe/Paris')` over visits with a pageview.
+  `events --by week|month` sums the daily `/events/series` buckets.
 - `/attribution` returns the top 20 rows per dimension; the conversion step must match exactly (a path or an event
   name); each value counts distinct converting sessions; `model` is `first-click` or `last-click`.
 
@@ -114,10 +125,3 @@ Built from Umami's docs (`content/docs/cloud/api-key.mdx`) and its API client: b
 optional region as the first path segment after `v1` (`/v1/eu`, `/v1/us`), paths without the `/api` prefix, the key as
 `Authorization: Bearer` and `x-umami-api-key`, 50 calls per 15 s (the harness keeps to 3 per second, 2 in flight). No
 password login. Status: **supported, unverified**.
-
-## Deviations from the design, found while building
-
-- The seed changes the admin password on every version (not only 3.5.x): leaving `admin/umami` on a reachable lab is
-  never right, and 3.5.x requires it.
-- `/api/config` is never asked when the telemetry script carries the version (labs run with telemetry on); the record
-  script asks it once so the fixture holds its answer for each version.
