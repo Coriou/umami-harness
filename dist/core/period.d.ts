@@ -5,9 +5,9 @@
  *   { from: D, to: D }   calendar days in the website's timezone, D at 00:00 to D' at 23:59:59.999 local time,
  *                        both validated, D' at most today; the previous period is the same number of calendar
  *                        days immediately before, also between local midnights (a DST change does not shift it).
- *   { week: W }          an ISO week (Monday to Sunday, local days): "last" (the last whole week) or YYYY-Www; the
+ *   { week: W }          an ISO week (Monday to Sunday, local days): "last" (the last whole week), "this" or YYYY-Www; the
  *                        previous period is the week before. The current week runs to now (partial).
- *   { month: M }         a calendar month: "last" or YYYY-MM; the previous period is the month before.
+ *   { month: M }         a calendar month: "last", "this" or YYYY-MM; the previous period is the month before.
  *   compare: "year"      any of the above compared with the same days a year earlier (52 weeks for a week, so the
  *                        weekdays line up) instead of the span just before.
  *

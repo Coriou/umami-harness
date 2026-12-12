@@ -5,9 +5,9 @@
  *   { from: D, to: D }   calendar days in the website's timezone, D at 00:00 to D' at 23:59:59.999 local time,
  *                        both validated, D' at most today; the previous period is the same number of calendar
  *                        days immediately before, also between local midnights (a DST change does not shift it).
- *   { week: W }          an ISO week (Monday to Sunday, local days): "last" (the last whole week) or YYYY-Www; the
+ *   { week: W }          an ISO week (Monday to Sunday, local days): "last" (the last whole week), "this" or YYYY-Www; the
  *                        previous period is the week before. The current week runs to now (partial).
- *   { month: M }         a calendar month: "last" or YYYY-MM; the previous period is the month before.
+ *   { month: M }         a calendar month: "last", "this" or YYYY-MM; the previous period is the month before.
  *   compare: "year"      any of the above compared with the same days a year earlier (52 weeks for a week, so the
  *                        weekdays line up) instead of the span just before.
  *
@@ -94,11 +94,13 @@ export function isoWeek(ymd) {
 }
 /** The first local day of the series bucket that holds `ymd`. */
 export const bucketOf = (ymd, unit) => (unit === "week" ? weekStart(ymd) : unit === "month" ? `${ymd.slice(0, 7)}-01` : ymd);
-/** The first and last day of a --week value ("last" or YYYY-Www). */
+/** The first and last day of a --week value ("last", "this" or YYYY-Www). */
 function weekDays(value, today) {
     let first;
     if (value === "last")
         first = addDays(weekStart(today), -7);
+    else if (value === "this")
+        first = weekStart(today);
     else {
         const m = /^(\d{4})-W(\d{2})$/.exec(value);
         const year = m ? +m[1] : NaN;
@@ -108,20 +110,22 @@ function weekDays(value, today) {
         if (m && week === 53 && weeks === 52)
             throw usageError("BAD_VALUE", `--week ${value}: ${m[1]} has 52 ISO weeks (use ${m[1]}-W52, or the next year's W01)`);
         if (!m || week < 1 || week > weeks)
-            throw usageError("BAD_VALUE", `--week takes last or an ISO week such as 2026-W49 (got "${value}")`);
+            throw usageError("BAD_VALUE", `--week takes last, this or an ISO week such as 2026-W49 (got "${value}")`);
         first = addDays(weekStart(`${String(year).padStart(4, "0")}-01-04`), (week - 1) * 7);
     }
     return [first, addDays(first, 6), isoWeek(first)];
 }
-/** The first and last day of a --month value ("last" or YYYY-MM). */
+/** The first and last day of a --month value ("last", "this" or YYYY-MM). */
 function monthDays(value, today) {
     let first;
     if (value === "last")
         first = previousMonth(today);
+    else if (value === "this")
+        first = `${today.slice(0, 7)}-01`;
     else {
         const m = /^(\d{4})-(\d{2})$/.exec(value);
         if (!m || +m[2] < 1 || +m[2] > 12)
-            throw usageError("BAD_VALUE", `--month takes last or a month such as 2026-11 (got "${value}")`);
+            throw usageError("BAD_VALUE", `--month takes last, this or a month such as 2026-11 (got "${value}")`);
         first = `${value}-01`;
     }
     return [first, monthEnd(first), first.slice(0, 7)];

@@ -11,8 +11,8 @@ export const PERIOD_OPTIONS = Object.freeze([
     { name: "days", kind: "value", value: "N", help: `the last N days to now, compared with the N days before (default: the website's defaultDays; max ${MAX_DAYS})` },
     { name: "from", kind: "value", value: "YYYY-MM-DD", help: "first calendar day (website timezone), with --to" },
     { name: "to", kind: "value", value: "YYYY-MM-DD", help: "last calendar day, inclusive, at most today" },
-    { name: "week", kind: "value", value: "last|YYYY-Www", help: "an ISO week, Monday to Sunday (the current one runs to now)" },
-    { name: "month", kind: "value", value: "last|YYYY-MM", help: "a calendar month (the current one runs to now)" },
+    { name: "week", kind: "value", value: "last|this|YYYY-Www", help: "an ISO week, Monday to Sunday (the current one runs to now)" },
+    { name: "month", kind: "value", value: "last|this|YYYY-MM", help: "a calendar month (the current one runs to now)" },
 ]);
 /** On the reports that compare with a previous period. */
 export const COMPARE_OPTION = { name: "compare", kind: "value", value: "previous|year", help: "compare with the span just before (default) or the same days a year earlier (52 weeks for --week: after a 53-week year, not the same week number)" };

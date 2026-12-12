@@ -140,7 +140,7 @@ export function renderEventValues(r) {
     for (const p of r.properties) {
         out.push("", `${p.name}  (${p.count} sent)`);
         if (p.values)
-            out.push(p.values.length ? table(p.values.map((v) => [`  ${v.value}`, String(v.count)])) : "  no values");
+            out.push(p.values.length ? table(p.values.map((v) => [`  ${v.value === "" ? "(empty)" : v.value}`, String(v.count)])) : "  no values");
         else
             out.push(`  values withheld: ${p.withheld}`);
     }
@@ -151,7 +151,7 @@ export function renderFunnel(f) {
     const few = fewOf(f);
     const row = (s) => [s.label, fmtCount(s.current, few), s.ofFirst === null ? "-" : `${s.ofFirst}%`, fmtCount(s.previous, few), s.current === null || s.previous === null ? "-" : fmtPct(s.pct, s.current)];
     return [
-        `${f.name} path, ${f.period.label} (${hostsLabel(f.hostnames)})`,
+        `Funnel ${f.name} (aggregate), ${f.period.label} (${hostsLabel(f.hostnames)})`,
         table([["step", "period", "of step 1", "previous", "change"], ...f.steps.map(row), ...f.side.map((s) => row({ ...s, label: `(side) ${s.label}` }))]),
         `· ${f.note}`,
     ].join("\n");

@@ -261,7 +261,7 @@ export function buildGoal({ period, hosts, goal, current, previous }) {
         period,
         hostnames: hosts,
         goal,
-        meaning: "sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, never by source)",
+        meaning: "sessions that reached the goal, of all sessions with any event in the period (a pageview or a custom event), so all sessions can exceed the visitors of traffic, which counts sessions with a pageview (Umami's goal engine; aggregate, never by source)",
         reached: change(num(c?.num), num(p?.num)),
         sessions: change(num(c?.total), num(p?.total)),
         rate: { current: rate(c), previous: rate(p) },

@@ -326,7 +326,7 @@ export async function runInit(o) {
     };
 }
 export function renderInit(d, doctorText) {
-    const lines = [`umami-harness init in ${d.root}`];
+    const lines = [`umami-harness: setting up ${d.root}`];
     const kinds = { website_id: "website id", script: "instance", env_name: "variable" };
     if (d.detected.length)
         lines.push("detected:", ...d.detected.map((x) => `  ${kinds[x.kind]} ${x.value} (${x.source})`));

@@ -404,7 +404,7 @@ export async function runDoctor(o) {
         else if (unproven)
             add({ id: "credential.least_privilege", status: "warn", message: `user "${me?.user?.username}" is view-only, but least privilege is NOT established: ${unproven}`, fix: "as the Umami admin, run umami-harness provision check (it reads every team and website)" });
         else
-            add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only and lists no website beyond the configured ones (umami-harness provision check proves it)` });
+            add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only and lists no website beyond the configured ones (a complete listing on Umami 3.5+)` });
     }
     // website.readable, website.hostnames, data.arriving: per configured website
     for (const [key, w] of websites) {
