@@ -15,7 +15,7 @@ export interface OptionSpec {
   help: string;
 }
 
-/** Flags every command takes. */
+/** Options shared across commands. */
 export const GLOBAL_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "json", kind: "boolean", help: "print one JSON document (umami-harness.v1) on stdout" },
   { name: "config", kind: "value", value: "PATH", help: "the config file (default: umami-harness.config.json, found from the current directory up)" },
@@ -23,6 +23,14 @@ export const GLOBAL_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "dotenv", kind: "value", value: "PATH", help: "read credentials from this file instead of the config's dotenv" },
   { name: "help", kind: "boolean", help: "show help; nothing runs" },
 ]);
+
+export function globalsFor(command: string | null): readonly OptionSpec[] {
+  return GLOBAL_OPTIONS.filter(({ name, kind }) => {
+    if (kind === "boolean") return true;
+    if (command === "init" || command === "install-skill") return false;
+    return name !== "website" || (command !== "provision" && command !== "doctor");
+  });
+}
 
 export interface ParsedArgs {
   positional: string[];
@@ -37,7 +45,7 @@ export function sniff(argv: readonly string[]): { json: boolean; help: boolean; 
 
 /** Parse argv against the global options plus a command's own. */
 export function parseArgs(argv: readonly string[], command: string | null, specs: readonly OptionSpec[]): ParsedArgs {
-  const all = [...GLOBAL_OPTIONS, ...specs];
+  const all = [...globalsFor(command), ...specs];
   const byName = new Map(all.map((s) => [s.name, s]));
   const positional: string[] = [];
   const flags: Record<string, boolean> = {};
@@ -52,6 +60,12 @@ export function parseArgs(argv: readonly string[], command: string | null, specs
     const eq = arg.indexOf("=");
     const name = arg.slice(2, eq === -1 ? undefined : eq);
     const spec = byName.get(name);
+    if (!spec && GLOBAL_OPTIONS.some((g) => g.name === name)) {
+      const fix = command === "provision" || command === "doctor"
+        ? `${command} covers all configured websites. Use --config PATH to select a configuration with the intended scope`
+        : command === "init" ? "run init in the target project and use --website-id UUID to select the website" : "run install-skill in the target project";
+      throw usageError("OPTION_NOT_APPLICABLE", `--${name} does not apply to ${command}`, fix);
+    }
     if (!spec) {
       throw usageError("UNKNOWN_OPTION", `unknown option --${name}${command ? ` for ${command} (its options: ${offered()})` : ""}`, command ? `umami-harness help ${command}` : "umami-harness help");
     }
@@ -68,7 +82,7 @@ export function parseArgs(argv: readonly string[], command: string | null, specs
       } else opts[name] = "";
     } else {
       const v = eq !== -1 ? arg.slice(eq + 1) : argv[i + 1];
-      if (v === undefined || (eq === -1 && v.startsWith("--"))) throw usageError("MISSING_OPTION", `--${name} needs a value${spec.value ? ` (${spec.value})` : ""}`);
+      if (v === undefined || !v.trim() || (eq === -1 && v.startsWith("--"))) throw usageError("MISSING_OPTION", `--${name} needs a value${spec.value ? ` (${spec.value})` : ""}`);
       opts[name] = v;
       if (eq === -1) i++;
     }

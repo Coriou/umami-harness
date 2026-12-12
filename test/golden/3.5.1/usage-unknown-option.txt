@@ -2,5 +2,5 @@ exit: 2
 --- stdout
 
 --- stderr
-umami-harness: usage: unknown option --city for traffic (its options: --days, --from, --to, --segment, --referrer, --utm-source, --by, --all-hosts)
+umami-harness: usage: unknown option --city for traffic (its options: --days, --from, --to, --segment, --referrer, --utm-medium, --utm-campaign, --utm-source, --by, --all-hosts)
   fix: umami-harness help traffic

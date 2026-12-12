@@ -3,3 +3,4 @@ exit: 2
 
 --- stderr
 umami-harness: usage: --model is first-click or last-click (got "linear")
+  fix: umami-harness help attribution

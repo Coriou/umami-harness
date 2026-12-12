@@ -12,7 +12,7 @@
   "error": {
     "kind": "usage",
     "code": "UNKNOWN_OPTION",
-    "message": "unknown option --city for traffic (its options: --days, --from, --to, --segment, --referrer, --utm-source, --by, --all-hosts)",
+    "message": "unknown option --city for traffic (its options: --days, --from, --to, --segment, --referrer, --utm-medium, --utm-campaign, --utm-source, --by, --all-hosts)",
     "fix": "umami-harness help traffic",
     "exitCode": 2
   },

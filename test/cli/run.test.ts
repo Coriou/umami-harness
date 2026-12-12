@@ -29,7 +29,7 @@ async function cli(argv: string[], o: { version?: string; override?: Record<stri
 const groups = (prefix: string, n: number, t: number, propertyName = "size") => Array.from({ length: n }, (_, i) => ({ t, eventName: `${prefix}${String(i).padStart(3, "0")}`, propertyName }));
 
 describe("help and version", () => {
-  it("--version alone prints the version line; with anything else it is a usage error", async () => {
+  it("--version prints the version line and rejects a command", async () => {
     expect((await cli(["--version"])).out).toBe(versionLine());
     expect((await cli(["traffic", "--version"])).code).toBe(2);
   });
@@ -411,4 +411,35 @@ describe("direct UTM filters", () => {
       expect(sensitive.out).not.toContain("joe@example.com");
     });
   }
+});
+
+describe("machine-readable discovery and safe options", () => {
+  it("prints a single envelope for help and version without loading a project", async () => {
+    for (const [argv, command] of [[["--json", "help"], "help"], [["traffic", "--help", "--json"], "help"], [["--version", "--json"], "version"]] as const) {
+      const r = await cli([...argv]);
+      expect(r.json()).toMatchObject({ ok: true, command, website: null, data: { text: expect.any(String) } });
+      expect(r.urls).toEqual([]);
+      expect(r.err).toBe("");
+    }
+    expect((await cli(["help", "traffic", "--json"])).json().data.options).toContainEqual(expect.objectContaining({ name: "utm-medium", kind: "value" }));
+  });
+
+  it("redacts strings without corrupting numeric or boolean JSON tokens or schema keys", async () => {
+    const r = await cli(["demo", "--json"], { deps: { commands: [{
+      name: "demo", summary: "", synopsis: "", options: [], needs: "none",
+      async run(ctx) {
+        ctx.addSecrets("true", "1234", "command", 'a"b\\cd1234');
+        return { data: { count: 1234, values: ["true", "1234", 'a"b\\cd1234'] }, text: "" };
+      },
+    }] } });
+    expect(r.json()).toMatchObject({ command: "demo", ok: true, data: { count: 1234, values: ["[redacted]", "[redacted]", "[redacted]"] } });
+  });
+
+  it("does not default an empty selector or silently broaden a provisioning request", async () => {
+    for (const args of [["traffic", "--website="], ["traffic", "--dotenv", " "], ["init", "--config", "other.json"], ["provision", "agent", "--apply", "--website", "shop"]]) {
+      const r = await cli([...args, "--json"]);
+      expect(r.json().error, args.join(" ")).toMatchObject({ kind: "usage", exitCode: 2, fix: expect.any(String) });
+      expect(r.urls).toEqual([]);
+    }
+  });
 });

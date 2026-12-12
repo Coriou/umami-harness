@@ -29,6 +29,7 @@
     "kind": "usage",
     "code": "BAD_VALUE",
     "message": "--model is first-click or last-click (got \"linear\")",
+    "fix": "umami-harness help attribution",
     "exitCode": 2
   },
   "warnings": []

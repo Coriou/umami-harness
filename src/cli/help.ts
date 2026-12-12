@@ -1,7 +1,7 @@
 /** Help text. */
 
 import { versionLine } from "../version.js";
-import { GLOBAL_OPTIONS, type OptionSpec } from "./args.js";
+import { GLOBAL_OPTIONS, globalsFor, type OptionSpec } from "./args.js";
 import type { CommandDef } from "./command.js";
 
 const optionLines = (specs: readonly OptionSpec[]): string[] => {
@@ -41,6 +41,6 @@ export function commandHelp(c: CommandDef): string {
     ...(c.options.length ? ["", "options:", ...optionLines(c.options)] : []),
     "",
     "global options:",
-    ...optionLines(GLOBAL_OPTIONS),
+    ...optionLines(globalsFor(c.name)),
   ].join("\n");
 }
