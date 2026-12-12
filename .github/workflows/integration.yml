@@ -66,7 +66,7 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3401/api/heartbeat | grep -q '"ok":true' && break; sleep 2; done
           node scripts/lab/seed.mjs --url http://127.0.0.1:3401 --out "$RUNNER_TEMP/rec.json" --now 2026-12-11T18:00:00Z
           node scripts/lab/record.mjs --lab "$RUNNER_TEMP/rec.json" --now 2026-12-11T19:30:00Z
-          git diff --stat --exit-code -- test/fixtures
+          git diff --stat --exit-code -- test/fixtures || { git diff -- test/fixtures | head -300; exit 1; }
       - name: Lab logs
         if: failure()
         run: docker compose -p lab -f scripts/lab/compose.yml logs umami | tail -100
