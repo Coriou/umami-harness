@@ -92,7 +92,7 @@ describe("periods", () => {
     expect(periodOf({ days: 3 }, o).days).toBe(3);
     expect(periodOf({ from: "2026-12-01", to: "2026-12-02" }, o).days).toBe(2);
     const resolved = resolvePeriod({ days: 5, now: NOW, tz: P });
-    expect(periodOf(resolved, o)).toBe(resolved);
+    expect(periodOf(resolved, o)).toEqual(resolved);
   });
 });
 
@@ -153,5 +153,34 @@ describe("a period that ends today compares the same elapsed time", () => {
     const week = resolvePeriod({ from: "2026-12-05", to: "2026-12-11", now, tz: P });
     expect(week.current.endAt - week.current.startAt).toBe(week.previous.endAt - week.previous.startAt);
     expect(resolvePeriod({ from: "2026-12-05", to: "2026-12-10", now, tz: P }).partial).toBeUndefined();
+  });
+});
+
+describe("resolved library periods", () => {
+  const options = { now: NOW, tz: P, defaultDays: 28 };
+  const clean = resolvePeriod({ ...options, days: 7 });
+
+  it("only copies time bounds into request ranges", () => {
+    const current = { ...clean.current, utmSource: "eq.newsletter" };
+    const previous = { ...clean.previous, referrer: "eq.example.org" };
+    expect(periodOf({ ...clean, current, previous }, options)).toEqual(clean);
+  });
+
+  it("rejects non-finite, inverted and unbounded ranges", () => {
+    for (const startAt of [NaN, Infinity, NOW + 100, NOW - DAY * 800]) {
+      expect(() => periodOf({ ...clean, current: { startAt, endAt: NOW } }, options)).toThrow(HarnessError);
+    }
+  });
+
+  it("includes the last partial day even when a window ends just after midnight", () => {
+    const startAt = Date.parse("2026-02-01T23:45Z");
+    expect(daysOf({ startAt, endAt: startAt + 20 * 60_000 }, "UTC")).toEqual(["2026-02-01", "2026-02-02"]);
+  });
+
+  it.each(["2026-03-29T22:30Z", "2026-10-25T22:30Z"])("snaps a rolling day across DST at %s to yesterday", (iso) => {
+    const now = Date.parse(iso);
+    const p = wholePastDays(resolvePeriod({ days: 1, now, tz: P }), { now: now + 100, tz: P });
+    expect(p.days).toBe(1);
+    expect(p.current.endAt).toBe(startOfDay(localDate(now, P), P) - 1);
   });
 });

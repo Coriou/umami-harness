@@ -134,7 +134,17 @@ export function resolvePeriod(o: { days?: number | null; from?: string | null; t
 
 /** A PeriodInput (library) resolved; undefined → the default. */
 export function periodOf(p: PeriodInput | undefined, o: { now: number; tz: string; defaultDays: number }): ResolvedPeriod {
-  if (isResolved(p)) return p;
+  if (isResolved(p)) {
+    // Readers spread ranges into query parameters. Never pass through caller-supplied fields.
+    const range = ({ startAt, endAt }: Range): Range => {
+      if (!Number.isSafeInteger(startAt) || !Number.isSafeInteger(endAt) || startAt < 0 ||
+          endAt < startAt || endAt > o.now || endAt - startAt > (MAX_DAYS + 1) * DAY) {
+        throw usageError("BAD_VALUE", "invalid period bounds", `use epoch milliseconds in ascending order through now, or { days: 1 } to { days: ${MAX_DAYS} }`);
+      }
+      return { startAt, endAt };
+    };
+    return { current: range(p.current), previous: range(p.previous), label: p.label, days: p.days, ...(p.partial ? { partial: true } : {}) };
+  }
   if (p && "from" in p) return resolvePeriod({ from: p.from, to: p.to, ...o });
   return resolvePeriod({ days: p && "days" in p ? p.days : null, ...o });
 }
@@ -145,9 +155,10 @@ export const isoRange = (r: Range): { start: string; end: string } => ({ start: 
 /** Every local day of a range, in order. */
 export function daysOf({ startAt, endAt }: Range, tz: string): string[] {
   const days: string[] = [];
-  for (let t = startAt; t <= endAt + 1; t += 3_600_000) {
-    const d = localDate(Math.min(t, endAt), tz);
+  for (let t = startAt; t <= endAt; t = Math.min(t + 3_600_000, endAt)) {
+    const d = localDate(t, tz);
     if (days[days.length - 1] !== d) days.push(d);
+    if (t === endAt) break;
   }
   return days;
 }
@@ -182,7 +193,9 @@ export function dayWindows({ startAt, endAt }: Range, tz: string, maxDays: numbe
 export function wholePastDays(p: ResolvedPeriod, o: { now: number; tz: string }): ResolvedPeriod {
   const { now, tz } = o;
   const today = localDate(now, tz);
-  const first = localDate(p.current.startAt, tz);
+  // A rolling N × 24 hours can touch N or N+2 local days around a clock change.
+  const rolling = !p.partial && localDate(p.current.endAt, tz) === today && p.current.endAt - p.current.startAt === p.days * DAY;
+  const first = rolling ? addDays(today, -p.days) : localDate(p.current.startAt, tz);
   let last = localDate(p.current.endAt, tz);
   if (last >= today) last = addDays(today, -1);
   if (last < first) {
