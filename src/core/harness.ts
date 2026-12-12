@@ -13,6 +13,7 @@ import { ACKNOWLEDGEMENTS } from "../config/spec.js";
 import { HarnessError, usageError } from "../errors.js";
 import { nameFamilies, type NameFamilies } from "../privacy/names.js";
 import { MIN_COUNT, PROFILES, type Profile, type ProfileName } from "../privacy/profiles.js";
+import { refusePersonal } from "../privacy/personal.js";
 import { suppressSmallCounts } from "../privacy/suppress.js";
 import type {
   AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData,
@@ -269,10 +270,12 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async eventProperties(x) {
       enabled("events");
+      refusePersonal("--event", x.event, "name");
       return readEventProperties(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), event: x.event });
     },
     async eventValues(x) {
       enabled("events");
+      refusePersonal("--event", x.event, "name");
       return readEventValues(theClient(), { period: period(x.period), hosts: hostsOf(x.hosts), event: x.event, valueProperties: w.events.valueProperties, names });
     },
     async eventSeries(x = {}) {

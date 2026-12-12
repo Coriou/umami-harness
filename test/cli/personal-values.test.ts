@@ -98,3 +98,10 @@ describe("a personal filter value is refused on every command, before any reques
     }
   });
 });
+
+it.each([["--event", "test@example.org"], ["--path", "/account/test%40example.org"]])("attribution refuses personal %s values without echoing them", async (flag, value) => {
+  const r = await cli(["attribution", flag, value]);
+  expect(r.env.error?.code).toBe("PERSONAL_VALUE");
+  expect(JSON.stringify(r.env)).not.toContain(value);
+  expect(r.urls).toEqual([]);
+});

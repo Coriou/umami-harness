@@ -234,7 +234,7 @@ describe("the report engines", () => {
     allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "Signup button" });
     allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "signup-click" });
     allowed("GET", site("/goals/stats"), { ...range, type: "path", value: "/caf%C3%A9/a+b:c@d" });
-    for (const value of ["a,b", "x?y=1", "jane.doe@example.com", " padded", "x".repeat(51), "a\u0007b"]) {
+    for (const value of ["a,b", "x?y=1", " padded", "x".repeat(51), "a\u0007b"]) {
       expect(refused("GET", site("/goals/stats"), { ...range, type: "event", value }), value).toContain("site path or an event name");
     }
     expect(refused("GET", site("/goals/stats"), { ...range, type: "path", value: "/a,b" })).toContain("site path or an event name");
@@ -458,7 +458,7 @@ describe("the name families", () => {
 describe("the rule table", () => {
   it("is ported in BC's checkRequest order (the strict rules)", () => {
     expect(RULES.map((r) => r.id)).toEqual([
-      "plain-path", "refused-surface", "endpoint-allowlist", "website-binding", "scalar-params", "acquisition-on-events", "event-values-one-event",
+      "plain-path", "refused-surface", "endpoint-allowlist", "website-binding", "scalar-params", "personal-filter", "acquisition-on-events", "event-values-one-event",
       "event-values-name-families", "event-values-project-allowlist", "event-data-no-event", "param-allowlist", "suffix-repeat", "match-enum", "segments-type",
       "type-scope", "goal-shape", "funnel-shape", "funnel-filter-properties", "journey-shape", "metric-type", "distinct-id-count-only", "count-identified-scope",
       "attribution-shape",
@@ -467,4 +467,11 @@ describe("the rule table", () => {
     expect(STRICT.unlocked).toEqual([]);
     expect(Object.isFrozen(STRICT) && Object.isFrozen(STRICT.endpoints) && Object.isFrozen(STRICT.metricTypes)).toBe(true);
   });
+});
+
+it("recognises nested identity and marketing keys without hiding product attributes", () => {
+  for (const n of ["auth.user_id", "billing:order_id", "accountId", "profile.sessionId", "login.userId"]) expect(isIdentifierLike(n), n).toBe(true);
+  for (const n of ["first_utm_source", "lastUtmMedium", "tracking.gclid", "ad:fbclid"]) expect(isAcquisitionLike(n), n).toBe(true);
+  for (const n of ["product_id", "iphone_model", "headphoneColor", "microphone", "size"]) expect(isIdentifierLike(n), n).toBe(false);
+  for (const n of ["phone", "homePhone", "iphoneUserEmail", "iphone_phone", "contact_phone"]) expect(isIdentifierLike(n), n).toBe(true);
 });

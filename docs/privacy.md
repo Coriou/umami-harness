@@ -117,6 +117,7 @@ one of its reproductions then gets through. The table is generated from the rule
 | `endpoint-allowlist` | strict, attribution | any method and path not on the profile's allow-list (default deny; every write) |
 | `website-binding` | strict, attribution | a website other than the selected one |
 | `scalar-params` | strict, attribution | a query parameter whose value is not a string, number or boolean |
+| `personal-filter` | strict, attribution | personal-looking page paths, acquisition and audience filters, goal and attribution conversions, funnel and journey steps |
 | `acquisition-on-events` | strict, attribution | an acquisition key (referrer, channel, UTM…) on an event-scoped endpoint, or with type=event / an event filter (conversion attribution) |
 | `event-values-one-event` | strict, attribution | event property values that are not for ONE named event |
 | `event-values-name-families` | strict, attribution | the values of a property whose name reads as an identifier or as how the visitor arrived, whatever the config says |

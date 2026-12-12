@@ -227,3 +227,8 @@ describe("a value longer than Umami ever stores", () => {
     expect(looksPersonal("/blog/".padEnd(500, "a"))).toBe(false);
   });
 });
+
+it("sees email addresses next to malformed escapes, and keeps valid semantic version labels", () => {
+  expect(looksPersonal("/%FF%6A%40example.org")).toBe(true);
+  expect(looksPersonal("/version/2026.123.1234")).toBe(false);
+});

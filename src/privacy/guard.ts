@@ -94,7 +94,7 @@ export interface SanitizedJourneys {
 }
 
 /** A journey step: a path is a visitor's value (full rule), an event name is the site's (name rule: an e-mail address or a phone number). */
-const stepLooksPersonal = (v: string): boolean => (v.startsWith("/") ? looksPersonal(v) : nameLooksPersonal(v));
+const stepLooksPersonal = (v: string): boolean => ((v.startsWith("/") || v.startsWith("*/")) ? looksPersonal(v) : nameLooksPersonal(v));
 
 /** The /metrics types whose values the site chose (event names, hostnames): withheld only when they hold an e-mail address or a phone number. */
 const NAME_TYPES: ReadonlySet<unknown> = new Set(["event", "hostname"]);

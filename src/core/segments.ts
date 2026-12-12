@@ -21,7 +21,7 @@
 
 import { HarnessError, usageError } from "../errors.js";
 import type { SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
-import { WITHHELD } from "../privacy/personal.js";
+import { WITHHELD, refusePersonal } from "../privacy/personal.js";
 import { SEGMENT_FIELDS } from "../privacy/profiles.js";
 
 /** Umami's filter operators a segment filter may use here, with a label. */
@@ -120,6 +120,7 @@ export function directFilters({ referrer, utmSource }: { referrer?: string[] | s
   const out: SegmentFilter[] = [];
   const list = (opt: string, raw: string[] | string, re: RegExp, what: string) => {
     const values = (Array.isArray(raw) ? raw : String(raw).split(",")).map((v) => v.trim()).filter(Boolean);
+    for (const v of values) refusePersonal(`--${opt}`, v);
     const bad = values.find((v) => !re.test(v));
     if (!values.length || bad !== undefined) throw usageError("BAD_VALUE", `--${opt} takes ${what}, comma-separated${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
     return values;

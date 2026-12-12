@@ -136,3 +136,21 @@ describe("library privacy boundaries", () => {
     expect(answer.withheld.visits).toBeNull();
   });
 });
+
+it("the library refuses personal values without echoing or sending them", async () => {
+  const lf = labFetch(lab);
+  const x = connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now });
+  const privatePath = "/user/test%40example.org";
+  for (const call of [
+    () => x.traffic({ filter: { utmSource: ["news", "test@example.org"] } }),
+    () => x.traffic({ filter: { referrer: "test@example.org" } }),
+    () => x.goal({ goal: { type: "path", value: privatePath } }),
+    () => x.orderedFunnel({ steps: ["path:/", "path:" + privatePath] }),
+    () => x.eventValues({ event: "test@example.org" }),
+    () => x.events({ page: privatePath }),
+    () => x.journeys({ startStep: "*/user/123456789012" }),
+  ]) {
+    await expect(call()).rejects.toMatchObject({ kind: "privacy_guard", code: "PERSONAL_VALUE", message: expect.not.stringContaining("test@") });
+  }
+  expect(lf.calls).toEqual([]);
+});
