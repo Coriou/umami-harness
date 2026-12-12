@@ -56,7 +56,14 @@ export function parseArgs(argv: readonly string[], command: string | null, specs
   const positional: string[] = [];
   const flags: Record<string, boolean> = {};
   const opts: Record<string, string> = {};
-  const offered = (): string => (specs.length ? specs.map((s) => `--${s.name}`).join(", ") : "none of its own");
+  // As help lists them: never a hidden option, a profile-bound one only as such (the profile is not known yet).
+  const offered = (): string => {
+    const shown = specs.filter((s) => !s.hidden);
+    const names = (list: readonly OptionSpec[]): string => list.map((s) => `--${s.name}`).join(", ");
+    const all = shown.filter((s) => !s.profiles || s.profiles.includes("strict"));
+    const bound = shown.filter((s) => s.profiles && !s.profiles.includes("strict"));
+    return `${all.length ? names(all) : "none of its own"}${bound.length ? `; under the attribution profile also ${names(bound)}` : ""}`;
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] as string;
     if (!arg.startsWith("--")) {
