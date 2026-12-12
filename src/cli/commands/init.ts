@@ -1,6 +1,6 @@
 /** `init`: set umami-harness up in this project (config, optional key in .env, devDependency and npm script, the agent skill on request), then doctor. */
 
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
 import { runDoctor, renderDoctor } from "../../onboarding/doctor.js";
 import { renderInit, runInit } from "../../onboarding/init.js";
 import { envNameProblem } from "../../config/spec.js";
@@ -35,7 +35,8 @@ export const init: FreeCommand = {
   details: [
     "The project root is the nearest directory upward holding package.json or .git. The config written is minimal",
     "and strict (anonymous aggregates only); docs/configuration.md describes what else it can hold. init never",
-    "edits .gitignore: it warns when .env is not ignored. On a terminal, missing values are asked for.",
+    "edits .gitignore. It only stores a key in an ignored, untracked file or outside git.",
+    "With credentials and no prompts, confirm the destination with --url or --cloud.",
     "With a package.json, init adds umami-harness as a devDependency on this version's release tarball and a script",
     "running it (run your package manager's install next); --npx writes the no-install npx form instead.",
   ],
@@ -62,7 +63,7 @@ export const init: FreeCommand = {
     });
     let doctor = null;
     if (!args.flags["no-doctor"]) {
-      doctor = (await runDoctor({ cwd: data.root, env: ctx.env, now: ctx.now, fetch: ctx.fetch, sleep: ctx.sleep, addSecrets: ctx.addSecrets, log: ctx.log })).data;
+      doctor = (await runDoctor({ cwd: data.root, configPath: resolve(ctx.cwd, data.config), env: ctx.env, now: ctx.now, fetch: ctx.fetch, sleep: ctx.sleep, addSecrets: ctx.addSecrets, log: ctx.log })).data;
       for (const c of doctor.checks) if (c.id === "config.found") c.message = relative(ctx.cwd, `${data.root}/${c.message}`) || c.message;
     }
     return { data: { ...data, doctor }, text: renderInit(data, doctor ? renderDoctor(doctor) : null) };

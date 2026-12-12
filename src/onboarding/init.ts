@@ -13,7 +13,7 @@ import { CLOUD_KEY, SELF_HOSTED_KEY, createAuth } from "../client/auth.js";
 import { baseUrlOf } from "../client/flavor.js";
 import { createUmamiClient } from "../client/http.js";
 import { credentialEnv, type Env } from "../config/load.js";
-import { gitTop } from "../config/paths.js";
+import { realish } from "../config/paths.js";
 import { CONFIG_FILE, HOSTNAME_RE, KEY_RE, UUID_RE, checkInstanceUrl, checkTimezone } from "../config/spec.js";
 import type { InstanceConfig, LoadedConfig } from "../config/types.js";
 import { validateConfig } from "../config/validate.js";
@@ -22,7 +22,7 @@ import { HARNESS_VERSION } from "../version.js";
 import { writeEnvValue } from "../admin/dotenv-write.js";
 import type { Prompt } from "../cli/command.js";
 import { detectProject, type Detected } from "./detect.js";
-import { isGitIgnored } from "./doctor.js";
+import { secretFileExposure } from "./doctor.js";
 import { NPX_COMMAND, RELEASE_URL, addHarnessDependency, harnessScript, installCommand, readPackageJson, runCommand, setScript } from "./package-json.js";
 import { defaultTarget, installSkill, SKILL_TARGETS, type SkillTarget } from "./skill.js";
 
@@ -115,7 +115,11 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   }
   const warnings: string[] = [];
   const files: FileChange[] = [];
-  const { found: detected } = detectProject(root);
+  if (o.skill !== undefined && !["none", "claude", "agents"].includes(o.skill)) {
+    throw usageError("BAD_VALUE", `--skill is claude, agents or none (got "${o.skill}")`, "choose --skill agents, --skill claude or --skill none");
+  }
+  const { found: detected, truncated } = detectProject(root);
+  if (truncated) warnings.push("project scan reached its file limit. Check the detected instance and website id against the tracker tag");
 
   // Instance.
   if (o.cloud && o.url) throw usageError("CONFLICTING_OPTIONS", "--url and --cloud are exclusive");
@@ -159,6 +163,18 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   else if (creds.values[KEY_VAR]) {
     key = creds.values[KEY_VAR].value;
     credentialSource = creds.values[KEY_VAR].source;
+  }
+
+  if (!o.cloud && !o.url && (!o.prompt || o.yes) && (key || creds.values[pseudo.config.credentials.passwordEnv])) {
+    throw usageError("MISSING_OPTION", "confirm the detected instance before sending a credential", `verify the tracker address, then run init again with ${cloud ? "--cloud" : `--url ${baseUrl}`}`);
+  }
+  const exposure = secretFileExposure(dotenvFile);
+  if (exposure) {
+    const rel = relative(exposure.top, exposure.target);
+    const ignore = relative(realish(o.cwd), join(exposure.top, ".gitignore"));
+    const fix = `${exposure.kind === "tracked" ? `untrack "${rel}" with git rm --cached first, then ` : ""}add "${rel}" to ${ignore}`;
+    if (o.key !== undefined) throw configError("DOTENV_NOT_IGNORED", `${rel} is ${exposure.kind === "tracked" ? "tracked by git" : "not git-ignored"}. No key was written`, `${fix}, then retry init or use the environment without --key-env`);
+    if (existsSync(dotenvFile) || !key) warnings.push(`${rel} is not safe for a key yet. ${fix}`);
   }
 
   // Website.
@@ -244,11 +260,6 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   const badTz = checkTimezone(timezone);
   if (badTz) throw usageError("BAD_VALUE", `--timezone: ${badTz}`);
 
-  // Write the key, then the config.
-  if (o.key !== undefined) {
-    const w = writeEnvValue(dotenvFile, KEY_VAR, o.key);
-    files.push({ path: show(w.path), action: w.action, note: `${KEY_VAR}, mode 0600${w.previousMode !== null && w.previousMode !== 0o600 ? ` (was ${w.previousMode.toString(8).padStart(4, "0")})` : ""}` });
-  }
   const siteKey = websiteKey(listed?.name, hostnames[0]);
   const config = {
     $schema: SCHEMA_URL(),
@@ -257,6 +268,11 @@ export async function runInit(o: InitOptions): Promise<InitData> {
     websites: { [siteKey]: { id, ...(hostnames.length ? { hostnames } : {}), timezone } },
   };
   validateConfig(JSON.parse(JSON.stringify(config)), CONFIG_FILE); // never write a config the loader would refuse
+  // Write the key, then the config.
+  if (o.key !== undefined) {
+    const w = writeEnvValue(dotenvFile, KEY_VAR, o.key);
+    files.push({ path: show(w.path), action: w.action, note: `${KEY_VAR}, mode 0600${w.previousMode !== null && w.previousMode !== 0o600 ? ` (was ${w.previousMode.toString(8).padStart(4, "0")})` : ""}` });
+  }
   const existed = existsSync(configFile);
   writeFileSync(configFile, `${JSON.stringify(config, null, 2)}\n`);
   files.push({ path: show(configFile), action: existed ? "replaced" : "created" });
@@ -288,8 +304,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   // Agent integration.
   const targets: { target: SkillTarget; file?: string }[] = [];
   if (o.skill !== undefined && o.skill !== "none") {
-    if (o.skill !== "claude" && o.skill !== "agents") throw usageError("BAD_VALUE", `--skill is claude, agents or none (got "${o.skill}")`);
-    targets.push({ target: o.skill });
+    targets.push({ target: o.skill as SkillTarget });
   }
   if (o.agentsMd !== undefined) targets.push({ target: "agents-md", ...(o.agentsMd ? { file: o.agentsMd } : {}) });
   if (o.skill === undefined && o.agentsMd === undefined) {
@@ -306,12 +321,6 @@ export async function runInit(o: InitOptions): Promise<InitData> {
     files.push({ path: show(join(root, w.path)), action: w.action });
   }
 
-  // The dotenv file must not be committed.
-  if (existsSync(dotenvFile)) {
-    const top = gitTop(root);
-    if (top && !isGitIgnored(dotenvFile, top)) warnings.push(`${show(dotenvFile)} is not git-ignored: add "${relative(top, dotenvFile)}" to ${show(join(top, ".gitignore"))} (init never edits .gitignore)`);
-  }
-
   const next = key
     ? [`${run} doctor`, `${run} traffic`, `${run} events`]
     : cloud
@@ -320,7 +329,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   if (installed) next.unshift(`${installCommand(root)}   (installs the umami-harness devDependency init added; the "${scriptName}" script needs it)`);
   if (!targets.length && o.skill !== "none") {
     const auto = defaultTarget(root);
-    next.push(auto ? `${run} install-skill ${auto}   (teaches your coding agent the commands and the rules)` : `${run} install-skill claude|agents|agents-md   (teaches your coding agent the commands and the rules)`);
+    next.push(auto ? `${run} install-skill ${auto}   (teaches your coding agent the commands and the rules)` : `${run} install-skill agents   (optional, or choose claude or agents-md)`);
   }
   return {
     root, config: show(configFile), detected, website: { key: siteKey, id, name: listed?.name ?? null, hostnames, timezone, source },

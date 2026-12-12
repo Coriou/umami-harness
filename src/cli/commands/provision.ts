@@ -112,7 +112,7 @@ async function runProvision(ctx: ConfigContext) {
     throw configError(
       "DOTENV_NOT_IGNORED",
       exposure.kind === "tracked" ? `${envShown} is tracked by git: provision would write the agent's key into a committed file` : `${envShown} is not git-ignored: provision would write the agent's key where one "git add ." commits it`,
-      exposure.kind === "tracked" ? `git rm --cached ${relative(exposure.top, envFile).split(sep).join("/")} and git-ignore it (or pass --dotenv PATH to an ignored file), then run again` : `add "${relative(exposure.top, envFile).split(sep).join("/")}" to ${join(relative(ctx.cwd, exposure.top) || ".", ".gitignore")} (or pass --dotenv PATH to an ignored file), then run again; --force writes anyway`,
+      exposure.kind === "tracked" ? `git rm --cached ${relative(exposure.top, exposure.target).split(sep).join("/")} and git-ignore it (or pass --dotenv PATH to an ignored file), then run again` : `add "${relative(exposure.top, exposure.target).split(sep).join("/")}" to ${join(relative(ctx.cwd, exposure.top) || ".", ".gitignore")} (or pass --dotenv PATH to an ignored file), then run again; --force writes anyway`,
     );
   }
   const baseUrl = baseUrlOf(config.instance);

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -518,7 +518,7 @@ describe("init", () => {
     expect(pj.devDependencies).toEqual({ "umami-harness": RELEASE_URL() });
     expect(r.text).toMatch(/next:\n  npm install   \(installs the umami-harness devDependency init added; the "umami" script needs it\)\n/);
     expect(r.text).toContain("! no production hostname set");
-    expect(r.text).toContain("npm run --silent umami -- install-skill claude|agents|agents-md");
+    expect(r.text).toContain("npm run --silent umami -- install-skill agents");
     const again = await cli(["init", "--yes", "--url", URL_, "--website-id", SITE]);
     expect(again.code).toBe(3);
     expect(again.err).toContain("already exists");
@@ -530,7 +530,7 @@ describe("init", () => {
     write(".gitignore", ".env\n");
     mkdirSync(join(dir, ".git"));
     const s = stub();
-    const r = await cli(["init", "--yes", "--key", KEY, "--json"], { fetch: s.fetch });
+    const r = await cli(["init", "--yes", "--url", URL_, "--key", KEY, "--json"], { fetch: s.fetch });
     expect(r.code).toBe(0);
     const d = r.json().data;
     expect(d.website).toMatchObject({ key: "shop", id: SITE, name: "Shop", hostnames: ["www.example.com"] });
@@ -654,12 +654,16 @@ describe("init", () => {
     expect(existsSync(join(dir, ".claude/skills/umami-harness/SKILL.md"))).toBe(true);
   });
 
-  it("warns when .env is not git-ignored; an existing .env keeps its other lines and gets 0600", async () => {
+  it("refuses a key until .env is git-ignored; an existing .env keeps its other lines and gets 0600", async () => {
     mkdirSync(join(dir, ".git"));
     const env = write(".env", "OTHER=1\n");
     chmodSync(env, 0o644);
-    const r = await cli(["init", "--url", URL_, "--website-id", SITE, "--key", KEY, "--no-doctor"], { fetch: stub().fetch });
-    expect(r.text).toContain('.env is not git-ignored: add ".env" to .gitignore');
+    const args = ["init", "--url", URL_, "--website-id", SITE, "--key", KEY, "--no-doctor"];
+    const blocked = await cli(args, { fetch: stub().fetch });
+    expect(blocked.err).toContain('add ".env" to .gitignore');
+    expect(readFileSync(env, "utf8")).toBe("OTHER=1\n");
+    write(".gitignore", ".env\n");
+    const r = await cli(args, { fetch: stub().fetch });
     expect(r.text).toContain("(UMAMI_API_KEY, mode 0600 (was 0644))");
     expect(readFileSync(env, "utf8")).toBe(`OTHER=1\nUMAMI_API_KEY=${KEY}\n`);
   });
@@ -672,5 +676,47 @@ describe("init", () => {
     expect(websiteKey(null, "www.example.com")).toBe("example");
     expect(websiteKey("", "")).toBe("site");
     expect(websiteKey("###")).toBe("site");
+  });
+});
+
+describe("credential destinations during setup", () => {
+  const initArgs = ["init", "--url", URL_, "--website-id", SITE, "--key-env", "MY_KEY", "--json"];
+  it.each([false, true])("never writes a key to a tracked file, including via a symlink (%s)", async (link) => {
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir });
+    git("init", "-q");
+    const rel = link ? "settings/local.env" : ".env";
+    const file = write(rel, "OTHER=1\n");
+    if (link) symlinkSync(rel, join(dir, ".env"));
+    git("add", rel);
+    git("update-index", "--index-version=4");
+    write(".gitignore", ".env\nsettings/local.env\n");
+    const f = stub();
+    const r = await cli([...initArgs, "--force"], { env: { MY_KEY: KEY }, fetch: f.fetch });
+    expect(r.json().error?.code).toBe("DOTENV_NOT_IGNORED");
+    expect(readFileSync(file, "utf8")).toBe("OTHER=1\n");
+    expect(f.calls).toHaveLength(0);
+    expect(existsSync(join(dir, "umami-harness.config.json"))).toBe(false);
+  });
+
+  it("fails before writing the config, key or package when an option is invalid", async () => {
+    write("package.json", "{}");
+    const r = await cli([...initArgs, "--skill", "typo"], { env: { MY_KEY: KEY }, fetch: stub().fetch });
+    expect(r.code).toBe(2);
+    expect(existsSync(join(dir, ".env"))).toBe(false);
+    expect(existsSync(join(dir, "umami-harness.config.json"))).toBe(false);
+    expect(readFileSync(join(dir, "package.json"), "utf8")).toBe("{}");
+  });
+
+  it("does not send credentials to an inferred script host in unattended mode", async () => {
+    write("index.html", `<script src="${URL_}/script.js" data-website-id="${SITE}"></script>`);
+    const f = stub();
+    const r = await cli(["init", "--yes", "--json"], { env: { UMAMI_API_KEY: KEY }, fetch: f.fetch });
+    expect(r.json().error?.fix).toContain("--url");
+    expect(f.calls).toHaveLength(0);
+  });
+
+  it("checks the config it just wrote even if the environment points elsewhere", async () => {
+    const r = await cli(initArgs, { env: { MY_KEY: KEY, UMAMI_HARNESS_CONFIG: "missing.json" }, fetch: stub().fetch });
+    expect(r.json().data.doctor.summary.fail).toBe(0);
   });
 });
