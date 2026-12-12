@@ -152,6 +152,57 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(ev.stdout.split("\n")[1]).toBe("signup_click: 16 occurrences in the period, 0 in the previous one");
   });
 
+  /**
+   * Page-scoped reads, calendar periods and week/month series (0.2.0). The page numbers are the seed's, checked
+   * against SQL on the lab (hits on /pricing of www.example.com in the 28 whole UTC days: 56 views, 56 visitors,
+   * 56 visits; distinct sessions per referrer domain of those hits: search.example 9, news.example.org 5,
+   * social.example 3). Week and month buckets depend on the weekday of the seed, so they are checked against the
+   * totals and against the same days asked with --from/--to.
+   */
+  it("--page, --week/--month, --compare year and --by week|month give the seed's numbers", async () => {
+    writeConfig(shop());
+    const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
+    const period = ["--from", dayBefore(28), "--to", dayBefore(1)];
+    type Traffic = { metrics: Record<string, { current: number; previous: number }>; series: { date: string; days: number; views: number; visitors: number; visits: number; partial?: true }[]; period: { previous: { start: string }; compare?: string } };
+    const json = async (argv: string[]) => {
+      const r = await cli([...argv, "--json"], { env });
+      expect(r.code, `${argv.join(" ")}: ${r.stdout.slice(0, 300)}${r.stderr}`).toBe(0);
+      return r.json().data as Traffic & Record<string, unknown>;
+    };
+    const page = await json(["traffic", ...period, "--page", "/pricing"]);
+    expect([page.metrics.views?.current, page.metrics.visitors?.current, page.metrics.visits?.current]).toEqual([56, 56, 56]);
+    // The same filter as the seeded "Pricing readers" segment (path is /pricing): the same numbers.
+    expect((await json(["traffic", ...period, "--segment", "Pricing readers"])).metrics).toEqual(page.metrics);
+    const refs = (await json(["sources", ...period, "--page", "/pricing", "--by", "referrer"])) as unknown as { breakdowns: { rows: { value: string; current: number }[] }[] };
+    expect(refs.breakdowns[0]?.rows.map((r) => [r.value, r.current])).toEqual([["search.example", 9], ["news.example.org", 5], ["social.example", 3]]);
+    expect((await cli(["traffic", "--page", "/account/jane.doe@example.com"], { env })).code).toBe(5);
+    expect((await cli(["traffic", "--page", "/blog/*"], { env })).code).toBe(2);
+    // Weeks and months: views add up to the period's; a whole bucket equals the same days asked with --from/--to.
+    for (const by of ["week", "month"]) {
+      const t = await json(["traffic", ...period, "--by", by]);
+      expect(t.series.reduce((a, b) => a + b.views, 0), by).toBe(289);
+      expect(t.series.reduce((a, b) => a + b.days, 0), by).toBe(28);
+      const whole = t.series.find((b) => !b.partial);
+      if (whole) {
+        const last = new Date(Date.parse(`${whole.date}T00:00:00Z`) + (whole.days - 1) * 86_400_000).toISOString().slice(0, 10);
+        const same = await json(["traffic", "--from", whole.date, "--to", last]);
+        expect([whole.views, whole.visitors, whole.visits], by).toEqual([same.metrics.views?.current, same.metrics.visitors?.current, same.metrics.visits?.current]);
+      }
+      const e = (await json(["events", ...period, "--by", by])) as unknown as { events: { name: string; total: number }[] };
+      expect(e.events.find((x) => x.name === "pricing_view")?.total, by).toBe(29);
+    }
+    // --week last is the 7 days from last Monday; --compare year reads a year earlier (no seeded traffic there).
+    const monday = (await json(["traffic", "--week", "last"])) as unknown as { period: { current: { start: string; end: string } } };
+    const from = monday.period.current.start.slice(0, 10);
+    expect(new Date(`${from}T00:00:00Z`).getUTCDay()).toBe(1);
+    const to = new Date(Date.parse(`${from}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
+    expect((await json(["traffic", "--week", "last"])).metrics).toEqual((await json(["traffic", "--from", from, "--to", to])).metrics);
+    const yoy = await json(["traffic", ...period, "--compare", "year"]);
+    expect(yoy.period.compare).toBe("year");
+    expect(yoy.period.previous.start.slice(0, 10)).toBe(`${Number(dayBefore(28).slice(0, 4)) - 1}${dayBefore(28).slice(4)}`);
+    expect([yoy.metrics.views?.current, yoy.metrics.views?.previous]).toEqual([289, 0]);
+  });
+
   it("a long --by day series is daily, not month totals labelled as days", async () => {
     const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
     const period = ["--from", dayBefore(270), "--to", dayBefore(1)];
