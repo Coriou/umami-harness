@@ -10,15 +10,16 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or n
 
 ### Fixed
 
-- **Paths: `*` as a whole segment, in any position.** 0.2.0 took `*` only as the whole last segment, so
+- **Paths: `*` as the whole first or last segment.** 0.2.0 took `*` only as the whole last segment, so
   `*/pricing` (one goal or funnel step for every locale) was refused. Goal, ordered funnel (`--steps` and config
-  funnels), journey and attribution steps now take `*` as any whole segment: `*/watches/x`, `/fr/*/pricing`,
-  `/blog/*`. Each literal segment must then match a whole segment of the path, so the count cannot be used to
-  reconstruct a withheld value character by character; a `*` inside a segment (`/acc*`, `/a*b/c`) stays a usage
-  error, and every literal segment is still checked for personal values. A path with a `*` takes no `_` and no
-  `%XX`: Umami 3.4 turns a leading or trailing `*` into an unescaped SQL `LIKE`, where `_` matches any one
-  character. A leading `*` counts exactly what 0.1.0 counted. Umami 3.4 honours a `*` only at the start or the end;
-  there a middle `*` matches only a literal `*` (no match).
+  funnels), journey and attribution steps now take `*` as the whole first and/or last segment: `*/watches/x`,
+  `/blog/*`, `*/pricing/*`. Each literal segment must then match a whole segment of the path, so the count cannot be
+  used to reconstruct a withheld value character by character, and every literal segment is still checked for
+  personal values. A `*` inside a segment (`/acc*`) or in a middle segment (`/fr/*/pricing`: Umami 3.4 would match
+  it literally and answer 0) is a usage error that names the allowed forms, on every Umami version. A path with a
+  `*` takes no `_` and no `%XX` (Umami 3.4 turns a leading or trailing `*` into an unescaped SQL `LIKE`, where `_`
+  matches any one character); a path without a `*` is matched exactly and takes both. A leading `*` counts exactly
+  what 0.1.0 counted.
 - **dotenv in a worktree.** A config's `dotenv` (or the file its symlink points to) inside any checkout of the
   project's Git repository, the main checkout or a worktree, counts as inside the project: a worktree's `.env`
   linked to the main checkout's works without `--dotenv`. A file outside every checkout is still
@@ -26,6 +27,8 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or n
 - **`doctor` never aborts on a dotenv problem.** A dotenv file it may not or cannot read (outside the project, a
   directory) fails the `dotenv.ignored` check with the fix, and the other checks run with the credentials from the
   environment (0.2.0 exited 3 with the config error).
+- **An unreadable dotenv is a config error.** A `dotenv` (or `--dotenv`) that is a directory or cannot be read is
+  `DOTENV_UNREADABLE` (exit 3, with a fix) in every command, instead of exit 1 "internal error".
 
 ## [0.2.0] - 2026-12-12
 

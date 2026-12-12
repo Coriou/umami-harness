@@ -331,6 +331,17 @@ describe("doctor", () => {
     }
   });
 
+  it("a dotenv directory is a config error with a fix in every command, never an internal error (0.2.1)", async () => {
+    config();
+    mkdirSync(join(dir, ".env"));
+    for (const argv of [["traffic"], ["status"], ["goal", "--path", "/pricing"], ["traffic", "--dotenv", ".env"]]) {
+      const r = await cli(argv, { env: { UMAMI_API_KEY: KEY }, fetch: stub().fetch });
+      expect(r.code, argv.join(" ")).toBe(3);
+      expect(r.err, argv.join(" ")).toMatch(/umami-harness: config: .*\.env[\s\S]*\n {2}fix: /);
+      expect(r.err).not.toContain("internal");
+    }
+  });
+
   it("instance.tls warns on plain http to another host (the key crosses the network in clear), not on https or loopback", async () => {
     const env = { UMAMI_API_KEY: KEY };
     const tls = async (url: string) => {

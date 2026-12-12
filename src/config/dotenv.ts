@@ -6,6 +6,16 @@
  */
 
 import { readFileSync } from "node:fs";
+import { configError, type HarnessError } from "../errors.js";
+
+/** A dotenv path that exists but cannot be read as a file (a directory, no permission): a config error, exit 3. */
+export function dotenvUnreadable(file: string, e: unknown): HarnessError {
+  const code = (e as NodeJS.ErrnoException).code ?? "error";
+  return configError(
+    "DOTENV_UNREADABLE", `the dotenv file ${file} cannot be read (${code === "EISDIR" ? "it is a directory" : code})`,
+    "make it a readable KEY=VALUE file, set dotenv in the config to one (or to false), or pass --dotenv PATH",
+  );
+}
 
 export function parseDotenv(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -35,7 +45,7 @@ export function readDotenv(file: string): Record<string, string> | null {
     text = readFileSync(file, "utf8");
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT" || (e as NodeJS.ErrnoException).code === "ENOTDIR") return null;
-    throw e;
+    throw dotenvUnreadable(file, e);
   }
   return parseDotenv(text);
 }

@@ -8,6 +8,7 @@ import * as nodeFs from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { realTarget, writePrivateFile } from "../config/private-file.js";
+import { dotenvUnreadable } from "../config/dotenv.js";
 import { configError } from "../errors.js";
 
 type Fs = Pick<typeof nodeFs, "lstatSync" | "readlinkSync" | "readFileSync" | "statSync" | "writeFileSync" | "chmodSync" | "renameSync" | "unlinkSync">;
@@ -20,7 +21,7 @@ export function hasEnvLine(file: string, name: string, fs: Fs = nodeFs): boolean
     return String(fs.readFileSync(realTarget(file, fs), "utf8")).split(/\r?\n/).some((l) => lineRe(name).test(l.trim()));
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw e;
+    throw dotenvUnreadable(file, e);
   }
 }
 
@@ -47,7 +48,7 @@ export function writeEnvValue(file: string, name: string, value: string, fs: Fs 
     text = String(fs.readFileSync(target, "utf8"));
     previousMode = fs.statSync(target).mode & 0o777;
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw dotenvUnreadable(file, e);
   }
   let action: EnvWrite["action"];
   let next: string;

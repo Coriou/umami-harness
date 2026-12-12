@@ -171,9 +171,10 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(await reached("*/pricing")).toBe(exact);
     const steps = async (s: string) => ((await cli(["funnel", "--ordered", "--steps", s, ...period, "--json"], { env })).json().data as { steps: { sessions: number }[] }).steps.map((x) => x.sessions);
     expect(await steps("path:*/pricing,event:signup_click")).toEqual(await steps("path:/pricing,event:signup_click"));
-    // A middle * is Umami 3.5's (3.4 matches it literally): the e-mail path's whole segment, never its characters.
-    expect(await reached("/account/*/orders", ["--days", "120", "--all-hosts"])).toBe(lab?.version.startsWith("3.4.") ? 0 : 1);
-    for (const path of ["/account/jane.doe@example.c*", "/account/*@example.com/orders", "/account/jane.doe_example.com/*"]) {
+    // A trailing * after the whole e-mail segment: the same count on 3.4 and 3.5, never a character of it.
+    expect(await reached("*/orders", ["--days", "120", "--all-hosts"])).toBeGreaterThan(0);
+    // A middle * is refused on every version (3.4 would match it literally: a silent zero).
+    for (const path of ["/account/*/orders", "/account/jane.doe@example.c*", "/account/*@example.com/orders", "/account/jane.doe_example.com/*"]) {
       expect((await cli(["goal", "--path", path, "--days", "120", "--all-hosts"], { env })).code, path).toBe(2);
     }
     expect((await cli(["goal", "--path", "/account/*/jane.doe@example.com", "--days", "120", "--all-hosts"], { env })).code).toBe(5);

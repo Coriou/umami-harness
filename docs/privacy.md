@@ -107,6 +107,8 @@ with `--config` or `UMAMI_HARNESS_CONFIG` still needs both keys, and the output 
 has refused reproductions (`test/guard/reproductions.ts`), and a mutation test removes each rule in turn and proves
 one of its reproductions then gets through. The table is generated from the rules (a test keeps it in sync).
 
+Path steps (goal, funnel, journey, attribution) take a `*` only as the whole first or last segment; a path with a `*` also refuses `_` and `%XX` (LIKE wildcards on Umami 3.4), a path without one is matched exactly and takes both.
+
 <!-- generated:rules:begin -->
 | Rule | Profiles | Refuses |
 |---|---|---|
@@ -126,7 +128,7 @@ one of its reproductions then gets through. The table is generated from the rule
 | `match-enum` | strict, attribution | match other than all or any |
 | `segments-type` | strict, attribution | a segments listing without type=segment or type=cohort |
 | `type-scope` | strict, attribution | `type` on an endpoint that does not take it |
-| `goal-shape` | strict, attribution | a goal that is not one site path (`*` only as a whole segment: `/blog/*`, `*/pricing`) or one event name |
+| `goal-shape` | strict, attribution | a goal that is not one site path (`*` only as the whole first or last segment: `*/pricing`, `/blog/*`) or one event name |
 | `funnel-shape` | strict, attribution | a funnel that is not 2 to 8 path or event steps within a 1 to 10080 minute window |
 | `funnel-filter-properties` | strict, attribution | funnel property filters other than up to 3 short, non-personal values of allowed, non-identifying properties on event steps |
 | `journey-shape` | strict, attribution | journeys of other than 2 to 7 steps, or a start/end that is not a site path or an event name |

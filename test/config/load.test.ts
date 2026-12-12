@@ -163,6 +163,19 @@ describe("a dotenv in another checkout of the project's repository counts as ins
   });
 });
 
+describe("a dotenv that cannot be read is a config error with a fix (0.2.1)", () => {
+  it("a directory, from the config or from --dotenv", () => {
+    writeFileSync(join(dir, "umami-harness.config.json"), CONFIG());
+    mkdirSync(join(dir, ".env"));
+    const l = loadConfig({ cwd: dir, env: {} });
+    const e = thrown(() => credentialEnv(l, { env: {} }));
+    expect(e).toMatchObject({ kind: "config", code: "DOTENV_UNREADABLE", exitCode: 3 });
+    expect(e.message).toContain(".env");
+    expect(e.fix).toContain("--dotenv");
+    expect(thrown(() => credentialEnv(l, { env: {}, dotenvPath: ".env", cwd: dir }))).toMatchObject({ code: "DOTENV_UNREADABLE" });
+  });
+});
+
 describe("where the token cache may live", () => {
   it("defaults: UMAMI_HARNESS_TOKEN_CACHE, else XDG_CACHE_HOME, else ~/.cache (Windows: LOCALAPPDATA)", () => {
     expect(tokenCachePath({ UMAMI_HARNESS_TOKEN_CACHE: "~/t.json" }, { home: "/h" })).toEqual({ path: "/h/t.json", fromEnv: true });
