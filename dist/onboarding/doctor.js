@@ -113,7 +113,9 @@ export function secretFileExposure(file) {
     // ls-files handles v4 path compression, split indexes and worktrees. Fall back for offline environments.
     const rel = relative(top, target).split(sep).join("/");
     const result = process.platform === "win32" ? null : spawnSync("git", ["--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel], { cwd: top, stdio: "ignore", timeout: 5000 });
-    const tracked = result?.status === 0 || (result?.status !== 1 && isGitTracked(target, top));
+    const tracked = result?.status === 0 ? true : result?.status === 1 ? false : isGitTracked(target, top);
+    if (tracked === null)
+        return { kind: "unverified", top, target };
     if (tracked)
         return { kind: "tracked", top, target };
     return isGitIgnored(target, top) ? null : { kind: "not_ignored", top, target };
@@ -194,6 +196,8 @@ export async function runDoctor(o) {
         const rel = relative(realish(loaded.root), file) || file;
         if (!top)
             add({ id: "dotenv.ignored", status: "pass", message: `${rel} (not in a git repository)` });
+        else if (exposure?.kind === "unverified")
+            add({ id: "dotenv.ignored", status: "fail", message: `cannot verify whether Git tracks ${rel}`, fix: "check the Git index with git status, or use a dotenv file outside the repository" });
         else if (exposure?.kind === "tracked")
             add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is TRACKED by git (a .gitignore line does not untrack it)`, fix: `git rm --cached ${relative(top, file).split(sep).join("/")}, make sure it is git-ignored, and rotate the key if it was ever pushed` });
         else if (!exposure)

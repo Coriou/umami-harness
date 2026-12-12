@@ -14,10 +14,10 @@ export declare function isInside(dir: string, p: string): boolean;
 export declare function gitInfoExclude(top: string): string;
 /**
  * Whether git tracks `file` in the checkout at `top`, read from the index without running git: an index entry is
- * its path followed by NUL, preceded by flags whose low 12 bits are the path's length. (A version-4 index
- * compresses paths and is not read: false.)
+ * its path followed by NUL, preceded by flags whose low 12 bits are the path's length.
+ * Only trust a negative result for a standard, intact v2 index. Other formats require Git.
  */
-export declare function isGitTracked(file: string, top: string): boolean;
+export declare function isGitTracked(file: string, top: string): boolean | null;
 /** The nearest directory at or above `dir` that holds `.git` (a directory or a worktree's file), or null. */
 export declare function gitTop(dir: string): string | null;
 /**

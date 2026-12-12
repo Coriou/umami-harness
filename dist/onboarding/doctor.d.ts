@@ -47,7 +47,7 @@ export declare function isGitIgnored(file: string, top: string, o?: {
  * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.
  */
 export declare function secretFileExposure(file: string): {
-    kind: "tracked" | "not_ignored";
+    kind: "tracked" | "not_ignored" | "unverified";
     top: string;
     target: string;
 } | null;

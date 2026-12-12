@@ -125,7 +125,13 @@ export async function runInit(o) {
         throw usageError("MISSING_OPTION", "confirm the detected instance before sending a credential", `verify the tracker address, then run init again with ${cloud ? "--cloud" : `--url ${baseUrl}`}`);
     }
     const exposure = secretFileExposure(dotenvFile);
-    if (exposure) {
+    if (exposure?.kind === "unverified") {
+        const message = "cannot verify whether Git tracks the .env file";
+        if (o.key !== undefined)
+            throw configError("DOTENV_NOT_IGNORED", message, "check git status, or use UMAMI_API_KEY in the environment without --key-env");
+        warnings.push(message);
+    }
+    else if (exposure) {
         const rel = relative(exposure.top, exposure.target);
         const ignore = relative(realish(o.cwd), join(exposure.top, ".gitignore"));
         const fix = `${exposure.kind === "tracked" ? `untrack "${rel}" with git rm --cached first, then ` : ""}add "${rel}" to ${ignore}`;
