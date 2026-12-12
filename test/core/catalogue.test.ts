@@ -104,8 +104,12 @@ describe("readCatalogue: every source kind", () => {
     await unreadable(readCatalogue({ kind: "json", path: "num.json" }, dir));
     // an e-mail-shaped name would be withheld from every answer, then read as never fired
     const mail = await unreadable(readCatalogue({ kind: "json", path: "mail.json" }, dir));
-    expect(mail.message).toContain("looks like an e-mail address");
+    expect(mail.message).toContain("holds an e-mail address or a phone number");
     expect(mail.message).not.toContain("jane");
+    writeFileSync(join(dir, "phone.json"), '["signup_click","call 06 12 34 56 78"]');
+    const phone = await unreadable(readCatalogue({ kind: "json", path: "phone.json" }, dir));
+    expect(phone.message).toContain("holds an e-mail address or a phone number");
+    expect(phone.message).not.toContain("06 12");
     expect((await readCatalogue({ kind: "json", path: "digits.json" }, dir)).names).toEqual(["checkout_step_2_payment_complete", "pricing-view-2026-12-11"]);
     await unreadable(readCatalogue({ kind: "json", path: "missing.json" }, dir));
     expect((await unreadable(readCatalogue({ kind: "ts-object", path: "missing.ts", export: "EVENTS" }, dir))).fix).toContain("plain object of string literals");

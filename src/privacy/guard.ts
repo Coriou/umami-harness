@@ -93,10 +93,10 @@ export interface SanitizedJourneys {
   minVisits: number;
 }
 
-/** A journey step: a path is a visitor's value (full rule), an event name is the site's (e-mail rule only). */
+/** A journey step: a path is a visitor's value (full rule), an event name is the site's (name rule: an e-mail address or a phone number). */
 const stepLooksPersonal = (v: string): boolean => (v.startsWith("/") ? looksPersonal(v) : nameLooksPersonal(v));
 
-/** The /metrics types whose values the site chose (event names, hostnames): only an e-mail address is withheld. */
+/** The /metrics types whose values the site chose (event names, hostnames): withheld only when they hold an e-mail address or a phone number. */
 const NAME_TYPES: ReadonlySet<unknown> = new Set(["event", "hostname"]);
 
 /**
@@ -270,7 +270,7 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
   }
   if (/\/metrics$/.test(path) && o.query?.type === "distinctId") return { count: asList(body).length };
   // A dimension value a visitor sent (a path, a title, a referrer) that looks personal (an e-mail, a phone number, a
-  // token in a URL) is withheld; its counts stay. Event names and hostnames are the site's own: e-mail rule only.
+  // token in a URL) is withheld; its counts stay. Event names and hostnames are the site's own: the name rule (e-mail or phone) only.
   const type = typeof o.query?.type === "string" ? o.query.type : undefined;
   const personal = NAME_TYPES.has(type) ? nameLooksPersonal : (v: unknown) => looksPersonal(v, type);
   if (/\/metrics$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.x) ? { ...r, x: WITHHELD } : r));
