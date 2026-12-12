@@ -94,7 +94,8 @@ async function runProvision(ctx) {
     }
     const envFile = resolve(args.opts.dotenv ? ctx.cwd : loaded.root, dotenvSetting);
     const envShown = displayPath(envFile, ctx.cwd);
-    const exposure = args.flags.apply ? secretFileExposure(envFile) : null;
+    const fileExposure = secretFileExposure(envFile);
+    const exposure = args.flags.apply ? fileExposure : null;
     if (exposure?.kind === "unverified") {
         throw configError("DOTENV_NOT_IGNORED", `cannot verify whether Git tracks ${envShown}`, "check git status, or pass --dotenv PATH to a file outside the repository");
     }
@@ -160,8 +161,16 @@ async function runProvision(ctx) {
             ctx.log("error: the plan is blocked; nothing was written");
         return { data, text: renderProvision(data), exitCode: 10 };
     }
-    if (!args.flags.apply)
-        return { data, text: renderProvision(data) };
+    if (!args.flags.apply) {
+        // Say now what --apply would refuse, so the reviewed dry run is the last step before it.
+        const ignored = fileExposure && fileExposure.kind !== "unverified" ? relative(fileExposure.top, fileExposure.target).split(sep).join("/") : null;
+        const warnings = !fileExposure ? [] : [{
+                code: "dotenv_not_ignored",
+                message: fileExposure.kind === "unverified" ? `--apply will refuse: cannot verify whether Git tracks ${envShown}`
+                    : `--apply will refuse: ${envShown} is ${fileExposure.kind === "tracked" ? "tracked by git" : "not git-ignored"}; ${fileExposure.kind === "tracked" ? `git rm --cached ${ignored} and git-ignore it` : `add "${ignored}" to ${join(relative(ctx.cwd, fileExposure.top) || ".", ".gitignore")}`} first`,
+            }];
+        return { data, text: renderProvision(data), warnings };
+    }
     const applied = await applyPlan({ http, adminToken: admin.token, state, plan, names, envFile, keyVar, keyName, addSecrets, log: ctx.log });
     data.writes = [...http.writes];
     data.key = applied.key ? { ...applied.key, envFile: displayPath(applied.key.envFile, ctx.cwd) } : null;

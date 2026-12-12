@@ -125,6 +125,7 @@ export async function runInit(o) {
         throw usageError("MISSING_OPTION", "confirm the detected instance before sending a credential", `verify the tracker address, then run init again with ${cloud ? "--cloud" : `--url ${baseUrl}`}`);
     }
     const exposure = secretFileExposure(dotenvFile);
+    let ignoreFirst = null;
     if (exposure?.kind === "unverified") {
         const message = "cannot verify whether Git tracks the .env file";
         if (o.key !== undefined)
@@ -139,6 +140,8 @@ export async function runInit(o) {
             throw configError("DOTENV_NOT_IGNORED", `${rel} is ${exposure.kind === "tracked" ? "tracked by git" : "not git-ignored"}. No key was written`, `${fix}, then retry init or use the environment without --key-env`);
         if (existsSync(dotenvFile) || !key)
             warnings.push(`${rel} is not safe for a key yet. ${fix}`);
+        if (!key)
+            ignoreFirst = `${fix}   (before a key is written there)`;
     }
     // Website.
     if (o.websiteId && o.websiteName)
@@ -309,6 +312,8 @@ export async function runInit(o) {
         : cloud
             ? [`add ${KEY_VAR}=… to .env (Umami Cloud: Settings → API keys)`, `${run} doctor`, `${run} traffic`]
             : [`add ${KEY_VAR}=… to .env: the API key of a view-only Umami user`, `or, as the Umami admin: UMAMI_ADMIN_PASSWORD_FILE=<file outside the project, mode 0600> ${run} provision agent   (a dry run; review it, then add --apply, which writes the key)`, `${run} doctor`, `${run} traffic`];
+    if (ignoreFirst)
+        next.unshift(ignoreFirst);
     if (installed)
         next.unshift(`${installCommand(root)}   (installs the umami-harness devDependency init added; the "${scriptName}" script needs it)`);
     if (!targets.length && o.skill !== "none") {
