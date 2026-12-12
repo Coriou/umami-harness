@@ -29,10 +29,11 @@ docker compose -p umami-lab-351 -f scripts/lab/compose.yml down -v
 
 The integration suite moves the lab's website to a new team: run it on a fresh lab, not the one you record from.
 
-To re-record the fixtures after a change in what the commands ask (on a lab that has not been provisioned):
+To re-record fixtures, start a separate fresh lab as above. Seed it at the fixed time below, then record before running any provisioning tests.
 
 ```bash
 pnpm build
+node scripts/lab/seed.mjs --url http://127.0.0.1:3451 --out /tmp/lab-351.json --now 2026-12-11T18:00:00Z
 node scripts/lab/record.mjs --lab /tmp/lab-351.json --now 2026-12-11T19:30:00Z
 UPDATE_GOLDEN=1 pnpm vitest run test/golden.test.ts
 ```

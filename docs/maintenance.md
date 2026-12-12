@@ -7,7 +7,7 @@ pull requests. Each run ends with `VERDICT: PASS|FAIL — <one-line reason>`.
 | Concern | Always runs (CI) | On demand (these recipes) |
 |---|---|---|
 | Regressions | `ci.yml`: lint, typecheck, unit and golden tests, coverage, `check:dist`, `check:generic`, pack-and-install | |
-| Umami drift | `integration.yml`: 3.4.0, 3.4.1, 3.5.1 on every push; weekly canary on the newest image | [UPGRADING-UMAMI.md](UPGRADING-UMAMI.md) |
+| Umami drift | `integration.yml`: 3.4.0, 3.4.1, 3.5.1 on main pushes, pull requests and manual runs, plus a weekly canary on the newest image | [UPGRADING-UMAMI.md](UPGRADING-UMAMI.md) |
 | Guard soundness | the mutation test (every rule load-bearing) | Recipe 1 |
 | Upstream landscape | | Recipe 2 |
 

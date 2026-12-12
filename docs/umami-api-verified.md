@@ -12,7 +12,7 @@ Labs hold synthetic data only. Re-check every point when a new Umami version is 
 | 3.5.1 | 15 (alpine) | 2026-12-11 | `test/fixtures/lab-3.5.1.json` |
 
 The integration suite (`test/integration/lab.test.ts`, provisioning included) passed on fresh labs at 3.4.0, 3.4.1 and
-3.5.1 on 2026-12-11. The 3.4.0 lab runs, so the floor (`SUPPORTED_UMAMI.floor`) is verified, not only read.
+3.5.1 on 2026-12-12. The two recorded fixtures above are separate from those live runs.
 
 ## Endpoints the harness calls
 
@@ -28,7 +28,7 @@ the sanitizer's (`src/privacy/guard.ts`).
 | `GET /api/config` | none (gone in 3.5.0: an HTML 404) | presence only | S R |
 | `GET /api/me` | the caller | user id, username, role | S R I |
 | `GET /api/websites?includeTeams=1` | the caller's own and team websites | id, name, domain, team id | S R I |
-| `GET /api/websites/:id/stats` | `canViewWebsiteSection` overview, compare | the totals and their `comparison` | S R I |
+| `GET /api/websites/:id/stats` | `canViewWebsiteSection` overview, compare | totals only | S R I |
 | `GET /api/websites/:id/pageviews` | `canViewWebsiteSection` overview, compare | per-period pageviews and sessions | S R I |
 | `GET /api/websites/:id/metrics` | `canViewWebsiteSection` overview, events, sessions, compare, breakdown, utm, attribution | `x`, `y` | S R I |
 | `GET /api/websites/:id/metrics/expanded` | `canViewWebsiteSection` overview, compare | name and the counts | S R I |
@@ -43,20 +43,33 @@ the sanitizer's (`src/privacy/guard.ts`).
 | `GET /api/websites/:id/attribution` (attribution profile) | `canViewWebsiteSection` attribution | per dimension: name, value; totals | S R I |
 | `GET /api/websites/:id/active` | `canViewWebsiteSection` overview, realtime | `visitors` | S R I |
 | `GET /api/websites/:id/daterange` | `canViewSharedWebsite` | the first and last dates | S R |
-| `GET /api/realtime/:id` | `canViewWebsiteSection` realtime | the aggregate series and totals only | S R I |
+| `GET /api/realtime/:id` | `canViewWebsiteSection` realtime | counts by country, URL and referrer, series, totals, timestamp | S R I |
 
 ## Facts the reports depend on
 
-- `/stats` returns the previous period's totals under `comparison` when asked for a range; the deltas are computed by
-  the harness, not by Umami.
-- `/metrics/expanded` returns `pageviews` as a string on Postgres; the harness parses it.
-- `/event-data/values` serves at most 100 values per property (3.5.1 adds `grandTotal` to each row); `/event-data/*`
-  answers stop at 500 rows (the harness reads past that cap by slicing the range). A report says when a listing may be cut.
-- `/funnels/stats` (`funnel --ordered`) counts sessions that did each step after the previous ones, within the window.
-  3.5.1 adds a `strict` option (`src/queries/sql/funnels/getFunnel.ts`); it is not on the allow-list, so the harness
-  never sends it and the default behaviour is what every tested version runs.
-- Bounce rate and visit duration are derived from `/stats` (`bounces / visits`, `totaltime / visits`). A bounce is a
-  visit of one pageview and no custom event on 3.4.x and 3.5.x alike.
+The integration test compares the 28 whole UTC days before the seed date, restricted to
+`www.example.com`. It asserts 289 views, 149 visitors and 155 visits on all three versions.
+
+- The harness reads `/stats` once for each period and computes the change from those two totals.
+  `/metrics/expanded` may return `pageviews` as a decimal string on PostgreSQL.
+- With `utmMedium=eq.email` and `utmCampaign=eq.winter`, all three labs returned 14 views.
+  On that slice 3.4.0 and 3.4.1 returned zero bounces, 3.5.1 returned 14.
+  [3.4.0](https://github.com/umami-software/umami/blob/v3.4.0/src/queries/sql/getWebsiteStats.ts)
+  and [3.4.1](https://github.com/umami-software/umami/blob/v3.4.1/src/queries/sql/getWebsiteStats.ts)
+  look for a custom event across the visit when an event filter is present. In
+  [3.5.1](https://github.com/umami-software/umami/blob/v3.5.1/src/queries/sql/getWebsiteStats.ts)
+  only matching hits contribute. A filtered bounce rate can change on upgrade even with identical traffic.
+- Ordered funnels apply the hostname and audience filters to the first step. Later steps join on session
+  and time. For `path:/,path:/pricing`, the first step counted 99 sessions on both 3.4 versions and 91 on
+  3.5.1. The [3.4 query](https://github.com/umami-software/umami/blob/v3.4.0/src/queries/sql/funnels/getFunnel.ts)
+  matches any event with that path. The [3.5.1 query](https://github.com/umami-software/umami/blob/v3.5.1/src/queries/sql/funnels/getFunnel.ts)
+  requires the step's event type. The harness leaves the new `strict` option unset.
+- `/event-data/values` serves the top 100 values per property. `/event-data/events` and
+  `/session-data/properties` cap name lists at 500. Only the event property listing is split into
+  smaller windows. A full session property list marks the privacy audit incomplete.
+- A full 500-row event metrics listing is retried at 10,000 rows. Source comparisons retry the
+  previous period only if a current top value is missing from a full listing. A still-ambiguous
+  comparison fails with `UMAMI_PARTIAL_LISTING`.
 - `/attribution` returns the top 20 rows per dimension; the conversion step must match exactly (a path or an event
   name); each value counts distinct converting sessions; `model` is `first-click` or `last-click`.
 
@@ -85,7 +98,7 @@ through the built CLI (`scripts/lab/record.mjs`), with `/api/me`'s echoed token 
   listing differs between versions. 3.5.1 serves the first 20 and ignores paging; the harness fails closed on a short
   listing.
 - **Visit duration**: the same seeded data gives `totaltime` 11400 on 3.4.1 and 18960 on 3.5.1 (3.5 counts custom
-  events in a visit's span). Visits and bounces match. The traffic meaning line says so.
+  events in a visit's span). Visits and bounces match on the hostname-only slice.
 - **Event-data values** (`/event-data/values`): 3.5.1 adds `grandTotal` to each row; the sanitizer keeps `value` and
   `total` only.
 - **API keys** are created by the user itself (`POST /api/me/api-keys` after logging in as that user); an admin cannot

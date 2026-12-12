@@ -6,6 +6,14 @@ one; this page describes every key. The JSON Schema is
 loader validates the whole file at once: every problem is reported with its path, an unknown key is an error with a
 suggestion.
 
+## Initial setup
+
+`init` targets the nearest parent (including the current directory) containing `package.json` or `.git`.
+For unattended setup with a credential, supply `--url` or `--cloud` explicitly. A tracker script may be proxied.
+The initial check reads the file just created. Subsequent reads follow the discovery order below.
+`--config`, `--website` and `--dotenv` are read options and do not select an init destination.
+`doctor` and `provision` cover all websites in the selected config.
+
 ## Where it is found
 
 1. `--config PATH`, else
@@ -57,7 +65,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 | `hostnames` | `[]` | The production hostnames whose traffic counts. `[]` means no hostname filter: localhost and preview deployments count too (`doctor` and `status` warn). `--all-hosts` lifts the filter for one command. |
 | `timezone` | `"UTC"` | IANA time zone for calendar days (`--from`/`--to`, `--by day`). `init` writes the machine's. |
 | `defaultDays` | `28` | The default period, in days (compared with the same number of days before). |
-| `staleHours` | `24` | No data for this long is reported by `status` and `doctor`. |
+| `staleHours` | `24` | Freshness window for `status` and `doctor`. The 24-hour count in `status` always covers 24 hours. |
 | `events.catalogue` | `{ "kind": "none" }` | Where the project's list of events comes from, so `events` can report catalogue events that never fired and events nobody declared. `{ "kind": "json", "path": "events.json" }` (a string array, or an object of strings, nested), or `{ "kind": "ts-object", "path": "src/analytics/events.ts", "export": "EVENTS" }` (also `.tsx`, `.js`, `.mjs`; read statically, never imported: `export const EVENTS = { … }` of string literals, up to 3 levels). Reading a catalogue never runs project code. |
 | `events.known` | `[]` | Events sent on purpose but not in the catalogue: `[{ "name": "share_click", "reason": "…" }]`. |
 | `events.legacy` | `[]` | Events from older code: `[{ "prefix": "legacy_", "reason": "…" }]` or `[{ "name": "…", "reason": "…" }]`. |
@@ -101,10 +109,12 @@ Nothing in this section can widen what strict allows except `profile` with its s
   path inside the project is refused. A user with two-factor authentication cannot log in through the API: use a key.
 - The process environment wins over the dotenv file. Only the variables the config names are read from the file,
   and nothing is put into `process.env`.
-- `init --key` and `provision agent --apply` write the key to the dotenv file with mode 0600. Keep that file out of
-  git (`doctor` and `provision agent --apply` ask `git check-ignore`, so every ignore source counts: `.gitignore`
-  files, `.git/info/exclude` and your global excludes file; without git on the PATH they read `.gitignore` files and
-  `.git/info/exclude` themselves).
+- With `UMAMI_API_KEY` in the environment, `init` uses it without persisting it. To save a key, use
+  `--key-env NAME` with an exported variable. Passing a literal key in an argument may expose it in history.
+- `init` writes to `.env` only if the destination is outside Git or ignored and untracked, even with `--force`.
+  `provision agent --apply` uses the selected dotenv file. Its `--force` permits an unignored file but never
+  a tracked one. Both resolve symlinks before checking and replace the target atomically with mode 0600.
+  Install Git for full index and ignore handling. The fallback handles common local patterns and index formats.
 - Least privilege: a **view-only** user, member (`team-view-only`) of a team that owns only the configured websites.
   Umami keys have no scopes; the user's rights are the key's rights. `provision agent` sets this up.
 

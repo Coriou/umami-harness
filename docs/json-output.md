@@ -1,57 +1,48 @@
 # JSON output
 
-With `--json`, every command prints **exactly one JSON document on stdout**, on success and on failure, and nothing
-on stderr (a warning about a config chosen with `--config` is the one exception, and it is also in `warnings`).
-The document is the envelope `umami-harness.v1`. Its shape is part of the public contract: fields are only ever
-added within v1.
+With `--json`, read one document from stdout, including on failure. Use `npm run --silent` to avoid npm's
+banner. The `umami-harness.v1` envelope evolves by adding fields. Ignore fields you don't need.
 
 ## The envelope
 
-Success:
+Actual responses from this checkout, reformatted for space. `--version --json` works without a project.
 
 ```json
 {
   "schema": "umami-harness.v1",
   "ok": true,
-  "command": "traffic",
-  "generatedAt": "2026-12-11T20:57:31.112Z",
-  "harness": { "version": "0.1.0" },
-  "umami": { "flavor": "self-hosted", "baseUrl": "https://umami.example.com", "version": "3.5.1" },
-  "website": { "key": "site", "id": "11111111-2222-4333-8444-555555555555" },
-  "privacy": { "profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json" },
-  "data": { },
-  "warnings": [ ]
+  "command": "version",
+  "generatedAt": "2026-12-12T01:40:09.003Z",
+  "harness": {"version": "0.1.0"},
+  "umami": null,
+  "website": null,
+  "privacy": null,
+  "data": {"text": "umami-harness 0.1.0 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
+  "warnings": []
 }
 ```
 
-- `umami` is `null` for a command that runs without a config; `umami.version` is set by the commands that detect it
-  (`status`, `doctor`), else `null`.
-- `website` and `privacy` are `null` too for a command that runs without a config (`init`, `install-skill`, `doctor`
-  without one).
-- `privacy.affected` is true only when this answer used a capability the profile unlocks (see `docs/privacy.md`).
-
-Failure:
+With a strict project, `events --utm-source newsletter --json` exits 5 before contacting Umami.
 
 ```json
 {
   "schema": "umami-harness.v1",
   "ok": false,
   "command": "events",
-  "generatedAt": "…",
-  "harness": { "version": "0.1.0" },
-  "umami": { "flavor": "self-hosted", "baseUrl": "https://umami.example.com", "version": null },
-  "website": { "key": "site", "id": "…" },
-  "privacy": { "profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json" },
-  "error": {
-    "kind": "privacy_guard",
-    "code": "EVENTS_WITH_ACQUISITION",
-    "message": "events restricted by --utm-source would join events to how visitors arrived",
-    "fix": "read that audience's traffic with traffic, pages or sources (--utm-source works there)",
-    "exitCode": 5
-  },
+  "generatedAt": "2026-12-12T01:40:09.574Z",
+  "harness": {"version": "0.1.0"},
+  "umami": {"flavor": "self-hosted", "baseUrl": "http://127.0.0.1:13511", "version": null},
+  "website": {"key": "lab-shop", "id": "11111111-2222-4333-8444-555555555555"},
+  "privacy": {"profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json"},
+  "error": {"kind": "privacy_guard", "code": "EVENTS_WITH_ACQUISITION", "message": "events restricted by --utm-source would join events to how visitors arrived", "fix": "read that audience's traffic with traffic, pages or sources (--utm-source works there)", "exitCode": 5},
   "warnings": []
 }
 ```
+
+- `umami`, `website` and `privacy` can be null without a loaded configuration.
+- `umami.version` is an object with `value` and `source` when detected by `status` or `doctor`. Otherwise it is null.
+- `privacy.affected` means this answer used an [opt-in capability](privacy.md).
+- Check `warnings` even on success. Explicit configuration and retry notices appear there.
 
 `error` may also carry `status` (the HTTP status of Umami's answer), `rule` (the guard rule that refused, for
 `privacy_guard`) and `policy` (the project's `privacy.policyRef`, for `privacy_guard`).
@@ -148,6 +139,8 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 
 | Command | `data` |
 |---|---|
+| `help`, `--help` | `{ text, topic: null, commands: [{ name, summary }] }` or `{ text, topic, synopsis, options: [{ name, kind, value?, help }] }` for one command |
+| `--version` | `{ text, supportedUmami: { floor, tested, cloud } }` |
 | `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, leastPrivilege, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
 | `segments` | `{ meaning, segments: [{ id, name, type, match, filters, sessionPropertyFilters, applicable, refused?, refusedBy?, createdAt, updatedAt }] }` |
 | `traffic` | `{ period, hostnames, meaning, metrics: { visitors, visits, views, bounceRate, avgVisitSeconds, viewsPerVisit: Change }, series?: [{ date, views, visitors }], filter? }` (`series` is sparse: only the days with data, unlike `events --by day`, which lists every day) |

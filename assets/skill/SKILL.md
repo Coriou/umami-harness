@@ -7,9 +7,9 @@ metadata:
 
 # umami-harness
 
-## First rule: anonymous and aggregate only
+## Aggregate reads only
 
-This project reads Umami through `umami-harness`, which refuses per-visitor reads by construction:
+Use `umami-harness` for aggregate reads. The default strict profile refuses
 sessions, visitor or user ids, raw events, events joined to how visitors arrived (UTM, referrer,
 channel), replays, heatmaps. A refusal (`"kind": "privacy_guard"`, exit 5) **is the answer**, and every
 privacy refusal is exit 5 (a per-visitor command such as `sessions`, `sources --by city`, a flag value that
@@ -26,8 +26,8 @@ reads as one person's data); exit 2 is only a mistake in the command:
 {{RUN}} <command> [options]        # add --json for one JSON document on stdout
 ```
 
-Start with `doctor` when anything fails, then `status`. Every command takes `--json`, `--website KEY`
-(when the config lists several websites) and `--help`.
+Start with `doctor` when anything fails, then `status`. Use `help COMMAND --json` for accepted options.
+Select a website for a report with `--website KEY`. Doctor and provisioning cover all configured websites.
 
 ## Which command answers which question
 
@@ -45,10 +45,10 @@ Start with `doctor` when anything fails, then `status`. Every command takes `--j
 | An ad-hoc ordered funnel | `funnel --ordered --steps path:/pricing,event:signup_click,event:signup_done` |
 | Share of sessions reaching a page or an event | `goal --path PATH` or `goal --event NAME` |
 | Common paths through the site (rare ones withheld) | `journeys [--steps N] [--start STEP] [--end STEP]` |
-| Who is on the site now | `realtime` |
-| Does the analytics store anything personal? | `privacy [PERIOD]` |
+| How many visitors are active | `realtime` |
+| Which privacy checks need attention? | `privacy [PERIOD]` |
 | Who visited, which visitor did what, one person's sessions, city-level data | not available, by design: say so and stop |
-| Segments saved in the Umami UI; a segment's or a referrer's traffic | `segments`; `traffic\|pages\|sources --segment NAME` (or `--referrer D`, `--utm-source V`) |
+| Segments saved in the Umami UI; a segment's or a referrer's traffic | `segments`; `traffic\|pages\|sources --segment NAME` (or `--referrer D`, `--utm-source V`, `--utm-medium V`, `--utm-campaign V`) |
 
 `PERIOD` is `--days N` (the last N days to now, compared with the N days before) or `--from YYYY-MM-DD --to
 YYYY-MM-DD` (calendar days in the website's timezone, inclusive). Without it: the website's `defaultDays`
@@ -62,13 +62,13 @@ YYYY-MM-DD` (calendar days in the website's timezone, inclusive). Without it: th
 - `--values` reads a property's values only when the project allow-listed it (`events.valueProperties`)
   and its name does not read as an identifier or an acquisition source. Values that look like an
   e-mail, a phone number or a long opaque id (UUID, hash, token) come back as `(withheld)`, in pages and
-  sources too; ordinary slugs, event names and hostnames are never withheld.
-- `funnel`, `goal`, `journeys` are Umami's report engines asked ad hoc (nothing is saved in Umami):
-  sessions or visits counted, never rows. A journey followed by fewer than 5 visits is withheld.
-- `events`, `funnel`, `goal`, `journeys`, `realtime` with `--segment`, `--referrer` or `--utm-source` are
+  sources too. These are heuristics. Never infer someone’s identity from a small count.
+- `funnel` compares independent counts. `funnel --ordered` measures ordered sessions. On PostgreSQL
+  the hostname and audience filters apply to the first step. Rare journeys are withheld.
+- `events`, `funnel`, `goal`, `journeys`, `realtime` with a segment, referrer or UTM filter are
   refused under the strict profile: that would join events to how visitors arrived.
 - `realtime`'s top pages and referrers count every event, not only pageviews.
-- Visit duration is not comparable across Umami 3.4 and 3.5 (3.5.1 counts custom events in a visit's span).
+- Check version changes before comparing filtered bounce rates, visit durations or ordered funnels.
 - Dated notes printed under an answer (`· 2026-01-01: …`) are the project's own caveats for that period.
 
 ## Output and exit codes
@@ -88,6 +88,6 @@ Mention it when you report numbers that used it.
 
 ## The credential
 
-The key belongs to a view-only Umami user that sees only this project's websites (`provision agent`, run
+Use a key belonging to a view-only Umami user that sees only this project's websites (`provision agent`, run
 by the owner with the admin password, sets that up; `provision check` proves it). Never ask for the
 admin password to get numbers; if the key is missing, say so and stop.

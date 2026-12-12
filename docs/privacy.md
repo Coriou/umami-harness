@@ -1,18 +1,13 @@
 # Privacy: what umami-harness reads, and what it refuses
 
-umami-harness gives an agent a view of a website's Umami statistics that is **anonymous and aggregate by
-construction**. This page is the full model: the threat it addresses, the two profiles, every guard rule, and what
-the tool does not (and cannot) guarantee.
+The CLI and library expose aggregate reports. The request guard limits which endpoints and filters they
+can use. The response sanitizer restricts which fields reach reports. Neither can guarantee anonymity
+for a small group or prevent someone from using an API key in another client.
 
 ## Threat model
 
-Umami's API can hand out far more than audience counts. With an ordinary user's credential it serves per-visitor
-session rows and their activity, raw event rows, the values stored with `identify()`, identified-user ids, session
-replays, heatmaps, and conversions joined to how each visitor arrived. Umami's own MCP server (since 3.4.0) exposes
-all of that to an agent.
-
-Reading those from an agent turns audience measurement into tracking, and it can move a site out of the
-consent-exempt analytics many sites rely on. The harness addresses three risks:
+Umami credentials can allow access to session histories, identified visitors and recordings. This project
+addresses three risks when agents and scripts use the harness.
 
 1. **An agent asks for what it should not see.** It cannot: every request goes through one function
    (`client/http.ts`), which checks it against the active profile's allow-list **before** anything is sent.
@@ -21,17 +16,17 @@ consent-exempt analytics many sites rely on. The harness addresses three risks:
    realtime's per-visitor event list, `/api/me`'s echoed token, share ids, owner ids and rare journeys are dropped;
    personal-looking values (an e-mail, a phone number or a token in a path, a referrer, an event value or a segment
    filter) are withheld; identified-user ids are reduced to a count.
-3. **Someone widens the view by accident.** A wider profile exists (`attribution`), but only the project owner can
-   select it, in the config file, with an exact acknowledgement sentence. No flag, no environment variable and no
-   library option selects a profile. Every answer under a wider profile says so.
+3. **Someone widens the view by accident.** The `attribution` profile needs an exact acknowledgement
+   in a config file. Anyone able to change or select that file can change policy. Review config changes,
+   `--config` paths and `UMAMI_HARNESS_CONFIG` before using a credential in an unfamiliar checkout.
 
 The guard is in the **client**. It does not stop someone from using the same key with another tool. That is why the
 credential should be least-privilege: a view-only user in a team that owns only your website(s).
-`umami-harness provision agent` sets that up, and `umami-harness doctor` and `provision check` prove it.
+`umami-harness provision agent` sets that up, and `provision check` verifies access using the admin account.
 
 ## The strict profile (the default)
 
-Anonymous aggregates only:
+The strict profile allows the following aggregate reads.
 
 | Offered | Refused, and why |
 |---|---|
@@ -44,7 +39,7 @@ Anonymous aggregates only:
 | Realtime: active visitors and the last 30 minutes' totals | Events joined to how visitors arrived (conversion attribution) |
 | A privacy audit of what the Umami instance stores | Any write (the login POST aside) |
 
-Events and acquisition are kept apart: `--referrer`, `--utm-source` and `--segment` work on `traffic`, `pages` and
+Events and acquisition are kept apart: `--referrer`, `--utm-source`, `--utm-medium`, `--utm-campaign` and `--segment` work on `traffic`, `pages` and
 `sources`, and are refused on `events`, `funnel`, `goal`, `journeys` and `realtime` (`EVENTS_WITH_ACQUISITION`)
 before any request.
 
@@ -65,7 +60,7 @@ What it changes in the commands:
 
 - New command `attribution`: `(--event NAME | --path PATH) [--model first-click|last-click]`. Under strict it is
   refused (`PROFILE_REQUIRED`) and its fix quotes the sentence below.
-- `--segment`, `--referrer` and `--utm-source` are accepted on `events` (the list and `--by day`; not `--event`,
+- `--segment`, `--referrer`, `--utm-source`, `--utm-medium` and `--utm-campaign` are accepted on `events` (the list and `--by day`; not `--event`,
   `--values`, `--by page` or `--page`), `funnel` (both forms), `goal` and `journeys`. `realtime` still refuses them.
 - **Small-count suppression.** In any answer that used the unlock, every count of event occurrences, sessions or
   visitors from 1 to `minCount - 1` (default 5; `privacy.minCount` may only raise it) becomes `null`, with
@@ -192,7 +187,7 @@ Beyond the request guard:
     show; `lead_0612345678` shows too: a bare number in a name is the site's naming). This covers `events`,
     `events --by day`, `events --event`, `privacy`'s findings and `doctor`'s hostnames. A property name withheld this
     way is reported by `privacy` as an identifier-like property;
-  - flags: such a value in `--page`, `--path`, `--start`, `--end`, `--steps`, `--referrer` or `--utm-source` is a
+  - flags: such a value in `--page`, `--path`, `--start`, `--end`, `--steps`, `--referrer`, `--utm-source`, `--utm-medium` or `--utm-campaign` is a
     `PERSONAL_VALUE` refusal on every command (exit 5, the value never echoed); a funnel filter with one is refused;
     a segment whose filter value is withheld is not applied.
   An event catalogue may not list a name holding an e-mail address or a phone number, so a catalogued event is never
@@ -207,15 +202,16 @@ Beyond the request guard:
 
 ## What strict guarantees, and what it does not
 
-It guarantees that, through this tool, with any profile:
+Analytics reads use the active request allow-list. The HTTP client refuses redirects. The strict profile
+blocks event reports filtered by acquisition. The admin-only `provision` command has a separate allow-list.
 
-- no request outside the active profile's allow-list reaches Umami;
-- no per-visitor row, identified-user id, replay or heatmap is ever requested;
-- no credential appears in any output (every output is scrubbed of the secrets in use), and the credential is never
-  sent to another host (redirects are refused);
-- under strict, no answer joins events to how visitors arrived.
+Two aggregate APIs return extra data to the client. Umami sends recent events with realtime statistics
+and distinct identifier labels with `/metrics?type=distinctId` during the privacy audit. The sanitizer
+drops the event list and reduces the identifier rows to a count before reports see either. A custom
+`fetch` implementation, network recorder or proxy can see those raw replies and the credential.
+Use trusted transport and avoid logging bodies and headers.
 
-It does not guarantee:
+The guard cannot guarantee the following.
 
 - what the key itself can do elsewhere. Use a least-privilege key (`provision agent`, then `doctor`).
 - that aggregates cannot be combined into something finer by someone with outside knowledge. Very small websites
@@ -233,5 +229,12 @@ It does not guarantee:
   describe that visitor. Small sites can turn it off: `"privacy": { "disabledCommands": ["realtime"] }`.
 - that your Umami instance collects only what you meant. The `privacy` command audits that: identified sessions,
   session properties, identifier-like and acquisition-like event properties, the recorder, non-production hostnames.
-- legal compliance. Whether your analytics need consent is a question for your own counsel; the tool keeps its own
-  reads anonymous and tells you what your instance stores.
+- legal compliance. Whether your analytics need consent is a question for your own counsel; the tool reports only the checks described here.
+
+## Cleaning up stored data
+
+Stop the tracker or integration sending the unwanted fields first. Run `privacy` for a recent, explicit
+date range and verify the source change. Ask the instance owner to review historical data, retention
+settings and backups before choosing a cleanup procedure. The harness has no delete operation.
+Rerun the whole-history audit after cleanup. If `complete` is false, use the finding to narrow the time
+range or investigate a row limit. A clean recent interval says nothing about older records.

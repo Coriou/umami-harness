@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
 commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
 
+## Unreleased
+
+- Filter by UTM medium and campaign. Discover commands, options and supported versions with JSON help and version output.
+- Enforce file-backed policy and check filter values and period bounds before sending analytics requests.
+  Report withheld counts as nullable in TypeScript.
+- Reject malformed aggregate responses. Avoid double counting capped property lists and false zeroes in event and source comparisons.
+- Check credential destinations before setup. Keep token files private and verify the config just written.
+- Preserve whole local days across clock changes and separate 24-hour views from configurable freshness checks.
+
 ## [0.1.0] - 2026-12-12
 
 Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
