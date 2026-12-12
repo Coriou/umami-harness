@@ -68,6 +68,13 @@ describe("readCatalogue: every source kind", () => {
     expect((await readCatalogue({ kind: "json", path: "b.json" }, dir)).names).toEqual(["c"]);
   });
 
+  it("json: an object of strings, nested, as docs/configuration.md says (grouped by page or feature)", async () => {
+    writeFileSync(join(dir, "o.json"), '{ "site": { "nav": "cta", "out": "outbound" }, "game": { "play": "game-play" }, "share": "share" }');
+    writeFileSync(join(dir, "oe.json"), '{ "events": { "site": { "nav": "cta" }, "x": "x" } }');
+    expect((await readCatalogue({ kind: "json", path: "o.json" }, dir)).names).toEqual(["cta", "outbound", "game-play", "share"]);
+    expect((await readCatalogue({ kind: "json", path: "oe.json" }, dir)).names).toEqual(["cta", "x"]);
+  });
+
   it("a .mjs or .js catalogue is read statically, never imported: its code does not run", async () => {
     mkdirSync(join(dir, "m"), { recursive: true });
     writeFileSync(join(dir, "m", "events.mjs"), 'globalThis.__catalogueRan = true;\nexport const EVENTS = {\n  g: { x: "g_x", y: "g_y" },\n  z: "z",\n};\n');

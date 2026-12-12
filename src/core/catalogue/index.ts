@@ -21,7 +21,7 @@ export interface Catalogue {
 
 const FIX: Record<CatalogueSource["kind"], string> = {
   none: "",
-  json: 'the file must hold ["a","b"] or { "events": ["a","b"] }',
+  json: 'the file must hold ["a","b"], { "events": ["a","b"] } or an object whose leaves are event names (nested up to 3 levels)',
   "ts-object": 'keep the catalogue a plain object of string literals (nested up to 3 levels), or use kind "json"',
 };
 
@@ -62,8 +62,10 @@ export async function readCatalogue(source: CatalogueSource, root: string): Prom
   try {
     if (source.kind === "json") {
       const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
-      const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? (raw as { events?: unknown }).events : undefined;
-      if (!Array.isArray(list)) throw new Error('not ["a","b"] or { "events": ["a","b"] }');
+      // ["a"], { "events": ["a"] or { … } }, or an object of strings nested up to 3 levels (grouped by feature).
+      const events = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as { events?: unknown }).events : undefined;
+      const list = events && typeof events === "object" ? events : raw;
+      if (!list || typeof list !== "object") throw new Error('not ["a","b"], { "events": ["a","b"] } or an object of strings');
       return { names: checkNames(flattenCatalogue(list, source.path), source.path), kind: "json" };
     }
     if (source.kind !== "ts-object") throw new Error(`unknown kind "${String((source as { kind?: unknown }).kind)}" (a config never runs project code)`);
