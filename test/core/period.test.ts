@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HarnessError } from "../../src/errors.js";
-import { DAY_SERIES_WINDOW_DAYS, dayWindows, daysOf, isoRange, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs, wholePastDays } from "../../src/core/period.js";
+import { DAY_SERIES_WINDOW_DAYS, addYears, bucketOf, bucketWindows, dayWindows, daysOf, isoRange, isoWeek, localDate, periodOf, resolvePeriod, startOfDay, tzOffsetMs, weekStart, wholePastDays } from "../../src/core/period.js";
 
 const NOW = Date.parse("2026-12-08T11:00:00Z");
 const DAY = 86_400_000;
@@ -48,7 +48,7 @@ describe("periods", () => {
     };
     bad(() => resolvePeriod({ from: "2026-12-02", to: "2026-12-01", now: NOW, tz: P }), "is after --to");
     bad(() => resolvePeriod({ from: "2026-12-01", now: NOW, tz: P }), "--from and --to go together");
-    bad(() => resolvePeriod({ days: 7, from: "2026-12-01", to: "2026-12-02", now: NOW, tz: P }), "not both");
+    bad(() => resolvePeriod({ days: 7, from: "2026-12-01", to: "2026-12-02", now: NOW, tz: P }), "give one of --days, --from/--to, --week or --month");
     bad(() => startOfDay("2026-02-30", P), "not a calendar date");
     bad(() => startOfDay("1/12/2026", P), "not a date");
     bad(() => resolvePeriod({ days: 0, now: NOW, tz: P }), "--days must be an integer from 1 to 730");
@@ -195,5 +195,126 @@ describe("partialDays (GLOBAL-B S2)", () => {
     expect(partialDays({ startAt: whole.startAt + 3_600_000, endAt: whole.endAt }, tz)).toEqual(["2026-12-01"]);
     expect(partialDays({ startAt: whole.startAt + 3_600_000, endAt: whole.endAt - 3_600_000 }, tz)).toEqual(["2026-12-01", "2026-12-07"]);
     expect(partialDays({ startAt: whole.startAt + 1, endAt: whole.startAt + 2 }, tz)).toEqual(["2026-12-01"]);
+  });
+});
+
+describe("calendar periods: --week, --month, --compare year", () => {
+  // NOW is Tuesday 2026-12-08 12:00 in Paris: ISO week 2026-W50.
+  it("ISO weeks: Monday to Sunday, the year that owns the Thursday", () => {
+    expect(isoWeek("2026-12-07")).toBe("2026-W50");
+    expect(isoWeek("2026-12-13")).toBe("2026-W50");
+    expect(isoWeek("2027-01-01")).toBe("2026-W53");
+    expect(isoWeek("2021-01-03")).toBe("2020-W53");
+    expect(isoWeek("2024-12-30")).toBe("2025-W01");
+    expect(weekStart("2026-12-13")).toBe("2026-12-07");
+    expect(addYears("2024-02-29", -1)).toBe("2023-02-28");
+    expect(addYears("2026-12-08", -1)).toBe("2025-12-08");
+  });
+
+  it("--week last is the last whole week; its previous period is the week before", () => {
+    const p = resolvePeriod({ week: "last", now: NOW, tz: P });
+    expect(p.current).toEqual({ startAt: startOfDay("2026-11-30", P), endAt: startOfDay("2026-12-07", P) - 1 });
+    expect(p.previous).toEqual({ startAt: startOfDay("2026-11-23", P), endAt: startOfDay("2026-11-30", P) - 1 });
+    expect(p).toMatchObject({ days: 7, unit: "week", label: "week 2026-W49, 2026-11-30 → 2026-12-06 (Europe/Paris)" });
+    expect(p.partial).toBeUndefined();
+    expect(resolvePeriod({ week: "2026-W49", now: NOW, tz: P })).toEqual(p);
+    expect(resolvePeriod({ week: "2026-W01", now: NOW, tz: P }).current.startAt).toBe(startOfDay("2025-12-29", P));
+  });
+
+  it("the current week or month runs to now and compares the same elapsed time", () => {
+    const w = resolvePeriod({ week: "2026-W50", now: NOW, tz: P });
+    expect(w.current).toEqual({ startAt: startOfDay("2026-12-07", P), endAt: NOW });
+    expect(w.previous).toEqual({ startAt: startOfDay("2026-11-30", P), endAt: startOfDay("2026-11-30", P) + (NOW - startOfDay("2026-12-07", P)) });
+    expect(w).toMatchObject({ partial: true, days: 2, label: "week 2026-W50, 2026-12-07 → 2026-12-13 (Europe/Paris), to 2026-12-08 12:00, compared with the same elapsed time" });
+    const m = resolvePeriod({ month: "2026-12", now: NOW, tz: P });
+    expect(m.previous.startAt).toBe(startOfDay("2026-11-01", P));
+    expect(m.previous.endAt - m.previous.startAt).toBe(NOW - startOfDay("2026-12-01", P));
+    expect(m.days).toBe(8);
+  });
+
+  it("--month last and YYYY-MM: whole calendar months, compared with the whole month before", () => {
+    const p = resolvePeriod({ month: "last", now: NOW, tz: P });
+    expect(p.current).toEqual({ startAt: startOfDay("2026-11-01", P), endAt: startOfDay("2026-12-01", P) - 1 });
+    expect(p.previous).toEqual({ startAt: startOfDay("2026-10-01", P), endAt: startOfDay("2026-11-01", P) - 1 });
+    expect(p).toMatchObject({ days: 30, unit: "month", label: "month 2026-11, 2026-11-01 → 2026-11-30 (Europe/Paris)" });
+    const march = resolvePeriod({ month: "2026-03", now: NOW, tz: P });
+    expect(march.previous).toEqual({ startAt: startOfDay("2026-02-01", P), endAt: startOfDay("2026-03-01", P) - 1 });
+    expect(resolvePeriod({ month: "last", now: Date.parse("2026-01-15T12:00:00Z"), tz: P }).label).toContain("month 2025-12");
+  });
+
+  it("--compare year: the same days a year earlier (52 weeks for a week, so weekdays line up)", () => {
+    const m = resolvePeriod({ month: "2026-11", compare: "year", now: NOW, tz: P });
+    expect(m.previous).toEqual({ startAt: startOfDay("2025-11-01", P), endAt: startOfDay("2025-12-01", P) - 1 });
+    expect(m).toMatchObject({ compare: "year", label: "month 2026-11, 2026-11-01 → 2026-11-30 (Europe/Paris); compared with 2025-11-01 → 2025-11-30 (a year earlier)" });
+    const w = resolvePeriod({ week: "2026-W49", compare: "year", now: NOW, tz: P });
+    expect(w.previous).toEqual({ startAt: startOfDay("2025-12-01", P), endAt: startOfDay("2025-12-08", P) - 1 });
+    expect(w.label).toContain("(52 weeks earlier)");
+    const leap = resolvePeriod({ from: "2024-02-29", to: "2024-02-29", compare: "year", now: NOW, tz: P });
+    expect(leap.previous).toEqual({ startAt: startOfDay("2023-02-28", P), endAt: startOfDay("2023-03-01", P) - 1 });
+    const rolling = resolvePeriod({ days: 7, compare: "year", now: NOW, tz: P });
+    expect(rolling.previous).toEqual({ startAt: Date.parse("2025-12-01T11:00:00Z"), endAt: Date.parse("2025-12-08T11:00:00Z") });
+    expect(rolling.label).toBe("last 7 day(s), to 2026-12-08 12:00 (Europe/Paris); compared with the same days a year earlier");
+    // --compare previous is the default, spelled out.
+    expect(resolvePeriod({ month: "2026-11", compare: "previous", now: NOW, tz: P })).toEqual(resolvePeriod({ month: "2026-11", now: NOW, tz: P }));
+  });
+
+  it("refuses conflicting, malformed and future calendar periods", () => {
+    const bad = (f: () => unknown, msg: string) => {
+      expect(f).toThrow(HarnessError);
+      expect(f).toThrow(msg);
+    };
+    bad(() => resolvePeriod({ week: "last", days: 7, now: NOW, tz: P }), "give one of --days, --from/--to, --week or --month");
+    bad(() => resolvePeriod({ week: "last", month: "last", now: NOW, tz: P }), "give one of");
+    bad(() => resolvePeriod({ month: "2026-11", from: "2026-11-01", to: "2026-11-02", now: NOW, tz: P }), "give one of");
+    bad(() => resolvePeriod({ week: "2025-W53", now: NOW, tz: P }), "--week takes last or an ISO week such as 2026-W49");
+    bad(() => resolvePeriod({ week: "2026-W00", now: NOW, tz: P }), "--week takes");
+    bad(() => resolvePeriod({ week: "2026-49", now: NOW, tz: P }), "--week takes");
+    bad(() => resolvePeriod({ week: "2026-W51", now: NOW, tz: P }), "--week 2026-W51 starts after today (2026-12-08, Europe/Paris)");
+    bad(() => resolvePeriod({ month: "2026-13", now: NOW, tz: P }), "--month takes last or a month such as 2026-11");
+    bad(() => resolvePeriod({ month: "2027-01", now: NOW, tz: P }), "--month 2027-01 starts after today");
+    bad(() => resolvePeriod({ month: "2026-11", compare: "week" as never, now: NOW, tz: P }), "--compare takes previous or year");
+    expect(() => periodOf({ week: "2026-W53" }, { now: NOW, tz: P, defaultDays: 28 })).toThrow("starts after today");
+  });
+
+  it("periodOf takes week, month and compare; a resolved period keeps compare and unit, nothing else", () => {
+    const o = { now: NOW, tz: P, defaultDays: 28 };
+    expect(periodOf({ month: "last", compare: "year" }, o)).toEqual(resolvePeriod({ month: "last", compare: "year", ...o }));
+    expect(periodOf({ days: 7, compare: "year" }, o).compare).toBe("year");
+    const r = resolvePeriod({ week: "last", compare: "year", ...o });
+    expect(periodOf({ ...r, extra: 1 } as never, o)).toEqual(r);
+    expect(periodOf({ ...r, compare: "sideways", unit: "fortnight" } as never, o)).not.toHaveProperty("compare");
+  });
+
+  it("wholePastDays keeps the period's comparison rule", () => {
+    const o = { now: NOW, tz: P };
+    const lastMonth = resolvePeriod({ month: "last", ...o });
+    expect(wholePastDays(lastMonth, o)).toBe(lastMonth);
+    const yoy = resolvePeriod({ month: "last", compare: "year", ...o });
+    expect(wholePastDays(yoy, o)).toBe(yoy);
+    // This month so far: the whole days to yesterday, compared with the same days of the month before.
+    const thisMonth = wholePastDays(resolvePeriod({ month: "2026-12", ...o }), o);
+    expect(thisMonth.current).toEqual({ startAt: startOfDay("2026-12-01", P), endAt: startOfDay("2026-12-08", P) - 1 });
+    expect(thisMonth.previous).toEqual({ startAt: startOfDay("2026-11-01", P), endAt: startOfDay("2026-11-08", P) - 1 });
+    const rollingYear = wholePastDays(resolvePeriod({ days: 7, compare: "year", ...o }), o);
+    expect(rollingYear.previous).toEqual({ startAt: startOfDay("2025-12-01", P), endAt: startOfDay("2025-12-08", P) - 1 });
+    expect(rollingYear.label).toContain("compared with 2025-12-01 → 2025-12-07 (a year earlier)");
+  });
+});
+
+describe("bucketWindows: --by week and --by month", () => {
+  it("splits at local Mondays or 1sts, flags the buckets the range covers in part", () => {
+    const r = { startAt: startOfDay("2026-11-04", P) + 3_600_000, endAt: startOfDay("2026-11-30", P) - 1 };
+    const weeks = bucketWindows(r, P, "week");
+    expect(weeks.map((b) => [b.date, b.days, b.partial])).toEqual([["2026-11-02", 5, true], ["2026-11-09", 7, false], ["2026-11-16", 7, false], ["2026-11-23", 7, false]]);
+    expect(weeks[0]?.startAt).toBe(r.startAt);
+    expect(weeks[1]).toMatchObject({ startAt: startOfDay("2026-11-09", P), endAt: startOfDay("2026-11-16", P) - 1 });
+    const months = bucketWindows({ startAt: startOfDay("2026-10-01", P), endAt: NOW }, P, "month");
+    expect(months.map((b) => [b.date, b.days, b.partial])).toEqual([["2026-10-01", 31, false], ["2026-11-01", 30, false], ["2026-12-01", 8, true]]);
+    expect(months[2]?.endAt).toBe(NOW);
+    // Across the October clock change, a week bucket is 7 local days (169 hours).
+    const dst = bucketWindows({ startAt: startOfDay("2026-10-19", P), endAt: startOfDay("2026-11-02", P) - 1 }, P, "week");
+    expect((dst[0]?.endAt ?? 0) - (dst[0]?.startAt ?? 0) + 1).toBe(169 * 3_600_000);
+    expect(bucketOf("2026-12-13", "week")).toBe("2026-12-07");
+    expect(bucketOf("2026-12-13", "month")).toBe("2026-12-01");
   });
 });
