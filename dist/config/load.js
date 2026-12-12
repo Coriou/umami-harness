@@ -11,6 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { HarnessError, configError } from "../errors.js";
 import { readDotenv } from "./dotenv.js";
 import { displayPath, isInside, protectedRoots, tokenCachePath } from "./paths.js";
+import { realTarget } from "./private-file.js";
 import { CONFIG_FILE } from "./spec.js";
 import { parseConfigJson, validateConfig } from "./validate.js";
 /** The process environment (the one place the library reads it, besides the CLI entry). */
@@ -38,6 +39,14 @@ export function findConfig(o = {}) {
         dir = dirname(dir);
     }
 }
+// Only immutable snapshots read by this module can carry project policy into connect().
+const fromDisk = new WeakSet();
+export function checkedSnapshot(snapshot) {
+    if (fromDisk.has(snapshot))
+        return snapshot;
+    validateConfig(snapshot.config, snapshot.display); // keep field-specific diagnostics
+    throw configError("CONFIG_INVALID", "connect needs an unmodified snapshot of the config file", "pass the result of loadConfig() directly, or use configPath");
+}
 /** Read, parse and validate a config file. */
 export function loadConfigFile(file, o = {}) {
     const cwd = resolve(o.cwd ?? process.cwd());
@@ -50,7 +59,9 @@ export function loadConfigFile(file, o = {}) {
         throw configError("CONFIG_NOT_FOUND", `cannot read ${display} (${e.code ?? "error"})`, "check the file's permissions");
     }
     const config = validateConfig(parseConfigJson(text, display), display);
-    return Object.freeze({ config, file, root: dirname(file), display, discovered: o.discovered ?? true });
+    const snapshot = Object.freeze({ config, file, root: dirname(file), display, discovered: o.discovered ?? true });
+    fromDisk.add(snapshot);
+    return snapshot;
 }
 /** Find and load the config. Throws HarnessError (kind config). */
 export function loadConfig(o = {}) {
@@ -90,7 +101,8 @@ export function credentialEnv(loaded, o = {}) {
 }
 /** The token cache path, refused inside the project or any checkout of its repository. */
 export function tokenCacheFor(loaded, env = processEnv()) {
-    const { path, fromEnv } = tokenCachePath(env);
+    const { path: file, fromEnv } = tokenCachePath(env);
+    const path = realTarget(file);
     const inside = protectedRoots(loaded.root).find((r) => isInside(r, path));
     if (inside) {
         throw new HarnessError({

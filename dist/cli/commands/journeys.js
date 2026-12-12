@@ -18,7 +18,7 @@ export const journeys = {
         const o = args.opts;
         for (const k of ["start", "end"]) {
             const v = o[k];
-            refusePersonal(`--${k}`, v, v?.startsWith("/") ? "value" : "name");
+            refusePersonal(`--${k}`, v, v && (v.startsWith("/") || v.startsWith("*/")) ? "value" : "name");
             if (v !== undefined && !isAnyStep(v))
                 throw usageError("BAD_VALUE", `--${k} takes a site path or an event name (got "${v}")`);
         }

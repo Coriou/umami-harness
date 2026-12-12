@@ -4,8 +4,6 @@
  */
 import * as nodeFs from "node:fs";
 type Fs = Pick<typeof nodeFs, "lstatSync" | "readlinkSync" | "readFileSync" | "statSync" | "writeFileSync" | "chmodSync" | "renameSync" | "unlinkSync">;
-/** The real file behind `file` (following symlinks, a dangling one too), or `file` itself. */
-export declare function realTarget(file: string, fs?: Fs): string;
 /** Whether the file has a `name=` line: true / false, or null when the file does not exist. */
 export declare function hasEnvLine(file: string, name: string, fs?: Fs): boolean | null;
 export interface EnvWrite {

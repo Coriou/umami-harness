@@ -120,6 +120,40 @@ export const RULES = Object.freeze([
         },
     },
     {
+        id: "personal-filter",
+        profiles: ALL,
+        refuses: "personal-looking page paths, acquisition and audience filters, goal and attribution conversions, funnel and journey steps",
+        check(req, ctx) {
+            const check = (v, name = false, context) => {
+                if (name ? nameLooksPersonal(v) : looksPersonal(v, context)) {
+                    throw refusal("personal-filter", "PERSONAL_VALUE", req, "the filter looks like personal data", ctx.profile.name);
+                }
+            };
+            for (const [k, raw] of Object.entries(req.query)) {
+                const base = baseOf(k);
+                if (!ctx.profile.filterNames.includes(base))
+                    continue;
+                const value = String(raw).replace(/^(?:eq|neq|c|dnc|re|nre)\./, "");
+                for (const part of value.split(","))
+                    check(part, base === "hostname", base);
+            }
+            if (isGoal(req))
+                check(req.query.value, req.query.type === "event");
+            if (isAttribution(req))
+                check(req.query.step, req.query.type === "event");
+            if (isJourney(req)) {
+                for (const v of [req.query.startStep, req.query.endStep])
+                    check(v, !PATH_STEP.test(String(v)));
+            }
+            if (isFunnel(req)) {
+                const steps = parseSteps(req.query);
+                if (Array.isArray(steps))
+                    for (const step of steps)
+                        check(step?.value, step?.type === "event");
+            }
+        },
+    },
+    {
         id: "acquisition-on-events",
         profiles: ALL,
         refuses: "an acquisition key (referrer, channel, UTM…) on an event-scoped endpoint, or with type=event / an event filter (conversion attribution)",

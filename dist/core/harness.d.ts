@@ -1,7 +1,7 @@
 /**
  * `connect()`: one website of one Umami instance, read through the guarded client under the config's privacy
  * profile. The CLI is a thin layer over this. A caller cannot pick a profile except through a validated config:
- * a config passed in is validated again.
+ * a supplied snapshot must be the frozen result of loadConfig().
  */
 import { type ClientAuth } from "../client/http.js";
 import { type Env } from "../config/load.js";
@@ -9,10 +9,9 @@ import { type LoadedConfig, type WebsiteConfig } from "../config/types.js";
 import { type ProfileName } from "../privacy/profiles.js";
 import type { AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "../report/build.js";
 import { type PeriodInput } from "./period.js";
-export type Filter = {
+import { type DirectFilter } from "./segments.js";
+export type Filter = DirectFilter & {
     segment?: string;
-    referrer?: string[] | string;
-    utmSource?: string[] | string;
 };
 export type HostChoice = "production" | "all";
 /** How an answer relates to the privacy profile (the envelope's `privacy`, and `data.filter.privacy`). */
@@ -28,6 +27,7 @@ export declare function checkBreakdown(by: string): asserts by is Breakdown;
 export interface ConnectOptions {
     cwd?: string;
     configPath?: string;
+    /** The original, immutable result of loadConfig(). */
     config?: LoadedConfig;
     website?: string;
     env?: Env;

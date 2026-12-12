@@ -18,6 +18,5 @@ export interface CliDeps {
     /** Asks a question on a terminal (init). The CLI entry sets it when stdin and stdout are TTYs. */
     prompt?: Prompt;
 }
-/** The command word: the first argument that is neither an option nor a global option's value. */
 export declare function commandName(argv: readonly string[]): string | null;
 export declare function runCli(argv: string[], deps?: CliDeps): Promise<number>;

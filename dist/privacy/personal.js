@@ -1,3 +1,4 @@
+import { HarnessError } from "../errors.js";
 /** What replaces a value the harness will not show (a personal-looking value, a filter value it never applies). */
 export const WITHHELD = "(withheld)";
 /*
@@ -21,6 +22,7 @@ const isbn10 = (m) => {
 const octets = (m) => m.split(/[-.]/).every((o) => Number(o) <= 255);
 /** Digit runs that read as phone-like but are dates, times, IPv4 addresses or ISBNs; blanked before the phone rules. */
 const NOT_PHONE = [
+    [/(?<=\/versions?\/)\d{1,4}\.\d{1,4}\.\d{1,4}(?=\/|$)/gi], // explicit version path
     [/(?<![0-9])\d{4}[-./_]\d{1,2}[-./_]\d{1,2}(?![0-9])/g], // 2026-12-11, 2026.12.11
     [/(?<![0-9])\d{1,2}[-./_]\d{1,2}[-./_]\d{4}(?![0-9])/g], // 11-12-2026
     [/(?<![0-9])\d{1,2}:\d{2}(?::\d{2})?(?![0-9])/g], // 10:30:00
@@ -120,13 +122,14 @@ function hasRandomToken(s) {
     }
     return false;
 }
-/** Percent-decodes the valid `%XX` sequences of `s` (a malformed one is left as it is). */
+/** Percent-decodes the valid `%XX` sequences of `s`. */
 const decodeOnce = (s) => s.replace(/(?:%[0-9A-Fa-f]{2})+/g, (m) => {
     try {
         return decodeURIComponent(m);
     }
     catch {
-        return m;
+        // An invalid UTF-8 byte must not hide valid escapes in the same run.
+        return Buffer.from(m.replaceAll("%", ""), "hex").toString("utf8");
     }
 });
 /**
@@ -173,4 +176,18 @@ export function nameLooksPersonal(v) {
     if (String(v ?? "").length > MAX_READ)
         return true;
     return readings(v).some((s) => EMAIL.test(s) || hasPhone(s));
+}
+/**
+ * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
+ * exit 5, like every other one; the value is not echoed. `name`: an event name, which the site chose, so only an
+ * e-mail address or a phone number is refused (a digit, a date, a long number or a long name is ordinary naming).
+ */
+export function refusePersonal(flag, value, kind = "value", context) {
+    if (value === undefined || !(kind === "name" ? nameLooksPersonal(value) : looksPersonal(value, context)))
+        return;
+    throw new HarnessError({
+        kind: "privacy_guard", code: "PERSONAL_VALUE",
+        message: `${flag} looks like personal data (an e-mail address, a phone number or a long identifier): umami-harness never asks Umami about one person`,
+        fix: "this is the answer, not a syntax error: ask about a page or an event name instead",
+    });
 }

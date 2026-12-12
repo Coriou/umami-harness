@@ -34,13 +34,8 @@ export function dailySeries(pageviews) {
     }
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
-/**
- * What the traffic numbers mean, measured on identical data sent to 3.4.1 and 3.5.1 labs and read in Umami's
- * getWebsiteStats SQL: both count a visit only when it holds a pageview, and a bounce as a one-pageview visit
- * without a custom event; a visit's span runs over its pageviews only on 3.4.x under a hostname filter, and over
- * every event, custom ones included, on 3.5.x.
- */
-export const TRAFFIC_MEANING = "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade";
+/** PostgreSQL applies event filters differently between the two tested versions. */
+export const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.";
 export function buildTraffic({ period, hosts, current, previous, pageviews = null }) {
     const c = trafficMetrics(current);
     const p = trafficMetrics(previous);
@@ -83,6 +78,8 @@ export const BREAKDOWNS = Object.freeze({
     os: { type: "os", label: "operating systems" },
     language: { type: "language", label: "languages" },
 });
+for (const dimension of Object.values(BREAKDOWNS))
+    Object.freeze(dimension);
 export const SOURCE_DEFAULT = Object.freeze(["channel", "referrer", "utm-source", "utm-medium", "utm-campaign"]);
 export const isBreakdown = (s) => Object.hasOwn(BREAKDOWNS, s);
 const rowsOf = (x) => (Array.isArray(x) ? x : []);
@@ -113,8 +110,14 @@ export function classifyUncatalogued(name, rules, catalogued) {
     };
 }
 export function buildEvents({ period, hosts, current, previous, catalogue, catalogueKind, rules }) {
-    const cur = new Map(rowsOf(current).map((r) => [r.x, num(r.y)]));
-    const prev = new Map(rowsOf(previous).map((r) => [r.x, num(r.y)]));
+    const sum = (rows) => {
+        const counts = new Map();
+        for (const r of rows)
+            counts.set(r.x, (counts.get(r.x) ?? 0) + num(r.y));
+        return counts;
+    };
+    const cur = sum(rowsOf(current));
+    const prev = sum(rowsOf(previous));
     const names = [...new Set([...cur.keys(), ...prev.keys()])].filter((n) => typeof n === "string");
     const inCatalogue = new Set(catalogue ?? []);
     const catalogued = catalogue !== null;
@@ -214,7 +217,7 @@ export function buildOrderedFunnel({ period, hosts, name = null, steps, windowMi
         name,
         ordered: true,
         windowMinutes,
-        meaning: `sessions that did each step after the previous ones, within ${windowMinutes} minutes of the previous step (Umami's funnel engine; aggregate, never by source)`,
+        meaning: `Sessions completing each step in order within ${windowMinutes} minutes of the previous step. On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.`,
         steps: steps.map((label, i) => {
             const r = list[i] ?? {};
             const visitors = num(r.visitors);
@@ -329,6 +332,7 @@ export function buildStatus(o) {
     const lastMs = last ? Date.parse(last) : NaN;
     const hoursSinceLast = Number.isFinite(lastMs) ? round((now - lastMs) / 3_600_000, 1) : null;
     const views24h = readable && o.hostnames.length ? num(o.last24h?.pageviews) : null;
+    const freshViews = o.freshness ? num(o.freshness.pageviews) : views24h;
     if (!readable) {
         // no freshness verdict on a website we could not read
     }
@@ -336,7 +340,7 @@ export function buildStatus(o) {
         const what = !last ? "the website has no data" : hoursSinceLast === null ? `the last event's date is unreadable (/daterange endDate "${String(last).slice(0, 40)}")` : `the last event (any hostname) is ${hoursSinceLast} h old`;
         findings.push({ code: "data_stale", severity: "attention", message: what, suggestion: withHint("check that the site loads the Umami tracker script and that the instance accepts /api/send", o.fixHints?.tracker) });
     }
-    else if (views24h === 0) {
+    else if (freshViews === 0) {
         findings.push({ code: "production_stale", severity: "attention", message: `no pageview from ${o.hostnames.join(", ")} in the last ${o.staleHours} h (other hostnames still send)`, suggestion: withHint("check the tracker script on the production site (its data-website-id and data-domains)", o.fixHints?.tracker) });
     }
     if (o.versionVerdict === "version_untested" && o.version) {
@@ -364,7 +368,7 @@ export function buildPrivacy(o) {
     const hint = (s) => withHint(s, fixHint);
     if (incomplete.length) {
         // First: a check that could not read everything must never read as "anonymous".
-        findings.push({ code: "privacy_incomplete", severity: "attention", message: `the privacy check is INCOMPLETE, so it cannot say the data is anonymous: ${incomplete.join("; ")}`, suggestion: hint("a first event in the future means the instance's clock or data is wrong (check the server); a slice still cut means more than 500 distinct event properties within an hour: find what sends them") });
+        findings.push({ code: "privacy_incomplete", severity: "attention", message: `the privacy check is INCOMPLETE, so it cannot say the data is anonymous: ${incomplete.join("; ")}`, suggestion: hint("check the server clock if the first event is in the future. For a row limit, audit shorter date ranges with --from and --to and inspect what sends those fields") });
     }
     if (identified.count > 0) {
         findings.push({ code: "identified_sessions", severity: "attention", message: `${identified.capped ? "at least " : ""}${identified.count} identified user(s) (Umami distinct ids) sent data in the period: something calls umami.identify()`, suggestion: hint(`remove the identify() call; ${PURGE}`) });

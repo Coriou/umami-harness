@@ -5,27 +5,9 @@
 import { randomBytes } from "node:crypto";
 import * as nodeFs from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, resolve } from "node:path";
+import { resolve } from "node:path";
+import { realTarget, writePrivateFile } from "../config/private-file.js";
 import { configError } from "../errors.js";
-/** The real file behind `file` (following symlinks, a dangling one too), or `file` itself. */
-export function realTarget(file, fs = nodeFs) {
-    let p = resolve(file);
-    for (let hops = 0; hops < 20; hops++) {
-        let st;
-        try {
-            st = fs.lstatSync(p);
-        }
-        catch (e) {
-            if (e.code === "ENOENT")
-                return p;
-            throw e;
-        }
-        if (!st.isSymbolicLink())
-            return p;
-        p = resolve(dirname(p), String(fs.readlinkSync(p)));
-    }
-    throw configError("CONFIG_INVALID", `${file}: too many symbolic links`);
-}
 const lineRe = (name) => new RegExp(`^(?:export\\s+)?${name}\\s*=`);
 /** Whether the file has a `name=` line: true / false, or null when the file does not exist. */
 export function hasEnvLine(file, name, fs = nodeFs) {
@@ -82,21 +64,7 @@ export function writeEnvValue(file, name, value, fs = nodeFs) {
             next = `${text}${text === "" || text.endsWith("\n") ? "" : "\n"}${name}=${value}\n`;
         }
     }
-    const tmp = resolve(dirname(target), `.${basename(target)}.tmp-${process.pid}-${randomBytes(4).toString("hex")}`);
-    try {
-        fs.writeFileSync(tmp, next, { mode, flag: "wx" });
-        fs.chmodSync(tmp, mode);
-        fs.renameSync(tmp, target);
-    }
-    catch (e) {
-        try {
-            fs.unlinkSync(tmp);
-        }
-        catch {
-            // already gone
-        }
-        throw e;
-    }
+    writePrivateFile(target, next, fs);
     return { path: target, action, mode, previousMode };
 }
 /**

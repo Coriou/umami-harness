@@ -16,7 +16,10 @@ export const fmtPct = (p, current) => p === null || p === undefined ? (num(curre
 export const fmtDelta = (d) => `${d > 0 ? "+" : ""}${Number.isInteger(d) ? d : d.toFixed(2)}`;
 /** A difference of two rates (0..1) in percentage points: "-27.3 pt". */
 export const fmtPoints = (d) => `${d > 0 ? "+" : ""}${(d * 100).toFixed(1)} pt`;
-export const fmtDuration = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s` : `${Math.round(s)} s`);
+export function fmtDuration(seconds) {
+    const s = Math.round(seconds);
+    return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`;
+}
 /** Left-aligned columns from rows of strings. */
 export function table(rows, { gap = "  " } = {}) {
     const head = rows[0];

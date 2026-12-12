@@ -56,10 +56,17 @@ export async function readSources(client, o) {
     const { query: h, hosts: hl } = filtersOf(hosts, scope);
     const breakdowns = await Promise.all((by ? [by] : SOURCE_DEFAULT).map(async (key) => {
         const type = BREAKDOWNS[key].type;
-        const [current, previous] = await Promise.all([
-            client.website("/metrics", { ...period.current, ...h, type, limit: 500 }),
-            client.website("/metrics", { ...period.previous, ...h, type, limit: 500 }),
-        ]);
+        const metrics = (range, limit) => client.website("/metrics", { ...range, ...h, type, limit });
+        const [current, first] = await Promise.all([metrics(period.current, 500), metrics(period.previous, 500)]);
+        // Only a missing comparison needs a larger listing. A full previous page
+        // cannot tell us whether a current source is new or was simply ranked lower.
+        const missing = (rows) => {
+            const known = new Set(rows.map((r) => r.x));
+            return current.slice(0, limit).some((r) => !known.has(r.x));
+        };
+        const previous = first.length >= 500 && missing(first) ? await metrics(period.previous, 10_000) : first;
+        if (previous.length >= 10_000 && missing(previous))
+            throw partialListing(`previous ${key} rows`, 10_000);
         return buildBreakdown({ by: key, current, previous, limit });
     }));
     return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), scope);
@@ -99,8 +106,21 @@ export async function readSegmentCandidates(client, ref) {
 export async function readSegments(client, profile) {
     return buildSegments({ segments: await readSegmentList(client), refusalOf: (s) => refusalOf(s, profile.segmentFields) });
 }
-const EVENT_METRICS_LIMIT = 500;
-const eventCounts = (client, range, hosts, page = null, scope = null) => client.website("/metrics", { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event", limit: EVENT_METRICS_LIMIT });
+/** A larger single query avoids unstable pagination when several names have the same count. */
+async function eventCounts(client, range, hosts, page = null, scope = null) {
+    const query = { ...range, ...filtersOf(hosts, scope).query, ...(page ? { path: eqFilter(page) } : {}), type: "event" };
+    for (const limit of [500, 10_000]) {
+        const rows = await client.website("/metrics", { ...query, limit });
+        if (rows.length < limit)
+            return rows;
+    }
+    throw partialListing("event names", 10_000);
+}
+const partialListing = (what, limit) => new HarnessError({
+    kind: "upstream", code: "UMAMI_PARTIAL_LISTING",
+    message: `Umami returned the limit of ${limit} ${what}. Missing rows cannot be counted as zero`,
+    fix: "narrow the period with --days or --from and --to, or choose a narrower filter where available",
+});
 export async function readEvents(client, o) {
     const { period, hosts, page = null, scope = null } = o;
     const [current, previous] = await Promise.all([eventCounts(client, period.current, hosts, page, scope), eventCounts(client, period.previous, hosts, page, scope)]);
@@ -134,20 +154,22 @@ export async function readEventsByPage(client, o) {
 export async function readEventProperties(client, o) {
     const { period, hosts, event } = o;
     // The occurrence counts first, so "no data" can never be read as "did not fire".
-    const [rows, current, previous] = await Promise.all([
-        client.website("/event-data/events", { ...period.current, ...hostFilter(hosts) }),
+    const [properties, current, previous] = await Promise.all([
+        readEventPropertyNames(client, period.current, { hosts }),
         eventCounts(client, period.current, hosts),
         eventCounts(client, period.previous, hosts),
     ]);
-    return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows, occurrences: { current: occurrencesOf(current, event), previous: occurrencesOf(previous, event) } });
+    if (properties.capped.length)
+        throw partialListing("event properties", EVENT_DATA_ROW_CAP);
+    return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows: properties.rows, occurrences: { current: occurrencesOf(current, event), previous: occurrencesOf(previous, event) } });
 }
-/** One event's count in a /metrics?type=event answer: 0 when absent from a complete list, null when the list may be cut. */
+/** One event's count in a /metrics?type=event answer: 0 when absent from a complete list. */
 function occurrencesOf(rows, event) {
     const list = (Array.isArray(rows) ? rows : []);
     const hit = list.find((r) => r.x === event);
     if (hit)
         return Number(hit.y) || 0;
-    return list.length >= EVENT_METRICS_LIMIT ? null : 0;
+    return 0;
 }
 /**
  * One event's properties with the aggregated values of the allow-listed ones (/event-data/values, one request per
@@ -186,6 +208,9 @@ export async function readOrderedFunnel(client, o) {
     const { period, hosts, steps, windowMinutes, scope = null } = o;
     const f = filtersOf(hosts, scope);
     const rows = await client.website("/funnels/stats", { ...period.current, ...f.query, steps: JSON.stringify(steps.map(funnelStep)), window: windowMinutes });
+    if (!Array.isArray(rows) || rows.length !== steps.length) {
+        throw new HarnessError({ kind: "upstream", code: "UMAMI_CONTRACT", message: "Umami did not return one count per funnel step", fix: "check the steps and Umami version with umami-harness doctor" });
+    }
     return withFilter(buildOrderedFunnel({ period: periodOut(period), hosts: f.hosts, name: o.name ?? null, steps: [...steps], windowMinutes, rows }), scope);
 }
 export async function readGoal(client, o) {
@@ -226,11 +251,16 @@ export async function readStatus(client, o) {
     }
     let daterange = null;
     let last24h = null;
+    let freshness = null;
+    const productionStats = (hours) => website.hostnames.length
+        ? client.website("/stats", { startAt: now - hours * 3_600_000, endAt: now, ...hostFilter(website.hostnames) })
+        : null;
     let websiteError = null;
     try {
-        [daterange, last24h] = await Promise.all([
+        [daterange, last24h, freshness] = await Promise.all([
             client.website("/daterange"),
-            website.hostnames.length ? client.website("/stats", { startAt: now - website.staleHours * 3_600_000, endAt: now, ...hostFilter(website.hostnames) }) : null,
+            productionStats(24),
+            website.staleHours === 24 ? null : productionStats(website.staleHours),
         ]);
     }
     catch (e) {
@@ -241,7 +271,7 @@ export async function readStatus(client, o) {
     }
     return buildStatus({
         baseUrl: client.baseUrl, flavor: client.flavor, websiteKey: website.key, websiteId: client.websiteId, configuredIds: o.configuredIds, hostnames: website.hostnames,
-        staleHours: website.staleHours, heartbeat, me, websites, daterange, last24h, now, credentialKind: o.credentialKind, websiteError, version, versionVerdict: versionVerdict(version),
+        staleHours: website.staleHours, heartbeat, me, websites, daterange, last24h, freshness, now, credentialKind: o.credentialKind, websiteError, version, versionVerdict: versionVerdict(version),
         ...(o.fixHints ? { fixHints: o.fixHints } : {}),
     });
 }
@@ -281,26 +311,31 @@ export const EVENT_DATA_MAX_REQUESTS = 64;
  * property VALUES (refused by the guard). A slice still at the cap, or left unread when the budget ran out, is
  * returned in `capped`.
  */
-export async function readEventPropertyNames(client, range, { cap = EVENT_DATA_ROW_CAP, minSliceMs = EVENT_DATA_MIN_SLICE_MS, maxRequests = EVENT_DATA_MAX_REQUESTS } = {}) {
+export async function readEventPropertyNames(client, range, { cap = EVENT_DATA_ROW_CAP, minSliceMs = EVENT_DATA_MIN_SLICE_MS, maxRequests = EVENT_DATA_MAX_REQUESTS, hosts = "all" } = {}) {
     const merged = new Map();
     const capped = [];
     let requests = 0;
-    const keep = (rows) => {
+    // A row on the parent already counts the whole interval. Only add newly discovered
+    // keys from its children, summing the same key across disjoint sibling intervals.
+    const keyOf = (r) => JSON.stringify([r.eventName, r.propertyName, r.dataType]);
+    const keep = (rows, covered) => {
         for (const r of rows) {
-            const k = `${String(r.eventName)}\u0000${String(r.propertyName)}\u0000${String(r.dataType)}`;
+            const k = keyOf(r);
+            if (covered.has(k))
+                continue;
             const had = merged.get(k);
             merged.set(k, had ? { ...had, total: num(had.total) + num(r.total) } : r);
         }
     };
-    const read = async ({ startAt, endAt }) => {
+    const read = async ({ startAt, endAt }, covered = new Set()) => {
         if (requests >= maxRequests) {
             capped.push({ startAt, endAt }); // out of budget: only its parent's cut answer covers it
             return;
         }
         requests++;
-        const answer = await client.website("/event-data/events", { startAt, endAt });
+        const answer = await client.website("/event-data/events", { startAt, endAt, ...hostFilter(hosts) });
         const rows = (Array.isArray(answer) ? answer : []);
-        keep(rows);
+        keep(rows, covered);
         if (rows.length < cap)
             return;
         if (endAt - startAt <= minSliceMs) {
@@ -308,8 +343,9 @@ export async function readEventPropertyNames(client, range, { cap = EVENT_DATA_R
             return;
         }
         const mid = Math.floor((startAt + endAt) / 2); // Umami's range is inclusive at both ends: no instant read twice
-        await read({ startAt, endAt: mid });
-        await read({ startAt: mid + 1, endAt });
+        const known = new Set([...covered, ...rows.map(keyOf)]);
+        await read({ startAt, endAt: mid }, known);
+        await read({ startAt: mid + 1, endAt }, known);
     };
     await read(range);
     return { rows: [...merged.values()], capped, requests };
@@ -327,6 +363,9 @@ export async function readPrivacy(client, o) {
     const slices = eventData.capped.slice(0, 5).map((s) => `${new Date(s.startAt).toISOString()} → ${new Date(s.endAt).toISOString()}`).join(", ");
     const incomplete = [
         ...("incomplete" in window && window.incomplete ? [window.incomplete] : []),
+        ...(identified.capped ? [`the identified-user count reached the ${identified.count} row limit`] : []),
+        ...(Array.isArray(sessionProperties) && sessionProperties.length >= 500 ? ["Umami returned the limit of 500 session properties. Other names may be missing"] : []),
+        ...(Array.isArray(hostnames) && hostnames.length >= 500 ? ["Umami returned the limit of 500 hostnames. Other hosts may be missing"] : []),
         ...(eventData.capped.length
             ? [`Umami answers at most ${EVENT_DATA_ROW_CAP} event property rows (ordered by event name, then property name), and ${eventData.capped.length} time slice(s) could not be read under that cap (still cut at one hour, or past ${EVENT_DATA_MAX_REQUESTS} requests: ${slices}${eventData.capped.length > 5 ? ", …" : ""}): event properties past the ${EVENT_DATA_ROW_CAP}th row there, typically of events late in the alphabet, were NOT checked`]
             : []),

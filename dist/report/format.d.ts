@@ -16,7 +16,7 @@ export declare const fmtPct: (p: number | null | undefined, current: unknown) =>
 export declare const fmtDelta: (d: number) => string;
 /** A difference of two rates (0..1) in percentage points: "-27.3 pt". */
 export declare const fmtPoints: (d: number) => string;
-export declare const fmtDuration: (s: number) => string;
+export declare function fmtDuration(seconds: number): string;
 /** Left-aligned columns from rows of strings. */
 export declare function table(rows: readonly (readonly unknown[])[], { gap }?: {
     gap?: string | undefined;

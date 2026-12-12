@@ -1,4 +1,6 @@
 /** Options and checks shared by the read commands. */
+import { refusePersonal } from "../../privacy/personal.js";
+export { refusePersonal };
 import { type ResolvedPeriod } from "../../core/period.js";
 import type { Filter, Harness, HostChoice } from "../../core/harness.js";
 import { type OptionSpec, type ParsedArgs } from "../args.js";
@@ -18,10 +20,4 @@ export declare const isEventStep: (v: string) => boolean;
 export declare function standardWarnings(h: Harness, command: string, data: unknown, o?: {
     allHosts?: boolean;
 }): Warning[];
-/**
- * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
- * exit 5, like every other one; the value is not echoed. `name`: an event name, which the site chose, so only an
- * e-mail address or a phone number is refused (a digit, a date, a long number or a long name is ordinary naming).
- */
-export declare function refusePersonal(flag: string, value: string | undefined, kind?: "value" | "name"): void;
 export declare const exclusive: (args: ParsedArgs, a: string, b: string) => void;

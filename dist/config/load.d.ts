@@ -21,6 +21,7 @@ export declare function findConfig(o?: LoadOptions): {
     file: string;
     discovered: boolean;
 };
+export declare function checkedSnapshot(snapshot: LoadedConfig): LoadedConfig;
 /** Read, parse and validate a config file. */
 export declare function loadConfigFile(file: string, o?: {
     cwd?: string;

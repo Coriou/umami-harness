@@ -1,6 +1,6 @@
 /** Help text. */
 import { versionLine } from "../version.js";
-import { GLOBAL_OPTIONS } from "./args.js";
+import { GLOBAL_OPTIONS, globalsFor } from "./args.js";
 const optionLines = (specs) => {
     const left = specs.map((s) => `--${s.name}${s.value ? (s.kind === "optional" ? ` [${s.value}]` : ` ${s.value}`) : ""}`);
     const width = Math.max(...left.map((l) => l.length));
@@ -18,7 +18,8 @@ export function generalHelp(commands) {
         ...commands.map((c) => `  ${c.name.padEnd(width)}  ${c.summary}`),
         `  ${"help".padEnd(width)}  help [command]`,
         "",
-        "PERIOD = --days N | --from YYYY-MM-DD --to YYYY-MM-DD    FILTER = --segment NAME|ID --referrer D[,D] --utm-source V[,V]",
+        "PERIOD = --days N | --from YYYY-MM-DD --to YYYY-MM-DD",
+        "FILTER = --segment NAME|ID --referrer D[,D] --utm-source V[,V] --utm-medium V[,V] --utm-campaign V[,V]",
         "",
         "global options:",
         ...optionLines([...GLOBAL_OPTIONS, { name: "version", kind: "boolean", help: "print the version" }]),
@@ -35,6 +36,6 @@ export function commandHelp(c) {
         ...(c.options.length ? ["", "options:", ...optionLines(c.options)] : []),
         "",
         "global options:",
-        ...optionLines(GLOBAL_OPTIONS),
+        ...optionLines(globalsFor(c.name)),
     ].join("\n");
 }

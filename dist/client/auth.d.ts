@@ -16,7 +16,7 @@ import * as nodeFs from "node:fs";
 import type { ClientAuth } from "./http.js";
 export declare const SELF_HOSTED_KEY: RegExp;
 export declare const CLOUD_KEY: RegExp;
-type Fs = Pick<typeof nodeFs, "readFileSync" | "writeFileSync" | "mkdirSync" | "chmodSync">;
+type Fs = Pick<typeof nodeFs, "readFileSync" | "writeFileSync" | "mkdirSync" | "chmodSync" | "renameSync" | "unlinkSync">;
 /** The on-disk token cache: { version: 1, tokens: { "<baseUrl>|<username>": { token, savedAt } } }. */
 export declare function tokenCache(file: string, fs?: Fs, now?: () => number): {
     get: (key: string) => string | null;

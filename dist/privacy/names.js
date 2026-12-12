@@ -10,13 +10,13 @@
  * The most likely silent privacy breakage in a tracking plan.
  */
 export const IDENTIFIER_EXACT = Object.freeze([
-    "userId", "user_id", "email", "phone", "customerId", "orderId", "cartId", "checkoutId", "fingerprintId",
+    "userId", "user_id", "accountId", "email", "phone", "customerId", "orderId", "cartId", "checkoutId", "fingerprintId",
     "visitorId", "authUserId", "submissionId", "ip", "distinctId", "sessionId", "deviceId",
     "uid", "clientId", "anonymousId", "orderNumber", "tel", "telephone", "mobileNumber", "ipAddress", "token",
 ]);
 export const IDENTIFIER_EMBEDDED = Object.freeze(["email", "phone", "fingerprint"]);
 /** Suffixes: any vendor's `…CustomerId` (a commerce platform's customer id) too. */
-export const IDENTIFIER_SUFFIXES = Object.freeze(["hash", "token", "customerid"]);
+export const IDENTIFIER_SUFFIXES = Object.freeze(["hash", "token", "customerid", "userid", "visitorid", "sessionid", "distinctid", "orderid", "checkoutid", "accountid"]);
 /**
  * 2. Acquisition: how the visitor arrived, carried ON an event, which joins the event to its channel (conversion
  * attribution; Umami already records UTM and click ids per pageview from the URL, an event never needs them).
@@ -26,15 +26,16 @@ export const IDENTIFIER_SUFFIXES = Object.freeze(["hash", "token", "customerid"]
  */
 export const ACQUISITION_PREFIXES = Object.freeze(["utm"]);
 export const ACQUISITION_EXACT = Object.freeze(["gclid", "fbclid", "msclkid", "ttclid", "twclid", "li_fat_id", "dclid", "wbraid", "gbraid"]);
-export const ACQUISITION_EMBEDDED = Object.freeze(["referrer", "referer", "channel", "campaign"]);
-export const normaliseName = (s) => String(s ?? "").toLowerCase().replace(/[\s_\-.]/g, "");
+export const ACQUISITION_EMBEDDED = Object.freeze(["referrer", "referer", "channel", "campaign", "utmsource", "utmmedium", "utmterm", "utmcontent", ...ACQUISITION_EXACT]);
+export const normaliseName = (s) => String(s ?? "").toLowerCase().replace(/[\s_:.\-]/g, "");
 /** A matcher for one family of names: exact, embedded, prefix, suffix, all normalised. */
 export function family({ exact = [], embedded = [], prefixes = [], suffixes = [] }) {
     const set = new Set(exact.map(normaliseName));
     const [emb, pre, suf] = [embedded, prefixes, suffixes].map((xs) => xs.map(normaliseName).filter(Boolean));
     return (name) => {
         const n = normaliseName(name);
-        return set.has(n) || emb.some((e) => n.includes(e)) || pre.some((p) => n.startsWith(p)) || suf.some((s) => n.endsWith(s));
+        const device = /^(?:iphone|headphones?|microphones?)(?:model|color|brand|type|size)?$/.test(n);
+        return set.has(n) || emb.some((e) => n.includes(e) && !(e === "phone" && device)) || pre.some((p) => n.startsWith(p)) || suf.some((s) => n.endsWith(s));
     };
 }
 /**

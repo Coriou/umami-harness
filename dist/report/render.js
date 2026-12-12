@@ -58,7 +58,7 @@ export function renderEvents(e, o = {}) {
     return out.join("\n");
 }
 /** "signup_click: 16 occurrences in the period, 0 in the previous one": first, so "no data" never reads as "did not fire". */
-const occurrencesLine = (event, o) => o.current === null ? `${event}: occurrences unknown (more than 500 event names in the period)` : `${event}: ${o.current} occurrence${o.current === 1 ? "" : "s"} in the period, ${o.previous ?? "?"} in the previous one`;
+const occurrencesLine = (event, o) => o.current === null ? `${event}: occurrences unknown` : `${event}: ${o.current} occurrence${o.current === 1 ? "" : "s"} in the period, ${o.previous ?? "?"} in the previous one`;
 const noData = (o) => (o.current === 0 ? "none: the event did not fire in the period" : "none: the event fired without data");
 export function renderEventProperties(p) {
     return [
@@ -147,7 +147,7 @@ export function renderJourneys(j) {
         out.push("none at or above the threshold");
     else
         out.push(table([["visits", "sequence"], ...j.journeys.map((r) => [fmtCount(r.count, fewOf(j)), r.items.filter((x) => x !== null).join(" → ")])]));
-    out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits === null ? `fewer than ${j.minVisits}` : j.withheld.visits} visit(s)`, `· ${j.meaning}`);
+    out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits === null ? `fewer than ${Math.max(j.minVisits, j.suppressed?.minCount ?? 0)}` : j.withheld.visits} visit(s)`, `· ${j.meaning}`);
     return out.join("\n");
 }
 export function renderRealtime(r) {

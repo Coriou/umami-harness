@@ -42,14 +42,12 @@ export declare function refusalOf(s: SanitizedSegment | null | undefined, segmen
 export declare function pickSegment(all: readonly SanitizedSegment[], ref: string, segmentFields?: readonly string[], o?: {
     searched?: boolean;
 }): SanitizedSegment;
+export type DirectFilter = Partial<Record<"referrer" | "utmSource" | "utmMedium" | "utmCampaign", string[] | string>>;
 /**
  * The direct filters (`--referrer a.com,b.com`, `--utm-source x,y`) as segment-shaped filters: each one an equals
  * filter on a list (Umami reads `eq.a,b` as "is a or b").
  */
-export declare function directFilters({ referrer, utmSource }?: {
-    referrer?: string[] | string | undefined;
-    utmSource?: string[] | string | undefined;
-}): SegmentFilter[];
+export declare function directFilters({ referrer, utmSource, utmMedium, utmCampaign }?: DirectFilter): SegmentFilter[];
 /** Umami's encoding of a filter list (filtersArrayToObject): `name=op.value`, a repeat as name1, name2… */
 export declare function encodeFilters(filters: readonly SegmentFilter[]): Record<string, string>;
 export type Hosts = readonly string[] | "all";

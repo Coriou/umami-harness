@@ -19,7 +19,7 @@
  * (it selects visitors by an action they took).
  */
 import { HarnessError, usageError } from "../errors.js";
-import { WITHHELD } from "../privacy/personal.js";
+import { WITHHELD, refusePersonal } from "../privacy/personal.js";
 import { SEGMENT_FIELDS } from "../privacy/profiles.js";
 /** Umami's filter operators a segment filter may use here, with a label. */
 export const OPERATORS = Object.freeze({
@@ -105,10 +105,12 @@ const UTM_VALUE = /^[\w.@+~-]{1,100}$/;
  * The direct filters (`--referrer a.com,b.com`, `--utm-source x,y`) as segment-shaped filters: each one an equals
  * filter on a list (Umami reads `eq.a,b` as "is a or b").
  */
-export function directFilters({ referrer, utmSource } = {}) {
+export function directFilters({ referrer, utmSource, utmMedium, utmCampaign } = {}) {
     const out = [];
     const list = (opt, raw, re, what) => {
         const values = (Array.isArray(raw) ? raw : String(raw).split(",")).map((v) => v.trim()).filter(Boolean);
+        for (const v of values)
+            refusePersonal(`--${opt}`, v, "value", opt);
         const bad = values.find((v) => !re.test(v));
         if (!values.length || bad !== undefined)
             throw usageError("BAD_VALUE", `--${opt} takes ${what}, comma-separated${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
@@ -117,6 +119,10 @@ export function directFilters({ referrer, utmSource } = {}) {
     // Umami stores the referrer domain without a leading "www.", so www.example.org would match nothing.
     if (referrer !== undefined)
         out.push({ name: "referrer", operator: "eq", value: list("referrer", referrer, DOMAIN, "referrer domains (e.g. news.example.org,example.com)").map((d) => d.toLowerCase().replace(/^www\./, "")).join(",") });
+    if (utmMedium !== undefined)
+        out.push({ name: "utmMedium", operator: "eq", value: list("utm-medium", utmMedium, UTM_VALUE, "UTM medium values").join(",") });
+    if (utmCampaign !== undefined)
+        out.push({ name: "utmCampaign", operator: "eq", value: list("utm-campaign", utmCampaign, UTM_VALUE, "UTM campaign values").join(",") });
     if (utmSource !== undefined)
         out.push({ name: "utmSource", operator: "eq", value: list("utm-source", utmSource, UTM_VALUE, "UTM source values").join(",") });
     return out;
@@ -159,7 +165,7 @@ export function buildScope({ segment = null, direct = [], hosts }) {
     let query;
     if (match === "any") {
         if (direct.length)
-            throw usageError("CONFLICTING_OPTIONS", `the segment "${String(segment?.name)}" matches ANY of its filters across different fields, so it cannot be combined with --referrer / --utm-source (Umami would OR them in)`);
+            throw usageError("CONFLICTING_OPTIONS", `the segment "${String(segment?.name)}" matches ANY of its filters across different fields, so it cannot be combined with --referrer / --utm-source / --utm-medium / --utm-campaign (Umami would OR them in)`);
         // Umami puts every filter of a request under one match: a hostname filter would be ORed in, so none is sent.
         query = { ...encodeFilters(filters), match: "any" };
         hostnames = "all";

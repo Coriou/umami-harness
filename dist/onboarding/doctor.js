@@ -11,7 +11,8 @@ import { detectVersion, versionVerdict } from "../client/detect.js";
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient, isCleartextRemote } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor } from "../config/load.js";
-import { gitInfoExclude, gitTop, isGitTracked } from "../config/paths.js";
+import { realTarget } from "../config/private-file.js";
+import { gitInfoExclude, gitTop, isGitTracked, realish } from "../config/paths.js";
 import { isCloud } from "../config/types.js";
 import { readCatalogue } from "../core/catalogue/index.js";
 import { hostFilter } from "../core/segments.js";
@@ -105,12 +106,17 @@ export function isGitIgnored(file, top, o = {}) {
  * untracked), "tracked" when git already tracks it, "not_ignored" when one `git add .` would commit it.
  */
 export function secretFileExposure(file) {
-    const top = gitTop(dirname(file));
+    const target = realish(realTarget(file));
+    const top = gitTop(dirname(target));
     if (!top)
         return null;
-    if (isGitTracked(file, top))
-        return { kind: "tracked", top };
-    return isGitIgnored(file, top) ? null : { kind: "not_ignored", top };
+    // ls-files handles v4 path compression, split indexes and worktrees. Fall back for offline environments.
+    const rel = relative(top, target).split(sep).join("/");
+    const result = process.platform === "win32" ? null : spawnSync("git", ["--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel], { cwd: top, stdio: "ignore", timeout: 5000 });
+    const tracked = result?.status === 0 || (result?.status !== 1 && isGitTracked(target, top));
+    if (tracked)
+        return { kind: "tracked", top, target };
+    return isGitIgnored(target, top) ? null : { kind: "not_ignored", top, target };
 }
 /* ------------------------------------------------------------------ the checks */
 export async function runDoctor(o) {
@@ -182,16 +188,18 @@ export async function runDoctor(o) {
     }
     // dotenv.ignored
     if (creds.dotenvFile && creds.dotenvFound) {
-        const top = gitTop(dirname(creds.dotenvFile));
-        const rel = relative(loaded.root, creds.dotenvFile) || creds.dotenvFile;
+        const exposure = secretFileExposure(creds.dotenvFile);
+        const file = exposure?.target ?? realish(realTarget(creds.dotenvFile));
+        const top = gitTop(dirname(file));
+        const rel = relative(realish(loaded.root), file) || file;
         if (!top)
             add({ id: "dotenv.ignored", status: "pass", message: `${rel} (not in a git repository)` });
-        else if (isGitTracked(creds.dotenvFile, top))
-            add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is TRACKED by git (a .gitignore line does not untrack it)`, fix: `git rm --cached ${relative(top, creds.dotenvFile).split(sep).join("/")}, make sure it is git-ignored, and rotate the key if it was ever pushed` });
-        else if (isGitIgnored(creds.dotenvFile, top))
+        else if (exposure?.kind === "tracked")
+            add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is TRACKED by git (a .gitignore line does not untrack it)`, fix: `git rm --cached ${relative(top, file).split(sep).join("/")}, make sure it is git-ignored, and rotate the key if it was ever pushed` });
+        else if (!exposure)
             add({ id: "dotenv.ignored", status: "pass", message: `${rel} is git-ignored` });
         else
-            add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is not covered by a .gitignore (one git add . commits the key)`, fix: `add "${relative(top, creds.dotenvFile).split(sep).join("/")}" to ${join(relative(o.cwd, top) || ".", ".gitignore")}` });
+            add({ id: "dotenv.ignored", status: "fail", message: `${rel} holds credentials and is not covered by a .gitignore (one git add . commits the key)`, fix: `add "${relative(top, file).split(sep).join("/")}" to ${join(relative(realish(o.cwd), top) || ".", ".gitignore")}` });
     }
     else {
         skip("dotenv.ignored", creds.dotenvFile ? `no ${relative(o.cwd, creds.dotenvFile) || creds.dotenvFile} file` : "dotenv is false");

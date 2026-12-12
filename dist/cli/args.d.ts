@@ -11,8 +11,9 @@ export interface OptionSpec {
     value?: string;
     help: string;
 }
-/** Flags every command takes. */
+/** Options shared across commands. */
 export declare const GLOBAL_OPTIONS: readonly OptionSpec[];
+export declare function globalsFor(command: string | null): readonly OptionSpec[];
 export interface ParsedArgs {
     positional: string[];
     flags: Record<string, boolean>;

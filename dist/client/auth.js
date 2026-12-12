@@ -14,6 +14,7 @@
  */
 import * as nodeFs from "node:fs";
 import { dirname } from "node:path";
+import { writePrivateFile } from "../config/private-file.js";
 import { HarnessError } from "../errors.js";
 export const SELF_HOSTED_KEY = /^umami_[0-9A-Za-z]{32}$/;
 export const CLOUD_KEY = /^api_\S{8,}$/;
@@ -33,8 +34,7 @@ export function tokenCache(file, fs = nodeFs, now = Date.now) {
         const created = fs.mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
         if (created !== undefined)
             fs.chmodSync(dirname(file), 0o700);
-        fs.writeFileSync(file, `${JSON.stringify(data)}\n`, { mode: 0o600 });
-        fs.chmodSync(file, 0o600);
+        writePrivateFile(file, `${JSON.stringify(data)}\n`, fs);
     };
     return {
         get: (key) => readAll().tokens[key]?.token ?? null,

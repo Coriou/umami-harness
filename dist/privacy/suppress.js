@@ -6,7 +6,7 @@
  * aggregates). Pure.
  */
 /** Count fields (by name) in the report objects of the event commands. */
-const COUNT_KEYS = new Set(["count", "sessions", "total", "visitors", "views", "droppedFromPrevious", "current", "previous"]);
+const COUNT_KEYS = new Set(["count", "sessions", "visits", "total", "visitors", "views", "droppedFromPrevious", "current", "previous"]);
 /** Fields derived from a sibling count: nulled with it. */
 const DERIVED = ["delta", "pct", "ofFirst"];
 const small = (v, min) => typeof v === "number" && v > 0 && v < min;
@@ -66,12 +66,12 @@ export function suppressSmallCounts(data, min) {
             });
         }
     }
-    // A goal's rate is derived from its reached count.
+    // A goal's rate is derived from both the reaching and total session counts.
     if (out.rate && out.reached) {
         out.rate = { ...out.rate };
-        if (out.reached.current === null)
+        if (out.reached.current === null || out.sessions?.current === null)
             out.rate.current = null;
-        if (out.reached.previous === null)
+        if (out.reached.previous === null || out.sessions?.previous === null)
             out.rate.previous = null;
     }
     return {

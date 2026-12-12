@@ -6,6 +6,8 @@
  */
 import { type NameMatcher } from "../privacy/names.js";
 import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../privacy/guard.js";
+import type { PrivacyFlag } from "../core/harness.js";
+import type { Suppressed } from "../privacy/suppress.js";
 import type { Refusal } from "../core/segments.js";
 import { type Change } from "./format.js";
 export type HostScope = readonly string[] | string;
@@ -29,6 +31,7 @@ export interface Finding {
     suggestion?: string;
 }
 export interface FilterInfo {
+    privacy?: PrivacyFlag;
     segment?: {
         id: unknown;
         name: unknown;
@@ -66,13 +69,8 @@ export interface DayPoint {
 }
 /** /pageviews (unit=day) → [{ date, views, visitors }]. */
 export declare function dailySeries(pageviews: unknown): DayPoint[];
-/**
- * What the traffic numbers mean, measured on identical data sent to 3.4.1 and 3.5.1 labs and read in Umami's
- * getWebsiteStats SQL: both count a visit only when it holds a pageview, and a bounce as a one-pageview visit
- * without a custom event; a visit's span runs over its pageviews only on 3.4.x under a hostname filter, and over
- * every event, custom ones included, on 3.5.x.
- */
-export declare const TRAFFIC_MEANING = "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade";
+/** PostgreSQL applies event filters differently between the two tested versions. */
+export declare const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.";
 export interface TrafficData {
     period: PeriodOut;
     hostnames: HostScope;
@@ -201,7 +199,21 @@ export declare function classifyUncatalogued(name: string, rules: EventRules, ca
     kind: "known" | "legacy" | "unknown";
     reason: string;
 };
-export interface EventsData {
+/** Event reports may be restricted by acquisition. Their withheld counts and
+ * the changes derived from those counts are null, never zero. */
+interface EventScope {
+    filter?: FilterInfo;
+    privacy?: PrivacyFlag;
+    suppressed?: Suppressed;
+}
+interface EventChange {
+    current: number | null;
+    previous: number | null;
+    delta: number | null;
+    pct: number | null;
+    withheld?: string;
+}
+export interface EventsData extends EventScope {
     period: PeriodOut;
     hostnames: HostScope;
     page?: string;
@@ -211,15 +223,17 @@ export interface EventsData {
     events: ({
         name: string;
         status: EventStatus;
-    } & Change)[];
+    } & EventChange)[];
     neverFired: {
         name: string;
-        previous: number;
+        previous: number | null;
+        withheld?: string;
     }[];
     uncatalogued: Record<"known" | "legacy" | "unknown", {
         name: string;
-        count: number;
+        count: number | null;
         reason: string;
+        withheld?: string;
     }[]>;
 }
 export declare function buildEvents({ period, hosts, current, previous, catalogue, catalogueKind, rules }: {
@@ -231,7 +245,7 @@ export declare function buildEvents({ period, hosts, current, previous, catalogu
     catalogueKind: string;
     rules: EventRules;
 }): EventsData;
-/** How many times one event fired, in the period and the previous one (null: not determinable, over 500 event names). */
+/** How many times one event fired, in the period and the previous one (null: not determinable). */
 export interface Occurrences {
     current: number | null;
     previous: number | null;
@@ -262,7 +276,7 @@ export declare function buildEventProperties({ period, hosts, event, rows, occur
     rows: unknown;
     occurrences: Occurrences;
 }): EventPropertiesData;
-export interface EventSeriesData {
+export interface EventSeriesData extends EventScope {
     period: PeriodOut;
     hostnames: HostScope;
     page?: string;
@@ -270,10 +284,11 @@ export interface EventSeriesData {
     days: string[];
     events: {
         name: string;
-        total: number;
+        total: number | null;
         firstDay: string | null;
         lastDay: string | null;
-        counts: number[];
+        counts: (number | null)[];
+        withheld?: string;
     }[];
 }
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
@@ -346,12 +361,12 @@ export interface FunnelSide {
     pageVisitors: number;
     events: Map<string, number>;
 }
-export interface FunnelStep extends Change {
+export interface FunnelStep extends EventChange {
     label: string;
     kind: "page_visitors" | "event_occurrences";
     ofFirst: number | null;
 }
-export interface FunnelData {
+export interface FunnelData extends EventScope {
     period: PeriodOut;
     hostnames: HostScope;
     name: string;
@@ -366,7 +381,7 @@ export declare function buildFunnel({ period, hosts, current, previous, funnel }
     previous: FunnelSide;
     funnel: AggregateFunnel;
 }): FunnelData;
-export interface OrderedFunnelData {
+export interface OrderedFunnelData extends EventScope {
     period: PeriodOut;
     hostnames: HostScope;
     name: string | null;
@@ -375,7 +390,8 @@ export interface OrderedFunnelData {
     meaning: string;
     steps: {
         label: string;
-        sessions: number;
+        sessions: number | null;
+        withheld?: string;
         ofFirst: number | null;
         droppedFromPrevious: number | null;
     }[];
@@ -389,7 +405,7 @@ export declare function buildOrderedFunnel({ period, hosts, name, steps, windowM
     windowMinutes: number;
     rows: unknown;
 }): OrderedFunnelData;
-export interface GoalData {
+export interface GoalData extends EventScope {
     period: PeriodOut;
     hostnames: HostScope;
     goal: {
@@ -397,8 +413,8 @@ export interface GoalData {
         value: string;
     };
     meaning: string;
-    reached: Change;
-    sessions: Change;
+    reached: EventChange;
+    sessions: EventChange;
     rate: {
         current: number | null;
         previous: number | null;
@@ -412,7 +428,7 @@ export declare function buildGoal({ period, hosts, goal, current, previous }: {
     current: unknown;
     previous: unknown;
 }): GoalData;
-export interface JourneysData {
+export interface JourneysData extends EventScope {
     period: PeriodOut;
     hostnames: HostScope;
     steps: number;
@@ -421,7 +437,8 @@ export interface JourneysData {
     meaning: string;
     journeys: {
         items: (string | null)[];
-        count: number;
+        count: number | null;
+        withheld?: string;
     }[];
     /** visits: null when under minVisits (a sum over one rare journey would be its count). */
     withheld: {
@@ -541,6 +558,7 @@ export interface StatusInput {
     websites: unknown;
     daterange: unknown;
     last24h: unknown;
+    freshness?: unknown;
     now: number;
     credentialKind: string;
     websiteError?: {
@@ -638,6 +656,7 @@ export declare function buildSegments({ segments, refusalOf }: {
 }): SegmentsData;
 export declare const ATTRIBUTION_LABELS: Readonly<Record<string, string>>;
 export interface AttributionData {
+    privacy?: PrivacyFlag;
     period: PeriodOut;
     hostnames: HostScope;
     conversion: {

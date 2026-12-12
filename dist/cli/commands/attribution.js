@@ -1,6 +1,6 @@
 import { usageError } from "../../errors.js";
 import { renderAttribution } from "../../report/render.js";
-import { ALL_HOSTS, PERIOD_OPTIONS, hostsArg, isEventStep, isPathStep, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, PERIOD_OPTIONS, hostsArg, isEventStep, isPathStep, periodArg, refusePersonal, standardWarnings } from "./common.js";
 export const attribution = {
     name: "attribution",
     summary: "conversions (a page or an event) credited to referrers, ad clicks and UTM values (attribution profile only)",
@@ -22,8 +22,9 @@ export const attribution = {
         if ((o.path === undefined) === (o.event === undefined))
             throw usageError("MISSING_OPTION", "attribution takes exactly one of --event NAME or --path PATH");
         const conversion = o.path !== undefined ? { type: "path", value: o.path } : { type: "event", value: o.event };
+        refusePersonal(`--${conversion.type}`, conversion.value, conversion.type === "event" ? "name" : "value");
         if (conversion.type === "path" ? !isPathStep(conversion.value) : !isEventStep(conversion.value)) {
-            throw usageError("BAD_VALUE", `attribution --${conversion.type} takes ${conversion.type === "path" ? "a site path such as /thank-you" : "an event name (lower case, digits, _)"} (got "${conversion.value}")`);
+            throw usageError("BAD_VALUE", `attribution --${conversion.type} takes ${conversion.type === "path" ? "a site path such as /thank-you" : "an event name (1 to 50 characters, no comma, ? or #)"} (got "${conversion.value}")`);
         }
         if (o.model !== undefined && o.model !== "first-click" && o.model !== "last-click")
             throw usageError("BAD_VALUE", `--model is first-click or last-click (got "${o.model}")`);

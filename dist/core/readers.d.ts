@@ -187,10 +187,11 @@ type EventDataRow = {
  * property VALUES (refused by the guard). A slice still at the cap, or left unread when the budget ran out, is
  * returned in `capped`.
  */
-export declare function readEventPropertyNames(client: UmamiClient, range: Range, { cap, minSliceMs, maxRequests }?: {
+export declare function readEventPropertyNames(client: UmamiClient, range: Range, { cap, minSliceMs, maxRequests, hosts }?: {
     cap?: number | undefined;
     minSliceMs?: number | undefined;
     maxRequests?: number | undefined;
+    hosts?: Hosts | undefined;
 }): Promise<{
     rows: EventDataRow[];
     capped: Range[];

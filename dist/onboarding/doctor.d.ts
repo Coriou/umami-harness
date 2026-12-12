@@ -49,6 +49,7 @@ export declare function isGitIgnored(file: string, top: string, o?: {
 export declare function secretFileExposure(file: string): {
     kind: "tracked" | "not_ignored";
     top: string;
+    target: string;
 } | null;
 export declare function runDoctor(o: DoctorOptions): Promise<{
     data: DoctorData;

@@ -30,25 +30,29 @@ function closest(word, names) {
 }
 /** Commands people (and agents) try for per-visitor questions: refused as privacy (exit 5), not as typos. */
 const PER_VISITOR = new Set(["sessions", "session", "visitors", "visitor", "users", "user", "events-raw", "raw-events", "replays", "replay", "recordings", "heatmaps", "heatmap", "ips", "ip", "profiles", "profile", "identify", "who"]);
-import { versionLine } from "../version.js";
-import { parseArgs, sniff } from "./args.js";
+import { SUPPORTED_UMAMI, versionLine } from "../version.js";
+import { globalsFor, parseArgs, sniff } from "./args.js";
 import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
 import { asHarnessError, errorEnvelope, errorText, successEnvelope } from "./envelope.js";
 import { commandHelp, generalHelp } from "./help.js";
+import { FILTER_OPTIONS } from "./commands/common.js";
 import { withFilterHead } from "./commands/traffic.js";
 import { renderFilter } from "../report/render.js";
-const FILTER_FLAGS = ["segment", "referrer", "utm-source"];
+const FILTER_FLAGS = FILTER_OPTIONS.map((o) => o.name);
 const GLOBAL_VALUES = new Set(["--config", "--website", "--dotenv"]);
 /** The command word: the first argument that is neither an option nor a global option's value. */
-export function commandName(argv) {
+function commandIndex(argv) {
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
         if (GLOBAL_VALUES.has(a))
             i++;
         else if (!a.startsWith("-"))
-            return a;
+            return i;
     }
-    return null;
+    return -1;
+}
+export function commandName(argv) {
+    return argv[commandIndex(argv)] ?? null;
 }
 export async function runCli(argv, deps = {}) {
     const out = deps.stdout ?? ((s) => void process.stdout.write(`${s}\n`));
@@ -62,21 +66,35 @@ export async function runCli(argv, deps = {}) {
     let configShown = null;
     const secrets = [];
     const clean = (s) => scrub(s, secrets);
+    // Scrub before serialisation. A password such as "true" must not rewrite JSON tokens or field names.
+    const json = (value) => out(JSON.stringify(value, (_key, v) => typeof v === "string" ? clean(v) : v, 2));
     const head = { command: null, generatedAt: new Date(now).toISOString(), umami: null, website: null, privacy: null };
     try {
-        const name = commandName(argv);
+        const at = commandIndex(argv);
+        const name = argv[at];
         if (pre.version && !pre.help) {
-            if (argv.length !== 1)
-                throw usageError("UNKNOWN_OPTION", "--version takes no command and no other option");
-            out(versionLine());
+            if (argv.length !== (pre.json ? 2 : 1))
+                throw usageError("UNKNOWN_OPTION", "--version only combines with --json");
+            if (pre.json)
+                json(successEnvelope({ ...head, command: "version" }, { text: versionLine(), supportedUmami: SUPPORTED_UMAMI }, []));
+            else
+                out(versionLine());
             return 0;
         }
         if (name === "help" || pre.help) {
-            const topic = name === "help" ? commandName(argv.slice(argv.indexOf("help") + 1)) : name;
+            const topic = name === "help" ? commandName(argv.slice(at + 1)) : name;
             const c = topic ? commands.find((x) => x.name === topic) : undefined;
             if (topic && !c)
                 throw usageError("UNKNOWN_COMMAND", `no command "${topic}"`, "umami-harness help lists them");
-            out(c ? commandHelp(c) : generalHelp(commands));
+            const text = c ? commandHelp(c) : generalHelp(commands);
+            if (pre.json) {
+                const data = c
+                    ? { text, topic: c.name, synopsis: c.synopsis, options: [...globalsFor(c.name), ...c.options] }
+                    : { text, topic: null, commands: commands.map(({ name, summary }) => ({ name, summary })) };
+                json(successEnvelope({ ...head, command: "help" }, data, []));
+            }
+            else
+                out(text);
             return 0;
         }
         if (!name)
@@ -94,7 +112,6 @@ export async function runCli(argv, deps = {}) {
             throw usageError("UNKNOWN_COMMAND", `unknown command "${name}"${near ? `; did you mean "${near}"?` : ""}`, "umami-harness help lists them");
         }
         head.command = command.name;
-        const at = argv.indexOf(name);
         const args = parseArgs([...argv.slice(0, at), ...argv.slice(at + 1)], command.name, command.options);
         if (args.positional.length > (command.maxPositionals ?? 0)) {
             throw usageError("UNKNOWN_OPTION", `unexpected argument "${args.positional[command.maxPositionals ?? 0]}" for ${command.name}`, `umami-harness help ${command.name}`);
@@ -167,7 +184,7 @@ export async function runCli(argv, deps = {}) {
             head.privacy = harness.privacyFlag(result.affected ?? false);
         const allWarnings = [...warnings, ...(result.warnings ?? [])];
         if (pre.json) {
-            out(clean(JSON.stringify(successEnvelope(head, result.data, allWarnings), null, 2)));
+            json(successEnvelope(head, result.data, allWarnings));
         }
         else {
             const lines = [result.text, ...(result.warnings ?? []).map((w) => `· ${w.message}`)];
@@ -191,8 +208,10 @@ export async function runCli(argv, deps = {}) {
         if (harness && h.code === "WEBSITE_NOT_READABLE" && h.status === 401)
             h = await disambiguate401(harness, h);
         const policyRef = configShown?.config.privacy.policyRef;
+        if (h.kind === "usage" && !h.fix)
+            h.fix = head.command ? `umami-harness help ${head.command}` : "umami-harness help";
         if (pre.json)
-            out(clean(JSON.stringify(errorEnvelope(head, h, warnings, h.kind === "privacy_guard" ? policyRef : undefined), null, 2)));
+            json(errorEnvelope(head, h, warnings, h.kind === "privacy_guard" ? policyRef : undefined));
         else
             err(clean(errorText(h, { policyRef, debug: env.UMAMI_HARNESS_DEBUG === "1" })));
         return EXIT_CODES[h.kind];
