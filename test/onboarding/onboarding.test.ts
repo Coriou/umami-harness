@@ -360,7 +360,7 @@ describe("doctor", () => {
     const lp = async (o: Parameters<typeof stub>[0]) => check((await cli(["doctor", "--json"], { env, fetch: stub(o).fetch })).json().data, "credential.least_privilege");
     // A pass is a pass: no "provision check" in it, which would read as a step still to do (it needs the admin password).
     expect(await lp({})).toMatchObject({ status: "pass", message: expect.stringContaining("a complete listing on Umami 3.5+") });
-    expect((await lp({})).message).not.toContain("provision check");
+    expect(await lp({})).not.toMatchObject({ message: expect.stringContaining("provision check") });
     expect(await lp({ websites: 500 })).toMatchObject({ status: "warn", message: expect.stringContaining("could not be read") });
     expect(await lp({ websitesCount: 150 })).toMatchObject({ status: "warn", message: expect.stringContaining("lists 1 of 150") });
     expect(await lp({ telemetry: "x('https://i.umami.is/a.png?v=3.4.1')", websites: [] })).toMatchObject({ status: "warn", message: expect.stringContaining("lower bound"), fix: expect.stringContaining("provision check") });
