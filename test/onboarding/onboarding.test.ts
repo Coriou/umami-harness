@@ -149,7 +149,7 @@ describe("package.json", () => {
     if (!p) return;
     expect(setScript(p, "umami", NPX_COMMAND(), false)).toBe("added");
     const text = readFileSync(join(dir, "package.json"), "utf8");
-    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz -- umami-harness"');
+    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.2.0/umami-harness-0.2.0.tgz -- umami-harness"');
     expect(text.indexOf('"dev"')).toBeLessThan(text.indexOf('"umami"'));
     const again = readPackageJson(dir);
     if (!again) return;
@@ -191,7 +191,7 @@ describe("package.json", () => {
 describe("skill", () => {
   it("renders the version and the run command; no placeholder survives", () => {
     const s = renderTemplate("skill/SKILL.md", "npm run --silent umami --");
-    expect(s).toContain('umami-harness-version: "0.1.0"');
+    expect(s).toContain('umami-harness-version: "0.2.0"');
     expect(s).toContain("npm run --silent umami -- <command>");
     expect(s).not.toMatch(/\{\{\w+\}\}/);
     expect(renderTemplate("agents-snippet.md", "X")).not.toMatch(/\{\{\w+\}\}/);
@@ -536,7 +536,7 @@ describe("init", () => {
     mkdirSync(join(dir, ".git"));
     const r = await cli(["init", "--yes", "--url", `${URL_}/`, "--website-id", SITE, "--timezone", "UTC", "--no-doctor"]);
     expect(r.code).toBe(0);
-    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
+    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.0/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
     const pj = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
     expect(pj.scripts.umami).toBe("umami-harness"); // the installed route is the default
     expect(pj.devDependencies).toEqual({ "umami-harness": RELEASE_URL() });
@@ -546,6 +546,18 @@ describe("init", () => {
     const again = await cli(["init", "--yes", "--url", URL_, "--website-id", SITE]);
     expect(again.code).toBe(3);
     expect(again.err).toContain("already exists");
+  });
+
+  it("without a key and with .env not git-ignored, the first next step is to ignore it (provision --apply would refuse)", async () => {
+    write("package.json", "{}");
+    execFileSync("git", ["init", "-q"], { cwd: dir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });
+    const r = await cli(["init", "--yes", "--url", URL_, "--website-id", SITE, "--no-script", "--no-doctor", "--json"]);
+    expect(r.code).toBe(0);
+    expect(r.json().data.next[0]).toBe('add ".env" to .gitignore   (before a key is written there)');
+    write(".gitignore", ".env\n");
+    rmSync(join(dir, "umami-harness.config.json"));
+    const ignored = await cli(["init", "--yes", "--url", URL_, "--website-id", SITE, "--no-script", "--no-doctor", "--json"]);
+    expect(ignored.json().data.next.join("\n")).not.toContain(".gitignore");
   });
 
   it("detects the instance and the id; --key is stored in .env (0600), the listing names the website and its domain; doctor runs", async () => {

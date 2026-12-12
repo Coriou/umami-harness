@@ -394,7 +394,10 @@ describe("provision agent --apply: the dotenv file must be git-ignored", () => {
     expect(r.json().error).toMatchObject({ code: "DOTENV_NOT_IGNORED" });
     expect(r.json().error.fix).toContain('add "lab.env" to');
     expect(fake.calls).toEqual([]);
-    expect((await run(fake, ["provision", "agent", "--json"])).code).toBe(0); // a dry run writes nothing: allowed
+    // A dry run writes nothing: allowed, and it says what --apply will refuse.
+    const dry = await run(fake, ["provision", "agent", "--json"]);
+    expect(dry.code).toBe(0);
+    expect(dry.json().warnings).toContainEqual({ code: "dotenv_not_ignored", message: expect.stringContaining('--apply will refuse: lab.env is not git-ignored; add "lab.env" to') });
     const forced = await run(fakeUmami(prodLikeState()), ["provision", "agent", "--apply", "--force", "--json"]);
     expect(forced.code).toBe(0);
     expect(readFileSync(envFile, "utf8")).toMatch(/^UMAMI_API_KEY=umami_/m);
