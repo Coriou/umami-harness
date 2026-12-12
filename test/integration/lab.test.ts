@@ -130,6 +130,12 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     expect(t.metrics.visitors).toMatchObject({ current: 149, previous: 67 });
     expect(t.metrics.visits).toMatchObject({ current: 155, previous: 67 });
     expect(t.metrics.bounceRate?.current).toBeCloseTo(14 / 155, 3);
+    const campaign = await cli(["traffic", ...period, "--utm-medium", "email", "--utm-campaign", "winter", "--json"], { env });
+    expect(campaign.json().data).toMatchObject({ metrics: { views: { current: 14 } } });
+    // 3.4 matches events at "/" too. In 3.5 only a pageview qualifies as a path step.
+    const funnel = await cli(["funnel", "--ordered", "--steps", "path:/,path:/pricing", ...period, "--json"], { env });
+    const steps = (funnel.json().data as { steps: { sessions: number }[] }).steps;
+    expect(steps[0]?.sessions).toBe(lab?.version.startsWith("3.4.") ? 99 : 91);
     const p = (await cli(["pages", ...period, "--limit", "3", "--json"], { env })).json().data as { rows: { path: string; views: number }[] };
     expect(p.rows[0]?.path).toBe("/");
     expect(p.rows.reduce((a, r) => a + r.views, 0)).toBeGreaterThan(0);

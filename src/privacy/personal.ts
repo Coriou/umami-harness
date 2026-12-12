@@ -181,8 +181,8 @@ export function nameLooksPersonal(v: unknown): boolean {
  * exit 5, like every other one; the value is not echoed. `name`: an event name, which the site chose, so only an
  * e-mail address or a phone number is refused (a digit, a date, a long number or a long name is ordinary naming).
  */
-export function refusePersonal(flag: string, value: string | undefined, kind: "value" | "name" = "value"): void {
-  if (value === undefined || !(kind === "name" ? nameLooksPersonal : looksPersonal)(value)) return;
+export function refusePersonal(flag: string, value: string | undefined, kind: "value" | "name" = "value", context?: string): void {
+  if (value === undefined || !(kind === "name" ? nameLooksPersonal(value) : looksPersonal(value, context))) return;
   throw new HarnessError({
     kind: "privacy_guard", code: "PERSONAL_VALUE",
     message: `${flag} looks like personal data (an e-mail address, a phone number or a long identifier): umami-harness never asks Umami about one person`,

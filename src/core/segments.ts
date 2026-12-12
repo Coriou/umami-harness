@@ -110,23 +110,26 @@ export function pickSegment(all: readonly SanitizedSegment[], ref: string, segme
 }
 
 const DOMAIN = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i;
+export type DirectFilter = Partial<Record<"referrer" | "utmSource" | "utmMedium" | "utmCampaign", string[] | string>>;
 const UTM_VALUE = /^[\w.@+~-]{1,100}$/;
 
 /**
  * The direct filters (`--referrer a.com,b.com`, `--utm-source x,y`) as segment-shaped filters: each one an equals
  * filter on a list (Umami reads `eq.a,b` as "is a or b").
  */
-export function directFilters({ referrer, utmSource }: { referrer?: string[] | string | undefined; utmSource?: string[] | string | undefined } = {}): SegmentFilter[] {
+export function directFilters({ referrer, utmSource, utmMedium, utmCampaign }: DirectFilter = {}): SegmentFilter[] {
   const out: SegmentFilter[] = [];
   const list = (opt: string, raw: string[] | string, re: RegExp, what: string) => {
     const values = (Array.isArray(raw) ? raw : String(raw).split(",")).map((v) => v.trim()).filter(Boolean);
-    for (const v of values) refusePersonal(`--${opt}`, v);
+    for (const v of values) refusePersonal(`--${opt}`, v, "value", opt);
     const bad = values.find((v) => !re.test(v));
     if (!values.length || bad !== undefined) throw usageError("BAD_VALUE", `--${opt} takes ${what}, comma-separated${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
     return values;
   };
   // Umami stores the referrer domain without a leading "www.", so www.example.org would match nothing.
   if (referrer !== undefined) out.push({ name: "referrer", operator: "eq", value: list("referrer", referrer, DOMAIN, "referrer domains (e.g. news.example.org,example.com)").map((d) => d.toLowerCase().replace(/^www\./, "")).join(",") });
+  if (utmMedium !== undefined) out.push({ name: "utmMedium", operator: "eq", value: list("utm-medium", utmMedium, UTM_VALUE, "UTM medium values").join(",") });
+  if (utmCampaign !== undefined) out.push({ name: "utmCampaign", operator: "eq", value: list("utm-campaign", utmCampaign, UTM_VALUE, "UTM campaign values").join(",") });
   if (utmSource !== undefined) out.push({ name: "utmSource", operator: "eq", value: list("utm-source", utmSource, UTM_VALUE, "UTM source values").join(",") });
   return out;
 }
@@ -183,7 +186,7 @@ export function buildScope({ segment = null, direct = [], hosts }: { segment?: S
   let hostnames: Hosts | string = hosts;
   let query: Record<string, string>;
   if (match === "any") {
-    if (direct.length) throw usageError("CONFLICTING_OPTIONS", `the segment "${String(segment?.name)}" matches ANY of its filters across different fields, so it cannot be combined with --referrer / --utm-source (Umami would OR them in)`);
+    if (direct.length) throw usageError("CONFLICTING_OPTIONS", `the segment "${String(segment?.name)}" matches ANY of its filters across different fields, so it cannot be combined with --referrer / --utm-source / --utm-medium / --utm-campaign (Umami would OR them in)`);
     // Umami puts every filter of a request under one match: a hostname filter would be ORed in, so none is sent.
     query = { ...encodeFilters(filters), match: "any" };
     hostnames = "all";

@@ -19,8 +19,10 @@ export const PERIOD_OPTIONS: readonly OptionSpec[] = Object.freeze([
 ]);
 export const FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "segment", kind: "value", value: "NAME|ID", help: "a segment saved in the Umami UI (umami-harness segments lists them)" },
-  { name: "referrer", kind: "value", value: "DOMAIN[,DOMAIN]", help: "only visitors from these referrer domains" },
-  { name: "utm-source", kind: "value", value: "VALUE[,VALUE]", help: "only visitors with these UTM sources" },
+  { name: "referrer", kind: "value", value: "DOMAIN[,DOMAIN]", help: "only hits from these referrer domains" },
+  { name: "utm-medium", kind: "value", value: "VALUE[,VALUE]", help: "only hits with these UTM media" },
+  { name: "utm-campaign", kind: "value", value: "VALUE[,VALUE]", help: "only hits with these UTM campaigns" },
+  { name: "utm-source", kind: "value", value: "VALUE[,VALUE]", help: "only hits with these UTM sources" },
 ]);
 export const ALL_HOSTS: OptionSpec = { name: "all-hosts", kind: "boolean", help: "count every hostname, not only the configured ones" };
 
@@ -35,10 +37,14 @@ export const hostsArg = (args: ParsedArgs): HostChoice => (args.flags["all-hosts
 
 export function filterArg(args: ParsedArgs): Filter | undefined {
   // A referrer or UTM value sent to one recipient selects that visitor: refused on every command, like a page or a step.
-  for (const k of ["referrer", "utm-source"] as const) for (const v of (args.opts[k] ?? "").split(",")) refusePersonal(`--${k}`, v);
+  for (const { name } of FILTER_OPTIONS) for (const v of (args.opts[name] ?? "").split(",")) {
+    if (name !== "segment") refusePersonal(`--${name}`, v.trim(), "value", name);
+  }
   const f: Filter = {
     ...(args.opts.segment !== undefined ? { segment: args.opts.segment } : {}),
     ...(args.opts.referrer !== undefined ? { referrer: args.opts.referrer } : {}),
+    ...(args.opts["utm-campaign"] !== undefined ? { utmCampaign: args.opts["utm-campaign"] } : {}),
+    ...(args.opts["utm-medium"] !== undefined ? { utmMedium: args.opts["utm-medium"] } : {}),
     ...(args.opts["utm-source"] !== undefined ? { utmSource: args.opts["utm-source"] } : {}),
   };
   return Object.keys(f).length ? f : undefined;

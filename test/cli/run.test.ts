@@ -391,3 +391,24 @@ describe("bounded aggregate reads", () => {
     }
   });
 });
+
+describe("direct UTM filters", () => {
+  const cwd = join(PROJECT, "..", "project-attribution");
+  const fetch = async () => Response.json([{ x: "signup_done", y: 1 }]);
+  for (const [option, field, value] of [["utm-medium", "utmMedium", "email,social"], ["utm-campaign", "utmCampaign", "120208765432100123"]] as const) {
+    it(`guards --${option} on event reads and suppresses small counts for opted-in projects`, async () => {
+      const args = ["events", "--json", `--${option}`, value];
+      const strict = await cli(args);
+      expect(strict.json().error.code).toBe("EVENTS_WITH_ACQUISITION");
+      expect(strict.urls).toEqual([]);
+      const wide = await cli(args, { deps: { cwd, fetch } });
+      expect(wide.json()).toMatchObject({
+        privacy: { affected: true }, data: { filter: { query: { [field]: `eq.${value}` } }, events: expect.arrayContaining([expect.objectContaining({ name: "signup_done", current: null })]) },
+      });
+      const sensitive = await cli(["traffic", "--json", `--${option}`, "spring,joe@example.com"]);
+      expect(sensitive.json().error.code).toBe("PERSONAL_VALUE");
+      expect(sensitive.urls).toEqual([]);
+      expect(sensitive.out).not.toContain("joe@example.com");
+    });
+  }
+});

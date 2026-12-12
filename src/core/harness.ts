@@ -26,9 +26,9 @@ import {
   readAttribution, readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages,
   readPrivacy, readRealtime, readSegmentCandidates, readSegmentList, readSegments, readSources, readStatus, readTraffic, type WebsiteContext,
 } from "./readers.js";
-import { buildScope, directFilters, pickSegment, type Hosts, type Scope } from "./segments.js";
+import { buildScope, directFilters, pickSegment, type DirectFilter, type Hosts, type Scope } from "./segments.js";
 
-export type Filter = { segment?: string; referrer?: string[] | string; utmSource?: string[] | string };
+export type Filter = DirectFilter & { segment?: string };
 export type HostChoice = "production" | "all";
 
 /** How an answer relates to the privacy profile (the envelope's `privacy`, and `data.filter.privacy`). */
@@ -103,7 +103,7 @@ export interface Harness {
 }
 
 /** The options that restrict traffic by how visitors arrived, as the CLI names them. */
-const FILTER_OPTIONS: Readonly<Record<keyof Filter, string>> = { segment: "--segment", referrer: "--referrer", utmSource: "--utm-source" };
+const FILTER_OPTIONS: Readonly<Record<keyof Filter, string>> = { segment: "--segment", referrer: "--referrer", utmSource: "--utm-source", utmMedium: "--utm-medium", utmCampaign: "--utm-campaign" };
 const given = (f: Filter | undefined): (keyof Filter)[] => (f ? (Object.keys(FILTER_OPTIONS) as (keyof Filter)[]).filter((k) => f[k] !== undefined) : []);
 
 /** The website-level view the readers need. */
@@ -175,7 +175,7 @@ export function connect(o: ConnectOptions = {}): Harness {
   };
   const scopeOf = async (f: Filter | undefined, hosts: Hosts): Promise<Scope | null> => {
     if (!given(f).length || !f) return null;
-    const direct = directFilters({ referrer: f.referrer, utmSource: f.utmSource }); // checked before any request
+    const direct = directFilters(f); // checked before any request
     let segment: ReturnType<typeof pickSegment> | null = null;
     if (f.segment !== undefined) {
       const ref = f.segment;

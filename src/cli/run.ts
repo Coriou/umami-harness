@@ -39,6 +39,7 @@ import type { BaseContext, CommandDef, CommandResult, Prompt } from "./command.j
 import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
 import { asHarnessError, errorEnvelope, errorText, successEnvelope, type EnvelopeHead, type Warning } from "./envelope.js";
 import { commandHelp, generalHelp } from "./help.js";
+import { FILTER_OPTIONS } from "./commands/common.js";
 import { withFilterHead } from "./commands/traffic.js";
 import { renderFilter } from "../report/render.js";
 import type { FilterInfo } from "../report/build.js";
@@ -57,7 +58,7 @@ export interface CliDeps {
   prompt?: Prompt;
 }
 
-const FILTER_FLAGS = ["segment", "referrer", "utm-source"];
+const FILTER_FLAGS = FILTER_OPTIONS.map((o) => o.name);
 const GLOBAL_VALUES = new Set(["--config", "--website", "--dotenv"]);
 
 /** The command word: the first argument that is neither an option nor a global option's value. */
