@@ -31,9 +31,9 @@ npm run --silent umami -- traffic --week last
 `umami-harness.config.json`, adds the `umami` npm script and runs `doctor`. Commit the config; keep the key out of Git.
 
 - **A self-hosted admin without a key**: follow [Least-privilege credential](#least-privilege-credential).
-- **Several websites, or none visible**: add `--website-id UUID` (Umami: website settings → Website ID).
-- **Umami Cloud**: `--cloud` (and `--region eu|us`) instead of `--url`. Built from Umami's API docs, not yet verified
-  live.
+- **Several websites, or none visible** (always the case for a least-privilege key on Umami 3.4.x): add
+  `--website-id UUID` (Umami: website settings → Website ID).
+- **Umami Cloud**: `--cloud` (and `--region eu|us`) instead of `--url`.
 - **Prompts instead of flags**: omit `--yes`. `--skill claude` or `--skill agents` installs the agent skill.
 - **Other package managers**: install the same tarball, run the `umami-harness` binary; `--no-script` leaves
   `package.json` scripts alone.
@@ -133,6 +133,7 @@ a team that owns only this project's websites. A self-hosted admin can create th
 ```sh
 npx umami-harness init --yes --url https://umami.example.com --hostname www.example.com --website-id UUID
 export UMAMI_ADMIN_PASSWORD_FILE=/path/outside/the/project    # holds the admin password, mode 0600
+echo .env >> .gitignore                             # --apply writes the key only to a git-ignored file
 npm run --silent umami -- provision agent           # dry run: review the plan
 npm run --silent umami -- provision agent --apply   # writes UMAMI_API_KEY to .env
 npm run --silent umami -- doctor
