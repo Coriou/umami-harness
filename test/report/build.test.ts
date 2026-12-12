@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  TRAFFIC_MEANING, buildBreakdown, buildEventProperties, buildEventValues, buildEvents, buildPages, buildPrivacy, buildRealtime, buildStatus, buildTraffic, classifyUncatalogued,
+  TRAFFIC_MEANING, buildBreakdown, buildEventProperties, buildGoal, buildEventValues, buildEvents, buildPages, buildPrivacy, buildRealtime, buildStatus, buildTraffic, classifyUncatalogued,
   dailySeries, trafficMetrics, withHint, type StatusInput,
 } from "../../src/report/build.js";
 import { change, fmtDelta, fmtDuration, fmtPct, fmtPoints, hostsLabel, num, table } from "../../src/report/format.js";
@@ -260,5 +260,14 @@ describe("privacy", () => {
     expect(p.findings.map((f) => f.code)).toEqual(["privacy_incomplete"]);
     expect(p.complete).toBe(false);
     expect(renderPrivacy(p)).toContain("(INCOMPLETE)");
+  });
+});
+
+describe("goal", () => {
+  it("says what 'all sessions' counts: any event, so it can exceed traffic's visitors (sessions with a pageview)", () => {
+    const g = buildGoal({ period, hosts: "all", goal: { type: "event", value: "signup" }, current: { num: 16, total: 108 }, previous: { num: 19, total: 93 } });
+    expect(g.sessions.current).toBe(108);
+    expect(g.meaning).toMatch(/all sessions with any event in the period \(a pageview or a custom event\)/);
+    expect(g.meaning).toMatch(/can exceed the visitors of traffic/);
   });
 });

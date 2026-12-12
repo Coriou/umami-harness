@@ -5,6 +5,6 @@ Goal path:/blog/*, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.examp
 sessions reaching it  39      22        +77.3%
 all sessions          152     68        +123.5%
 rate                  25.7%   32.4%     -6.7 pt
-· sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, never by source)
+· sessions that reached the goal, of all sessions with any event in the period (a pageview or a custom event), so all sessions can exceed the visitors of traffic, which counts sessions with a pageview (Umami's goal engine; aggregate, never by source)
 --- stderr
 

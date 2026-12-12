@@ -47,7 +47,7 @@
       "type": "path",
       "value": "/pricing"
     },
-    "meaning": "sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, restricted by the filter above)",
+    "meaning": "sessions that reached the goal, of all sessions with any event in the period (a pageview or a custom event), so all sessions can exceed the visitors of traffic, which counts sessions with a pageview (Umami's goal engine; aggregate, restricted by the filter above)",
     "reached": {
       "current": null,
       "previous": null,

@@ -44,7 +44,7 @@
       "type": "event",
       "value": "signup_done"
     },
-    "meaning": "sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, never by source)",
+    "meaning": "sessions that reached the goal, of all sessions with any event in the period (a pageview or a custom event), so all sessions can exceed the visitors of traffic, which counts sessions with a pageview (Umami's goal engine; aggregate, never by source)",
     "reached": {
       "current": 15,
       "previous": 0,
