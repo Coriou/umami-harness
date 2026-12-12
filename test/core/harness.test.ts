@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { caveatsFor, connect, type Harness } from "../../src/core/harness.js";
 import { routed } from "../helpers.js";
+import { renderEventSeries } from "../../src/report/render.js";
 import { loadConfig } from "../../src/config/load.js";
 import type { LoadedConfig } from "../../src/config/types.js";
 import { labFetch, loadLab } from "../lab.js";
@@ -292,7 +293,11 @@ describe("page-scoped reads, calendar periods and week/month series (0.2.0)", ()
     ]);
     await expect(conn(empty()).traffic({ by: "year" as never })).rejects.toMatchObject({ code: "BAD_VALUE" });
     const e = await conn(empty()).eventSeries({ unit: "month", period: { days: 60 } });
-    expect(e).toMatchObject({ unit: "month", buckets: ["2026-10-01", "2026-11-01", "2026-12-01"] });
+    expect(e).toMatchObject({ unit: "month", buckets: ["2026-10-01", "2026-11-01", "2026-12-01"], partialBuckets: ["2026-10-01", "2026-12-01"] });
+    // Like traffic's points, an event series marks the weeks the period covers only in part (FINAL-REVIEW SF-2).
+    const w = await conn(empty()).eventSeries({ unit: "week", period: { month: "last" } });
+    expect(w).toMatchObject({ buckets: ["2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"], partialBuckets: ["2026-10-26", "2026-11-30"] });
+    expect(renderEventSeries({ ...w, events: [{ name: "a", total: 1, firstDay: null, lastDay: null, counts: [1, 0, 0, 0, 0, 0] }] })).toMatch(/2026-10-26 \(partial\)[\s\S]*\(partial\): the period covers only part of that week/);
   });
 
   it("compare year reaches every reader through the period; answers joined to acquisition keep it", async () => {

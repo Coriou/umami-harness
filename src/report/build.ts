@@ -356,11 +356,13 @@ export interface EventSeriesData extends EventScope {
   buckets?: string[];
   /** The days the period covers only in part (a rolling window's first day, today so far). */
   partialDays: string[];
+  /** By week or month: the buckets the period covers only in part (their first days, as in `buckets`). */
+  partialBuckets?: string[];
   events: { name: string; total: number | null; firstDay: string | null; lastDay: string | null; counts: (number | null)[]; withheld?: string }[];
 }
 
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null, unit = "day" }: { period: PeriodOut; hosts: HostScope; rows: unknown; days: string[]; partialDays?: readonly string[]; tz: string; page?: string | null; unit?: SeriesUnit }): EventSeriesData {
+export function buildEventSeries({ period, hosts, rows, days, partialDays = [], partialBuckets = [], tz, page = null, unit = "day" }: { period: PeriodOut; hosts: HostScope; rows: unknown; days: string[]; partialDays?: readonly string[]; partialBuckets?: readonly string[]; tz: string; page?: string | null; unit?: SeriesUnit }): EventSeriesData {
   // Occurrences add up: a week or a month is the sum of its days.
   const keyOf = (d: string): string => bucketOf(d, unit);
   const keys = [...new Set(days.map(keyOf))];
@@ -380,7 +382,7 @@ export function buildEventSeries({ period, hosts, rows, days, partialDays = [], 
     })
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   const per = unit === "day" ? "day" : unit === "week" ? "week (Monday to Sunday)" : "month";
-  return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per ${per} in ${tz} (not visitors)`, unit, days, ...(unit === "day" ? {} : { buckets: keys }), partialDays: [...partialDays], events };
+  return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per ${per} in ${tz} (not visitors)`, unit, days, ...(unit === "day" ? {} : { buckets: keys }), partialDays: [...partialDays], ...(unit === "day" ? {} : { partialBuckets: keys.filter((k) => partialBuckets.includes(k)) }), events };
 }
 
 export interface EventsByPageData {

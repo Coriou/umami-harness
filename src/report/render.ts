@@ -100,8 +100,10 @@ export function renderEventSeries(s: EventSeriesData): string {
     const head = `Events per ${s.unit === "week" ? "ISO week" : "month"}, ${s.period.label} (${hostsLabel(s.hostnames)}${s.page ? `, page ${s.page}` : ""}); ${s.meaning}`;
     if (!s.events.length) return [head, "no events"].join("\n");
     const few = fewOf(s);
-    const out = [head, table([["event", "total", ...s.buckets], ...s.events.map((e) => [e.name, seriesTotal(e, few), ...e.counts.map((c) => fmtCount(c, few))])])];
+    const partial = new Set(s.partialBuckets ?? []);
+    const out = [head, table([["event", "total", ...s.buckets.map((b) => (partial.has(b) ? `${b} (partial)` : b))], ...s.events.map((e) => [e.name, seriesTotal(e, few), ...e.counts.map((c) => fmtCount(c, few))])])];
     out.push(`· each column is the ${s.unit} from its date${s.unit === "week" ? " (a Monday)" : ""}`);
+    if (partial.size) out.push(`· (partial): the period covers only part of that ${s.unit}`);
     if (s.partialDays.length) out.push(`· partial day(s): ${s.partialDays.join(", ")} (the period covers only part of it)`);
     return out.join("\n");
   }

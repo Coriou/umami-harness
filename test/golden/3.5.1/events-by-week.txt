@@ -1,18 +1,19 @@
 exit: 0
 --- stdout
 Events per ISO week, month 2026-11, 2026-11-01 → 2026-11-30 (Europe/Paris) (www.example.com); occurrences per week (Monday to Sunday) in Europe/Paris (not visitors)
-event                 total  2026-10-26  2026-11-02  2026-11-09  2026-11-16  2026-11-23  2026-11-30
-checkout_start        26     1           4           6           7           7           1
-plan_select           26     1           4           6           7           7           1
-pricing_view          26     0           5           6           7           7           1
-video_play            26     1           5           5           7           7           1
-checkout_done         9      0           0           1           4           3           1
-newsletter_subscribe  9      0           0           1           4           3           1
-signup_click          9      0           0           1           4           3           1
-signup_done           9      0           0           1           4           3           1
-legacy_banner_click   4      0           0           0           1           2           1
-share_click           4      0           0           0           1           2           1
+event                 total  2026-10-26 (partial)  2026-11-02  2026-11-09  2026-11-16  2026-11-23  2026-11-30 (partial)
+checkout_start        26     1                     4           6           7           7           1
+plan_select           26     1                     4           6           7           7           1
+pricing_view          26     0                     5           6           7           7           1
+video_play            26     1                     5           5           7           7           1
+checkout_done         9      0                     0           1           4           3           1
+newsletter_subscribe  9      0                     0           1           4           3           1
+signup_click          9      0                     0           1           4           3           1
+signup_done           9      0                     0           1           4           3           1
+legacy_banner_click   4      0                     0           0           1           2           1
+share_click           4      0                     0           0           1           2           1
 · each column is the week from its date (a Monday)
+· (partial): the period covers only part of that week
 · 2026-11-20: the lab renamed its page URLs that day
 --- stderr
 

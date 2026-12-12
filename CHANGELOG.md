@@ -38,7 +38,8 @@ Install the new tarball (the `v0.2.0` URL in the [README](README.md#quick-start)
   earlier (52 weeks for a week) on `traffic`, `sources`, `events`, `goal` and `funnel`; JSON `period.compare` is
   `"year"` then. Library: `period: { week | month | days | from/to, compare }`.
 - `traffic --by week|month` (one `/stats` per bucket, so visitors are distinct over the bucket) and
-  `events --by week|month`. Series carry `unit`; week and month points carry `days`, `visits` and `partial`.
+  `events --by week|month`. Series carry `unit`; traffic's week and month points carry `days`, `visits` and
+  `partial`, and an event series lists its partial weeks or months in `partialBuckets`.
 - Direct `--utm-medium` and `--utm-campaign` filters.
 - `--timeout SECONDS` (default 30, retries included; exit 7 `TIMEOUT`), and the `timeoutMs`, `maxTries` and `signal`
   library options (`ABORTED`).
