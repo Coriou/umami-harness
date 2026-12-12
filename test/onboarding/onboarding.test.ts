@@ -400,6 +400,16 @@ describe("doctor", () => {
     expect(r.text).toContain("! data.arriving [shop]: could not read the last 24 h");
   });
 
+  it("website.hostnames: a fix that points at the tracker tag ends with the project's tracker hint", async () => {
+    const env = { UMAMI_API_KEY: KEY };
+    config({}, { fixHints: { tracker: "the tag is in layout.tsx" } });
+    for (const hosts of [[{ x: "www.example.com", y: 3 }, { x: "localhost", y: 1 }], [{ x: "example.com", y: 3 }]]) {
+      const r = await cli(["doctor", "--json"], { env, fetch: stub({ hosts }).fetch });
+      const check = (JSON.parse(r.text) as { data: { checks: { id: string; fix?: string }[] } }).data.checks.find((c) => c.id === "website.hostnames");
+      expect(check?.fix).toMatch(/tracker tag.*; the tag is in layout\.tsx$/);
+    }
+  });
+
   it("a profile other than strict warns; an invalid config fails config.valid", async () => {
     config({ privacy: { profile: "strict" } });
     expect((await cli(["doctor", "--offline"])).text).toContain("✓ privacy.profile: strict");
