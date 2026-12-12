@@ -38,8 +38,16 @@ import { commandHelp, generalHelp } from "./help.js";
 import { FILTER_OPTIONS } from "./commands/common.js";
 import { withFilterHead } from "./commands/traffic.js";
 import { renderFilter } from "../report/render.js";
+import { runCommand } from "../onboarding/package-json.js";
 const FILTER_FLAGS = FILTER_OPTIONS.map((o) => o.name);
-const GLOBAL_VALUES = new Set(["--config", "--website", "--dotenv"]);
+const GLOBAL_VALUES = new Set(["--config", "--website", "--dotenv", "--timeout"]);
+/** --timeout SECONDS: the total time one request may take, retries included. */
+function timeoutArg(v) {
+    const n = Number(v);
+    if (!/^\d+(\.\d+)?$/.test(v) || !(n >= 1 && n <= 600))
+        throw usageError("BAD_VALUE", `--timeout takes seconds, from 1 to 600 (got "${v}")`);
+    return Math.round(n * 1000);
+}
 /** The command word: the first argument that is neither an option nor a global option's value. */
 function commandIndex(argv) {
     for (let i = 0; i < argv.length; i++) {
@@ -54,6 +62,20 @@ function commandIndex(argv) {
 export function commandName(argv) {
     return argv[commandIndex(argv)] ?? null;
 }
+/** "umami-harness <command>" in a message, but not inside a longer command line (`npx … -- umami-harness doctor`). */
+const HINT = new RegExp(`(?<![\\w./-]|-- )umami-harness (?=(?:${[...COMMANDS.map((c) => c.name), "help"].join("|")})\\b)`, "g");
+/**
+ * How the harness was started: through a package script (npm, pnpm, yarn, bun), through npx (npm exec), or directly
+ * (a global install: the bare name is on PATH). Null for the bare name.
+ */
+export function hintPrefix(env, root) {
+    const script = env.npm_lifecycle_event;
+    if (script && /(^|[\s/])umami-harness(\s|$)/.test(env.npm_lifecycle_script ?? ""))
+        return runCommand(root, script);
+    if (env.npm_command === "exec")
+        return runCommand(root);
+    return null;
+}
 export async function runCli(argv, deps = {}) {
     const out = deps.stdout ?? ((s) => void process.stdout.write(`${s}\n`));
     const err = deps.stderr ?? ((s) => void process.stderr.write(`${s}\n`));
@@ -65,7 +87,14 @@ export async function runCli(argv, deps = {}) {
     let harness = null;
     let configShown = null;
     const secrets = [];
-    const clean = (s) => scrub(s, secrets);
+    // Hints name the harness the way it was started here, so every fix and next line runs as printed.
+    let prefix;
+    const hint = (s) => {
+        if (prefix === undefined)
+            prefix = hintPrefix(env, configShown?.root ?? resolve(deps.cwd ?? process.cwd()));
+        return prefix ? s.replace(HINT, `${prefix} `) : s;
+    };
+    const clean = (s) => hint(scrub(s, secrets));
     // Scrub before serialisation. A password such as "true" must not rewrite JSON tokens or field names.
     const json = (value) => out(JSON.stringify(value, (_key, v) => typeof v === "string" ? clean(v) : v, 2));
     const head = { command: null, generatedAt: new Date(now).toISOString(), umami: null, website: null, privacy: null };
@@ -94,7 +123,7 @@ export async function runCli(argv, deps = {}) {
                 json(successEnvelope({ ...head, command: "help" }, data, []));
             }
             else
-                out(text);
+                out(hint(text));
             return 0;
         }
         if (!name)
@@ -123,8 +152,9 @@ export async function runCli(argv, deps = {}) {
                 err(clean(line));
         };
         const cwd = resolve(deps.cwd ?? process.cwd());
+        const timeoutMs = args.opts.timeout === undefined ? undefined : timeoutArg(args.opts.timeout);
         const base = {
-            args, now, env, cwd, json: pre.json, fetch: deps.fetch, sleep: deps.sleep, log, commands,
+            args, now, env, cwd, json: pre.json, fetch: deps.fetch, sleep: deps.sleep, log, commands, ...(timeoutMs !== undefined ? { timeoutMs } : {}),
             addSecrets: (...values) => void secrets.push(...values.filter((v) => typeof v === "string" && v.length > 0)),
             prompt: pre.json || args.flags.yes ? undefined : deps.prompt,
         };
@@ -149,6 +179,7 @@ export async function runCli(argv, deps = {}) {
                 env, log, cwd,
                 ...(args.opts.config ? { configPath: args.opts.config } : {}), ...(args.opts.website ? { website: args.opts.website } : {}),
                 ...(args.opts.dotenv ? { dotenvPath: args.opts.dotenv } : {}), ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.now ? { now: deps.now } : {}), ...(deps.sleep ? { sleep: deps.sleep } : {}),
+                ...(base.timeoutMs !== undefined ? { timeoutMs: base.timeoutMs } : {}),
             });
             configShown = harness.config;
             secrets.push(...secretsOf(harness));
@@ -165,6 +196,12 @@ export async function runCli(argv, deps = {}) {
                 throw new HarnessError({ kind: "privacy_guard", code: "EVENTS_WITH_ACQUISITION", message: `${command.name} restricted by ${opts} would join events to how visitors arrived`, fix: `read that audience's traffic with traffic, pages or sources (${opts} works there)` });
             }
             result = await command.run({ ...base, harness });
+            // The version an answer came from, detected once it succeeded (status reports its own; a refusal sends nothing):
+            // an agent comparing answers across an Umami upgrade can tell them apart. Never fails the command.
+            if (result.version === undefined) {
+                const v = await harness.umamiVersion();
+                result = { ...result, version: v.source === "unknown" ? null : v };
+            }
             secrets.push(...secretsOf(harness)); // a login may have added a token
         }
         if (head.umami && result.version !== undefined)

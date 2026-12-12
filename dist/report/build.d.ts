@@ -9,7 +9,7 @@ import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../p
 import type { PrivacyFlag } from "../core/harness.js";
 import type { Suppressed } from "../privacy/suppress.js";
 import type { Refusal } from "../core/segments.js";
-import { type Change } from "./format.js";
+import { type Change, type RateChange } from "./format.js";
 export type HostScope = readonly string[] | string;
 export interface PeriodOut {
     label: string;
@@ -49,9 +49,10 @@ export interface TrafficMetrics {
     visitors: number;
     visits: number;
     views: number;
-    bounceRate: number;
-    avgVisitSeconds: number;
-    viewsPerVisit: number;
+    /** null when there was no visit: a rate over nothing is undefined, not 0. */
+    bounceRate: number | null;
+    avgVisitSeconds: number | null;
+    viewsPerVisit: number | null;
 }
 type Stats = {
     visitors?: unknown;
@@ -67,24 +68,35 @@ export interface DayPoint {
     views: number;
     visitors: number;
 }
-/** /pageviews (unit=day) → [{ date, views, visitors }]. */
-export declare function dailySeries(pageviews: unknown): DayPoint[];
-/** PostgreSQL applies event filters differently between the two tested versions. */
-export declare const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.";
+/** /pageviews (unit=day) → [{ date, views, visitors }], one point per day of `days` (zero when Umami has none). */
+export declare function dailySeries(pageviews: unknown, days?: readonly string[]): DayPoint[];
+/** Umami 3.5.0 changed the visit span (getWebsiteStats: min/max over every event, not pageviews only). */
+export declare const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.";
 export interface TrafficData {
     period: PeriodOut;
     hostnames: HostScope;
     meaning: string;
-    metrics: Record<keyof TrafficMetrics, Change>;
+    metrics: {
+        visitors: Change;
+        visits: Change;
+        views: Change;
+        bounceRate: RateChange;
+        avgVisitSeconds: RateChange;
+        viewsPerVisit: RateChange;
+    };
     series?: DayPoint[];
+    /** With `series`: the days the period covers only in part (a rolling window's first day, today so far). */
+    partialDays?: string[];
     filter?: FilterInfo;
 }
-export declare function buildTraffic({ period, hosts, current, previous, pageviews }: {
+export declare function buildTraffic({ period, hosts, current, previous, pageviews, days, partialDays }: {
     period: PeriodOut;
     hosts: HostScope;
     current: unknown;
     previous: unknown;
     pageviews?: unknown;
+    days?: readonly string[];
+    partialDays?: readonly string[];
 }): TrafficData;
 export type PageKind = "path" | "entry" | "exit";
 export declare const PAGE_KINDS: Readonly<Record<PageKind, string>>;
@@ -282,6 +294,8 @@ export interface EventSeriesData extends EventScope {
     page?: string;
     meaning: string;
     days: string[];
+    /** The days the period covers only in part (a rolling window's first day, today so far). */
+    partialDays: string[];
     events: {
         name: string;
         total: number | null;
@@ -292,11 +306,12 @@ export interface EventSeriesData extends EventScope {
     }[];
 }
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export declare function buildEventSeries({ period, hosts, rows, days, tz, page }: {
+export declare function buildEventSeries({ period, hosts, rows, days, partialDays, tz, page }: {
     period: PeriodOut;
     hosts: HostScope;
     rows: unknown;
     days: string[];
+    partialDays?: readonly string[];
     tz: string;
     page?: string | null;
 }): EventSeriesData;

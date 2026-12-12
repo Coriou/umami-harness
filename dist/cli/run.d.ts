@@ -19,4 +19,9 @@ export interface CliDeps {
     prompt?: Prompt;
 }
 export declare function commandName(argv: readonly string[]): string | null;
+/**
+ * How the harness was started: through a package script (npm, pnpm, yarn, bun), through npx (npm exec), or directly
+ * (a global install: the bare name is on PATH). Null for the bare name.
+ */
+export declare function hintPrefix(env: Env, root: string): string | null;
 export declare function runCli(argv: string[], deps?: CliDeps): Promise<number>;

@@ -5,47 +5,60 @@
  * (a bigint; seen on 3.4.1 and 3.5.1). Everything goes through `num`.
  */
 import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIdentifier } from "../privacy/names.js";
-import { change, num, ratio, round } from "./format.js";
+import { change, num, rateChange, round } from "./format.js";
 import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
 import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
 /** A fix line with the project's own hint appended. */
 export const withHint = (fix, hint) => (hint ? `${fix}; ${hint}` : fix);
+/** Each metric's precision: a delta is rounded to it, never coarser. */
+const DIGITS = { visitors: 0, visits: 0, views: 0, bounceRate: 4, avgVisitSeconds: 1, viewsPerVisit: 2 };
 /** Stats (one period) → the six headline metrics. */
 export function trafficMetrics(stats) {
     const visits = num(stats?.visits);
+    const per = (x, d) => (visits ? round(num(x) / visits, d) : null);
     return {
         visitors: num(stats?.visitors),
         visits,
         views: num(stats?.pageviews),
-        bounceRate: round(ratio(stats?.bounces, visits), 4) ?? 0,
-        avgVisitSeconds: round(ratio(stats?.totaltime, visits), 1) ?? 0,
-        viewsPerVisit: round(ratio(stats?.pageviews, visits), 2) ?? 0,
+        bounceRate: per(stats?.bounces, DIGITS.bounceRate),
+        avgVisitSeconds: per(stats?.totaltime, DIGITS.avgVisitSeconds),
+        viewsPerVisit: per(stats?.pageviews, DIGITS.viewsPerVisit),
     };
 }
-/** /pageviews (unit=day) → [{ date, views, visitors }]. */
-export function dailySeries(pageviews) {
+/** /pageviews (unit=day) → [{ date, views, visitors }], one point per day of `days` (zero when Umami has none). */
+export function dailySeries(pageviews, days) {
     const pv = pageviews;
     const byDate = new Map();
-    for (const p of pv?.pageviews ?? [])
-        byDate.set(String(p.x).slice(0, 10), { date: String(p.x).slice(0, 10), views: num(p.y), visitors: 0 });
+    for (const d of days ?? [])
+        byDate.set(d, { date: d, views: 0, visitors: 0 });
+    for (const p of pv?.pageviews ?? []) {
+        const d = String(p.x).slice(0, 10);
+        byDate.set(d, { ...(byDate.get(d) ?? { date: d, visitors: 0 }), views: num(p.y) });
+    }
     for (const s of pv?.sessions ?? []) {
         const d = String(s.x).slice(0, 10);
         byDate.set(d, { ...(byDate.get(d) ?? { date: d, views: 0 }), visitors: num(s.y) });
     }
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
-/** PostgreSQL applies event filters differently between the two tested versions. */
-export const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.";
-export function buildTraffic({ period, hosts, current, previous, pageviews = null }) {
+/** Umami 3.5.0 changed the visit span (getWebsiteStats: min/max over every event, not pageviews only). */
+export const TRAFFIC_MEANING = "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.";
+export function buildTraffic({ period, hosts, current, previous, pageviews = null, days, partialDays }) {
     const c = trafficMetrics(current);
     const p = trafficMetrics(previous);
-    const keys = Object.keys(c);
     return {
         period,
         hostnames: hosts,
         meaning: TRAFFIC_MEANING,
-        metrics: Object.fromEntries(keys.map((k) => [k, change(c[k], p[k])])),
-        ...(pageviews ? { series: dailySeries(pageviews) } : {}),
+        metrics: {
+            visitors: change(c.visitors, p.visitors, 0),
+            visits: change(c.visits, p.visits, 0),
+            views: change(c.views, p.views, 0),
+            bounceRate: rateChange(c.bounceRate, p.bounceRate, DIGITS.bounceRate, false),
+            avgVisitSeconds: rateChange(c.avgVisitSeconds, p.avgVisitSeconds, DIGITS.avgVisitSeconds),
+            viewsPerVisit: rateChange(c.viewsPerVisit, p.viewsPerVisit, DIGITS.viewsPerVisit),
+        },
+        ...(pageviews ? { series: dailySeries(pageviews, days), partialDays: [...(partialDays ?? [])] } : {}),
     };
 }
 export const PAGE_KINDS = Object.freeze({
@@ -148,7 +161,7 @@ export function buildEventProperties({ period, hosts, event, rows, occurrences }
 /** "2026-12-08T00:00:00Z" or "2026-12-08 00:00:00" → "2026-12-08" (Umami's day bucket, already in the asked timezone). */
 const dayOf = (t) => String(t ?? "").slice(0, 10);
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export function buildEventSeries({ period, hosts, rows, days, tz, page = null }) {
+export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null }) {
     const by = new Map();
     for (const r of (Array.isArray(rows) ? rows : [])) {
         if (!r?.x)
@@ -164,7 +177,7 @@ export function buildEventSeries({ period, hosts, rows, days, tz, page = null })
         return { name, total: counts.reduce((a, b) => a + b, 0), firstDay: days.find((d) => m.get(d)) ?? null, lastDay: [...days].reverse().find((d) => m.get(d)) ?? null, counts };
     })
         .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-    return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per day in ${tz} (not visitors)`, days, events };
+    return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per day in ${tz} (not visitors)`, days, partialDays: [...partialDays], events };
 }
 export function buildEventsByPage({ period, hosts, pages }) {
     return {

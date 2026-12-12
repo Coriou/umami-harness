@@ -7,6 +7,7 @@ import { type ClientAuth } from "../client/http.js";
 import { type Env } from "../config/load.js";
 import { type LoadedConfig, type WebsiteConfig } from "../config/types.js";
 import { type ProfileName } from "../privacy/profiles.js";
+import { type UmamiVersion } from "../client/detect.js";
 import type { AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData, PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData } from "../report/build.js";
 import { type PeriodInput } from "./period.js";
 import { type DirectFilter } from "./segments.js";
@@ -37,6 +38,12 @@ export interface ConnectOptions {
     now?: () => number;
     log?: (line: string) => void;
     sleep?: (ms: number) => Promise<void>;
+    /** The total time one request may take, retries included (default 30000); past it: network/TIMEOUT, exit 7. */
+    timeoutMs?: number;
+    /** Tries per request on a network error or an overloaded instance (default 4; 1 = never retry). */
+    maxTries?: number;
+    /** Cancels every request in flight and to come: network/ABORTED. */
+    signal?: AbortSignal;
 }
 interface Common {
     period?: PeriodInput;
@@ -134,6 +141,8 @@ export interface Harness {
         role: string | null;
         isAdmin: boolean;
     }>;
+    /** The instance's Umami version (detected once per connection: telemetry script, then probes); never throws. */
+    umamiVersion(): Promise<UmamiVersion>;
 }
 export declare function connect(o?: ConnectOptions): Harness;
 export declare const secretsOf: (h: Harness) => string[];

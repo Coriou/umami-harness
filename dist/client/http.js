@@ -39,6 +39,7 @@ const OWNERSHIP_FIX = "a view-only user reads only the websites of its teams: th
 export const MAX_TRIES = 4;
 /** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
 export const MAX_TRIES_500 = 2;
+/** The default budget of ONE request, every try and backoff included (--timeout, connect({ timeoutMs })). */
 export const TIMEOUT_MS = 30_000;
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_MAX_MS = 16_000;
@@ -182,9 +183,20 @@ export function createUmamiClient(o) {
             bearer = await auth.token(login);
         }
         const textOnly = path === "/api/scripts/telemetry";
+        // One deadline for the request, tries and backoff included (a real clock: `now` may be a test's fixed time).
+        const deadline = performance.now() + timeoutMs;
+        const timedOut = (attempt) => fail({
+            kind: "network", code: "TIMEOUT", method, path, what: `failed (timed out after ${timeoutMs} ms)`, tries: attempt,
+            fix: `${baseUrl} did not answer in time: check the instance's health, or allow more time with --timeout SECONDS (connect({ timeoutMs }))`,
+        });
         for (let attempt = 1;; attempt++) {
             let res;
             let text;
+            if (o.signal?.aborted)
+                throw fail({ kind: "network", code: "ABORTED", method, path, what: "was cancelled by the caller", tries: attempt });
+            const left = Math.ceil(deadline - performance.now());
+            if (left <= 0)
+                throw timedOut(attempt - 1);
             try {
                 ({ res, text } = await limit(async () => {
                     const r = await fetchImpl(url, {
@@ -197,23 +209,28 @@ export function createUmamiClient(o) {
                             ...(body === undefined ? {} : { "content-type": "application/json" }),
                         },
                         body: body === undefined ? null : JSON.stringify(body),
-                        signal: AbortSignal.timeout(timeoutMs),
+                        signal: o.signal ? AbortSignal.any([o.signal, AbortSignal.timeout(left)]) : AbortSignal.timeout(left),
                     });
                     return { res: r, text: await r.text() };
                 }));
             }
             catch (e) {
                 const err = e;
+                if (o.signal?.aborted)
+                    throw fail({ kind: "network", code: "ABORTED", method, path, what: "was cancelled by the caller", tries: attempt });
                 const timeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+                // A timeout spent the request's whole budget: never retried.
+                if (timeout)
+                    throw timedOut(attempt);
                 const code = err?.cause?.code ?? "";
-                const reason = timeout ? `timed out after ${timeoutMs} ms` : clean(code || err?.cause?.message || err?.message || "network error");
+                const reason = clean(code || err?.cause?.message || err?.message || "network error");
                 if (attempt < maxTries && !TLS_CODES.test(code) && !FINAL_NETWORK_CODES.has(code)) {
                     log(`retry: ${method} ${path} ${reason}; try ${attempt + 1}/${maxTries}`);
-                    await sleep(backoffMs(attempt));
+                    await sleep(Math.max(0, Math.min(backoffMs(attempt), deadline - performance.now())));
                     continue;
                 }
                 throw fail({
-                    kind: "network", code: timeout ? "TIMEOUT" : TLS_CODES.test(code) ? "TLS" : "UNREACHABLE", method, path, what: `failed (${reason})`, tries: attempt,
+                    kind: "network", code: TLS_CODES.test(code) ? "TLS" : "UNREACHABLE", method, path, what: `failed (${reason})`, tries: attempt,
                     fix: TLS_CODES.test(code) ? `the TLS certificate of ${baseUrl} was refused: fix the certificate (the harness never disables verification)` : `cannot reach ${baseUrl}: check instance.url in the config and the network (is the instance up? curl ${baseUrl}${urlPath(flavor, "/api/heartbeat")})`,
                 });
             }
@@ -251,7 +268,7 @@ export function createUmamiClient(o) {
             if (RETRY_STATUSES.has(res.status) && attempt < tries) {
                 const wait = backoffMs(attempt, res.headers?.get?.("retry-after"), now());
                 log(`retry: ${method} ${path} answered ${res.status}; try ${attempt + 1}/${tries} in ${wait} ms`);
-                await sleep(wait);
+                await sleep(Math.max(0, Math.min(wait, deadline - performance.now())));
                 continue;
             }
             if (probe && res.status >= 400 && res.status < 500) {

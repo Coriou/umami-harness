@@ -10,7 +10,19 @@ export interface Change {
     delta: number;
     pct: number | null;
 }
-export declare function change(current: unknown, previous: unknown): Change;
+export declare function change(current: unknown, previous: unknown, digits?: number): Change;
+/** A rate or an average against the previous period: null where it is undefined (no visits), and so its change. */
+export interface RateChange {
+    current: number | null;
+    previous: number | null;
+    delta: number | null;
+    pct: number | null;
+}
+/**
+ * `digits`: the metric's own precision (a rate 4, seconds 1), so the delta is the true difference, not a rounding.
+ * `relative: false` (a rate, 0..1): no `pct`, a relative change of a percentage reads as points and misleads.
+ */
+export declare function rateChange(current: number | null, previous: number | null, digits: number, relative?: boolean): RateChange;
 /** A percentage change; with no previous value: "new" when there is a current one, "-" when both are 0. */
 export declare const fmtPct: (p: number | null | undefined, current: unknown) => string;
 export declare const fmtDelta: (d: number) => string;

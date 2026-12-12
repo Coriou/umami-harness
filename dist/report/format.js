@@ -6,10 +6,22 @@ export const num = (x) => {
 };
 export const round = (x, d = 2) => (Number.isFinite(x) ? Math.round(x * 10 ** d) / 10 ** d : null);
 export const ratio = (a, b) => (num(b) ? num(a) / num(b) : 0);
-export function change(current, previous) {
+export function change(current, previous, digits = 2) {
     const c = num(current);
     const p = num(previous);
-    return { current: c, previous: p, delta: round(c - p) ?? 0, pct: p ? round(((c - p) / p) * 100, 1) : null };
+    return { current: c, previous: p, delta: round(c - p, digits) ?? 0, pct: p ? round(((c - p) / p) * 100, 1) : null };
+}
+/**
+ * `digits`: the metric's own precision (a rate 4, seconds 1), so the delta is the true difference, not a rounding.
+ * `relative: false` (a rate, 0..1): no `pct`, a relative change of a percentage reads as points and misleads.
+ */
+export function rateChange(current, previous, digits, relative = true) {
+    const both = current !== null && previous !== null;
+    return {
+        current, previous,
+        delta: both ? round(current - previous, digits) : null,
+        pct: both && relative && previous ? round(((current - previous) / previous) * 100, 1) : null,
+    };
 }
 /** A percentage change; with no previous value: "new" when there is a current one, "-" when both are 0. */
 export const fmtPct = (p, current) => p === null || p === undefined ? (num(current) ? "new" : "-") : `${p > 0 ? "+" : ""}${p.toFixed(1)}%`;

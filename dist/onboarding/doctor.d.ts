@@ -6,7 +6,8 @@
 import { type UmamiVersion } from "../client/detect.js";
 import { type Env } from "../config/load.js";
 import { type LoadedConfig } from "../config/types.js";
-export type CheckStatus = "pass" | "warn" | "fail" | "skip";
+/** info: worth knowing, nothing to do (e.g. the exact Umami version is hidden by its telemetry setting). */
+export type CheckStatus = "pass" | "info" | "warn" | "fail" | "skip";
 export interface Check {
     id: string;
     status: CheckStatus;
@@ -32,6 +33,8 @@ export interface DoctorOptions {
     nodeVersion?: string;
     addSecrets?: (...s: string[]) => void;
     log?: (line: string) => void;
+    /** The total time one request may take (default 15 s here: doctor is a quick check). */
+    timeoutMs?: number | undefined;
 }
 /**
  * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a

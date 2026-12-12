@@ -5,15 +5,20 @@ import { fewOf, fmtCount, fmtDuration, fmtPct, fmtPoints, hostsLabel, table } fr
 const METRIC_LABEL = {
     visitors: "visitors", visits: "visits", views: "views", bounceRate: "bounce rate", avgVisitSeconds: "avg visit", viewsPerVisit: "views/visit",
 };
-const fmtMetric = (k, v) => k === "bounceRate" ? `${(v * 100).toFixed(1)}%` : k === "avgVisitSeconds" ? fmtDuration(v) : k === "viewsPerVisit" ? v.toFixed(2) : String(v);
+/** A metric's value; "-" where it is undefined (a rate over no visits). */
+const fmtMetric = (k, v) => v === null ? "-" : k === "bounceRate" ? `${(v * 100).toFixed(1)}%` : k === "avgVisitSeconds" ? fmtDuration(v) : k === "viewsPerVisit" ? v.toFixed(2) : String(v);
 export function renderTraffic(t, o = {}) {
     const rows = [["", "period", "previous", "change"]];
     for (const [k, m] of Object.entries(t.metrics)) {
-        rows.push([METRIC_LABEL[k], fmtMetric(k, m.current), fmtMetric(k, m.previous), k === "bounceRate" ? fmtPoints(m.current - m.previous) : fmtPct(m.pct, m.current)]);
+        const delta = k === "bounceRate" ? (m.delta === null ? "-" : fmtPoints(m.delta)) : m.current === null || m.previous === null ? "-" : fmtPct(m.pct, m.current);
+        rows.push([METRIC_LABEL[k], fmtMetric(k, m.current), fmtMetric(k, m.previous), delta]);
     }
     const out = [`Traffic, ${t.period.label} (${hostsLabel(t.hostnames)})`, table(rows)];
     if (t.series) {
-        out.push("", `By day${o.tz ? ` (${o.tz})` : ""}:`, table([["date", "views", "visitors"], ...t.series.map((d) => [d.date, String(d.views), String(d.visitors)])]));
+        const partial = new Set(t.partialDays ?? []);
+        out.push("", `By day${o.tz ? ` (${o.tz})` : ""}:`, table([["date", "views", "visitors"], ...t.series.map((d) => [partial.has(d.date) ? `${d.date} (partial)` : d.date, String(d.views), String(d.visitors)])]));
+        if (partial.size)
+            out.push("· (partial): the period covers only part of that day");
     }
     out.push("", `· ${t.meaning ?? TRAFFIC_MEANING}`);
     return out.join("\n");
@@ -89,6 +94,8 @@ export function renderEventSeries(s) {
     out.push(table([head, ...rows]));
     if (size > 1)
         out.push("· each column is the 7 days from its date (MM-DD); --json has every day");
+    if (s.partialDays?.length)
+        out.push(`· partial day(s): ${s.partialDays.join(", ")} (the period covers only part of it)`);
     return out.join("\n");
 }
 export function renderEventsByPage(r) {

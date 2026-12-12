@@ -42,11 +42,6 @@ export declare function readSources(client: UmamiClient, o: ReadOptions & {
 }): Promise<import("../report/build.js").SourcesData & {
     filter?: FilterInfo;
 }>;
-/**
- * Every saved segment and cohort of the website (sanitised by the guard). Umami 3.5.1's listing takes no paging
- * (its schema keeps only `type` and `search`, so the first 20 rows always come back): one request per type, and a
- * listing shorter than its `count` fails closed rather than resolving a name against a partial list.
- */
 export declare function readSegmentList(client: UmamiClient, o?: {
     search?: string;
 }): Promise<SanitizedSegment[]>;

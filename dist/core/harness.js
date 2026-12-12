@@ -14,6 +14,7 @@ import { nameFamilies } from "../privacy/names.js";
 import { MIN_COUNT, PROFILES } from "../privacy/profiles.js";
 import { refusePersonal } from "../privacy/personal.js";
 import { suppressSmallCounts } from "../privacy/suppress.js";
+import { detectVersion } from "../client/detect.js";
 import { BREAKDOWNS, isBreakdown } from "../report/build.js";
 import { readCatalogue } from "./catalogue/index.js";
 import { periodOf, wholePastDays } from "./period.js";
@@ -37,6 +38,10 @@ const given = (f) => (f ? Object.keys(FILTER_OPTIONS).filter((k) => f[k] !== und
 const contextOf = (key, w) => ({ key, id: w.id, hostnames: w.hostnames, timezone: w.timezone, defaultDays: w.defaultDays, staleHours: w.staleHours });
 export function connect(o = {}) {
     const env = o.env ?? processEnv();
+    if (o.timeoutMs !== undefined && !(Number.isSafeInteger(o.timeoutMs) && o.timeoutMs >= 1 && o.timeoutMs <= 600_000))
+        throw usageError("BAD_VALUE", "timeoutMs is a whole number of milliseconds, from 1 to 600000");
+    if (o.maxTries !== undefined && !(Number.isSafeInteger(o.maxTries) && o.maxTries >= 1 && o.maxTries <= 10))
+        throw usageError("BAD_VALUE", "maxTries is a whole number from 1 to 10");
     const loaded = o.config
         ? checkedSnapshot(o.config)
         : loadConfig({ ...(o.cwd ? { cwd: o.cwd } : {}), ...(o.configPath ? { configPath: o.configPath } : {}), env });
@@ -61,8 +66,11 @@ export function connect(o = {}) {
         baseUrl, flavor: cloud ? "cloud" : "self-hosted", websiteId: w.id, auth, profile, valueProperties: w.events.valueProperties, names,
         journeyMinVisits: config.privacy.journeyMinVisits, minCount, env, log,
         ...(o.fetch ? { fetch: o.fetch } : {}), ...(o.sleep ? { sleep: o.sleep } : {}), ...(o.now ? { now: o.now } : {}),
+        ...(o.timeoutMs !== undefined ? { timeoutMs: o.timeoutMs } : {}), ...(o.maxTries !== undefined ? { maxTries: o.maxTries } : {}), ...(o.signal ? { signal: o.signal } : {}),
     }));
     const now = () => (o.now ?? Date.now)();
+    let version = null;
+    const umamiVersion = () => (version ??= detectVersion(theClient(), { now }).catch(() => ({ value: "unknown", source: "unknown" })));
     const flag = (affected = false) => ({ profile: profileName, widened: profileName !== "strict", affected, unlocked: [...profile.unlocked], config: loaded.display });
     const enabled = (command) => {
         if (config.privacy.disabledCommands.includes(command)) {
@@ -172,6 +180,7 @@ export function connect(o = {}) {
         instance: Object.freeze({ flavor: cloud ? "cloud" : "self-hosted", baseUrl }),
         config: loaded,
         privacyFlag: flag,
+        umamiVersion,
         async whoami() {
             const me = (await theClient().get("/api/me"));
             return { username: me?.user?.username ?? null, role: me?.user?.role ?? null, isAdmin: Boolean(me?.user?.isAdmin) };

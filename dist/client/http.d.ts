@@ -19,6 +19,7 @@ export declare function isCleartextRemote(url: string): boolean;
 export declare const MAX_TRIES = 4;
 /** A 500 on a healthy instance is usually caused by the request itself: tried twice, not four times. */
 export declare const MAX_TRIES_500 = 2;
+/** The default budget of ONE request, every try and backoff included (--timeout, connect({ timeoutMs })). */
 export declare const TIMEOUT_MS = 30000;
 /** What the client needs from the auth module. */
 export interface ClientAuth {
@@ -73,7 +74,10 @@ export interface ClientOptions {
     /** Retry notes and warnings (the CLI writes them to stderr, or into the JSON envelope's warnings). */
     log?: (line: string) => void;
     maxTries?: number;
+    /** The total time one request may take, retries and backoff included (default 30 s). */
     timeoutMs?: number;
+    /** Cancels every request in flight and to come (network/ABORTED). */
+    signal?: AbortSignal;
 }
 export interface ProbeResult {
     status: number;

@@ -60,6 +60,12 @@ export declare const isoRange: (r: Range) => {
 /** Every local day of a range, in order. */
 export declare function daysOf({ startAt, endAt }: Range, tz: string): string[];
 /**
+ * The local days of a range that it covers only in part: the first when the range starts after its midnight, the
+ * last when it ends before its end (a rolling `--days N` window, or today so far). A series flags them, so an
+ * average or a "days with no visits" count can leave them out.
+ */
+export declare function partialDays(r: Range, tz: string): string[];
+/**
  * Umami serves day buckets only for ranges of at most 7 calendar months (getAllowedUnits / getMinimumUnit,
  * src/lib/date.ts at 3.4.0 and 3.5.1); past that it silently substitutes months. A daily series is therefore read
  * in windows of at most this many local days.

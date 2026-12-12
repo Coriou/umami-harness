@@ -111,7 +111,7 @@ export function resolvePeriod(o) {
     return {
         current,
         previous: { startAt: current.startAt - n * DAY - 1, endAt: current.startAt - 1 },
-        label: `last ${n} day(s), to ${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC`,
+        label: `last ${n} day(s), to ${localDate(now, tz)} ${hhmm(now, tz)} (${tz})`,
         days: n,
     };
 }
@@ -145,6 +145,24 @@ export function daysOf({ startAt, endAt }, tz) {
             break;
     }
     return days;
+}
+/**
+ * The local days of a range that it covers only in part: the first when the range starts after its midnight, the
+ * last when it ends before its end (a rolling `--days N` window, or today so far). A series flags them, so an
+ * average or a "days with no visits" count can leave them out.
+ */
+export function partialDays(r, tz) {
+    const days = daysOf(r, tz);
+    const first = days[0];
+    const last = days[days.length - 1];
+    if (!first || !last)
+        return [];
+    const out = [];
+    if (r.startAt !== startOfDay(first, tz))
+        out.push(first);
+    if (r.endAt < startOfDay(addDays(last, 1), tz) - 1 && !out.includes(last))
+        out.push(last);
+    return out;
 }
 /**
  * Umami serves day buckets only for ranges of at most 7 calendar months (getAllowedUnits / getMinimumUnit,

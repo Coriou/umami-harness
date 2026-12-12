@@ -8,7 +8,7 @@ import { WITHHELD } from "../privacy/personal.js";
 import { BREAKDOWNS, SOURCE_DEFAULT, buildAttribution, buildBreakdown, buildEventProperties, buildEventSeries, buildEventValues, buildEvents, buildEventsByPage, buildFunnel, buildGoal, buildJourneys, buildOrderedFunnel, buildPages, buildPrivacy, buildRealtime, buildSegments, buildSources, buildStatus, buildTraffic, } from "../report/build.js";
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict } from "../client/detect.js";
-import { dayWindows, daysOf, isoRange, localDate, startOfDay } from "./period.js";
+import { dayWindows, daysOf, isoRange, localDate, partialDays, startOfDay } from "./period.js";
 import { eqFilter, hostFilter, refusalOf } from "./segments.js";
 export const periodOut = (p) => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true } : {}) });
 /** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
@@ -24,7 +24,7 @@ export async function readTraffic(client, o) {
         client.website("/stats", { ...period.previous, ...h }),
         byDay ? dailyPageviews(client, period.current, h, o.tz) : null,
     ]);
-    return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews }), scope);
+    return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews, ...(byDay ? { days: daysOf(period.current, o.tz), partialDays: partialDays(period.current, o.tz) } : {}) }), scope);
 }
 /** The days a bucket key may name: the local days of the window. Anything else means Umami did not answer in days. */
 function checkDays(keys, window, tz, what) {
@@ -76,6 +76,7 @@ export async function readSources(client, o) {
  * (its schema keeps only `type` and `search`, so the first 20 rows always come back): one request per type, and a
  * listing shorter than its `count` fails closed rather than resolving a name against a partial list.
  */
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export async function readSegmentList(client, o = {}) {
     const all = [];
     for (const type of ["segment", "cohort"]) {
@@ -90,7 +91,8 @@ export async function readSegmentList(client, o = {}) {
                 fix: o.search ? `give the segment's full name (--segment "Exact name"), or delete unused ${type}s in the Umami UI` : `select a segment by name (--segment NAME searches by name), or delete unused ${type}s in the Umami UI`,
             });
         }
-        all.push(...unique);
+        // Umami lists them in no defined order: by name, then id, so every answer (and every recording) is stable.
+        all.push(...unique.sort((a, b) => cmp(String(a.name), String(b.name)) || cmp(String(a.id), String(b.id))));
     }
     return all;
 }
@@ -138,7 +140,7 @@ export async function readEventSeries(client, o) {
         return list;
     }));
     const rows = parts.flat();
-    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
+    return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page }), scope);
 }
 /** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */
 export async function readEventsByPage(client, o) {
