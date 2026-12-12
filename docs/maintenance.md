@@ -45,7 +45,7 @@ VERDICT: FAIL while any finding from steps 1 to 4 is open.
 1. **Umami releases**: `gh api repos/umami-software/umami/releases --jq '.[0:5][] | .tag_name + " " + .published_at'`.
    A release newer than `SUPPORTED_UMAMI.tested`: run [UPGRADING-UMAMI.md](UPGRADING-UMAMI.md).
 2. **Umami's MCP server**: list the tools in `packages/mcp/src` at the newest tag. If the README's "Umami's MCP
-   server" section no longer describes them accurately, that is a finding.
+   server" paragraph no longer describes them accurately, that is a finding.
 3. **Node.js**: the current LTS and the `engines` floor (`>=22`, tested on 22, 24 and 26 in CI). A floor that has reached end of life is a finding (Node.js 22 reaches it in April 2027: raise the floor to 24 then).
 4. **GitHub Actions**: the action versions in `.github/workflows/*.yml` against their latest majors.
 

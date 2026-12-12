@@ -29,7 +29,7 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    diff -ru /tmp/umami-old/src/app/api /tmp/umami-new/src/app/api | grep -E '^(\+\+\+|---|Only in)'
    for f in lib/schema.ts lib/analytics-schema.ts lib/request.ts lib/api-key.ts lib/auth.ts lib/date.ts; do diff -u /tmp/umami-old/src/$f /tmp/umami-new/src/$f; done
    diff -ru /tmp/umami-old/src/permissions /tmp/umami-new/src/permissions
-   diff -ru /tmp/umami-old/packages/mcp/src /tmp/umami-new/packages/mcp/src   # for the README's positioning
+   diff -ru /tmp/umami-old/packages/mcp/src /tmp/umami-new/packages/mcp/src   # for the README's "Umami's MCP server" paragraph
    ```
 
    In `lib/date.ts`, check the unit rules (`getMinimumUnit`, `getAllowedUnits`): today a range over 7 calendar months
@@ -92,7 +92,7 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    Update `src/client/detect.ts` and its tests if the probes changed. Remove `/tmp/uh-detect` afterwards.
 
 7. **Record it.** Add NEW to `SUPPORTED_UMAMI.tested` (`src/version.ts`), to the matrix in
-   `.github/workflows/integration.yml`, to the README's compatibility table, to the rows and facts of
+   `.github/workflows/integration.yml`, to the README's Compatibility section, to the rows and facts of
    `docs/umami-api-verified.md` (dated), and a CHANGELOG line "Verified against Umami X.Y.Z". A test keeps the README
    and the integration matrix in step with `SUPPORTED_UMAMI.tested`.
 

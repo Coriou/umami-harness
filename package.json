@@ -1,7 +1,7 @@
 {
   "name": "umami-harness",
   "version": "0.1.0",
-  "description": "The agent-friendly way to read Umami: a zero-dependency CLI and library that gives AI agents (and you) fast, accurate, aggregate-only access to a project's Umami stats, private by construction.",
+  "description": "Read-only, aggregate-only Umami analytics for agents and scripts: a CLI and TypeScript library with a request-level privacy guard.",
   "keywords": [
     "umami",
     "analytics",

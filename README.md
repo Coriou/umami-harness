@@ -12,7 +12,8 @@ with the same privacy rules. Node.js 22+, ESM, zero runtime dependencies.
 ## Quick start
 
 In a project with a `package.json`, set `UMAMI_API_KEY` in your environment or a Git-ignored `.env`.
-Use a [view-only account](#least-privilege-credential). Replace the instance URL and production hostname below.
+Use a [view-only account](#least-privilege-credential) (a self-hosted admin can [create one](#least-privilege-credential)).
+Replace the instance URL and production hostname below.
 
 ```sh
 npm install -D https://github.com/Coriou/umami-harness/releases/download/v0.1.0/umami-harness-0.1.0.tgz
@@ -72,7 +73,8 @@ local dates). `privacy` defaults to the full available history across all hostna
 choose a configured site for a read. Set `hostnames` to exclude previews and localhost, or use `--all-hosts`
 on a report to include them.
 
-`traffic`, `pages` and `sources` accept `--segment`, `--referrer` and `--utm-source`. Direct filters select
+`traffic`, `pages` and `sources` accept `--segment`, `--referrer`, `--utm-source`, `--utm-medium` and
+`--utm-campaign`. Direct filters select
 matching hits. Multiple comma-separated values within a filter are alternatives. On PostgreSQL, ordered
 funnel filters apply to the first step. Check [version differences](docs/umami-api-verified.md) before
 comparing funnels, visit durations or bounce rates across upgrades.
@@ -112,12 +114,19 @@ A self-hosted API key inherits its user's permissions. Give the user the global 
 **team-view-only** membership of a dedicated team owning just the intended websites. Protect the key even
 when the client restricts what it reads.
 
-A self-hosted admin can set this up with `provision agent`. First run `init` with an explicit website ID.
-Store the admin password in a private file outside the project, mode 0600. Set
-`UMAMI_ADMIN_PASSWORD_FILE` to its path. Run `npm run --silent umami -- provision agent` for a dry run.
-Review transfers and who will lose access **for every configured website** before adding `--apply`.
-This optional command can change ownership and writes a key to the configured dotenv file.
-Run `provision check` to recheck access.
+A self-hosted admin can set this up with `provision agent`, from a project with no key yet:
+
+```sh
+npx umami-harness init --yes --url https://umami.example.com --hostname www.example.com --website-id UUID
+export UMAMI_ADMIN_PASSWORD_FILE=/path/outside/the/project   # the admin password, mode 0600
+npm run --silent umami -- provision agent           # dry run: review it
+npm run --silent umami -- provision agent --apply   # creates the user and team, writes the key to .env
+npm run --silent umami -- doctor                    # ready
+```
+
+Review transfers and who will lose access **for every configured website** before adding `--apply`: it can
+change website ownership. `provision check` rechecks access later; it also needs `UMAMI_ADMIN_PASSWORD_FILE`.
+A passed check (or `--apply`) is recorded, and `doctor` then reports least privilege as proven.
 
 ## Library
 
@@ -153,5 +162,10 @@ multiple websites, event catalogues, funnels and credentials.
 Self-hosted Umami 3.4.0+ with PostgreSQL. The integration suite exercises 3.4.0, 3.4.1 and 3.5.1.
 Umami Cloud support is based on the API contract and simulated responses. Live Cloud and ClickHouse
 results remain unverified. The harness has its own version and ships as a [GitHub release](https://github.com/Coriou/umami-harness/releases).
+
+### Umami's MCP server
+
+Umami ships its own MCP server (`packages/mcp`). Its tools include sessions, single sessions and raw events, which
+this harness refuses. umami-harness is not an MCP server: agents run the CLI or use the library.
 
 [Contributing and Docker labs](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md) · [MIT license](LICENSE)

@@ -203,7 +203,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   let id = o.websiteId?.toLowerCase();
   let source = id ? "--website-id" : "";
   if (o.websiteName) {
-    if (!listing) throw usageError("MISSING_OPTION", `--website-name needs a working API key to look the name up${listingError ? ` (${listingError})` : ""}`, "pass --website-id UUID instead, or --key KEY");
+    if (!listing) throw usageError("MISSING_OPTION", `--website-name needs a working API key to look the name up${listingError ? ` (${listingError})` : ""}`, `pass --website-id UUID instead, or set ${KEY_VAR} (or --key-env NAME) to a working key`);
     const hits = listing.filter((w) => (w.name ?? "").toLowerCase() === o.websiteName?.toLowerCase());
     if (hits.length !== 1) throw usageError("BAD_VALUE", hits.length ? `several websites are named "${o.websiteName}": pass --website-id` : `no website named "${o.websiteName}" is visible to this key (visible: ${listing.map((w) => w.name).join(", ") || "none"})`, "pass --website-id UUID (Umami 3.4.x lists a team's websites to its owners and managers only)");
     id = (hits[0] as { id: string }).id;
@@ -240,7 +240,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
   }
   if (!id) {
     const why = !key ? ", and no API key to list the websites" : listing ? ", and the key's user lists no website (Umami 3.4.x lists a team's websites to its owners and managers only)" : `, and the websites could not be listed (${listingError ?? "no answer"})`;
-    throw usageError("MISSING_OPTION", `no website id found (no data-website-id in the project${why})`, `pass --website-id UUID (Umami: Settings → Websites → the website → Website ID)${key ? "" : ", or --key KEY to look it up"}`);
+    throw usageError("MISSING_OPTION", `no website id found (no data-website-id in the project${why})`, `pass --website-id UUID (Umami: Settings → Websites → the website → Website ID)${key ? "" : `, or set ${KEY_VAR} (or --key-env NAME) to look it up`}`);
   }
   if (!UUID_RE.test(id)) throw usageError("BAD_VALUE", `not a website id (a UUID): "${id}"`);
   const listed = listing?.find((w) => w.id.toLowerCase() === id?.toLowerCase()) ?? null;
@@ -329,7 +329,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
     ? [`${run} doctor`, `${run} traffic`, `${run} events`]
     : cloud
       ? [`add ${KEY_VAR}=… to .env (Umami Cloud: Settings → API keys)`, `${run} doctor`, `${run} traffic`]
-      : [`add ${KEY_VAR}=… to .env: the API key of a view-only Umami user (or, as the Umami admin: ${run} provision agent)`, `${run} doctor`, `${run} traffic`];
+      : [`add ${KEY_VAR}=… to .env: the API key of a view-only Umami user`, `or, as the Umami admin: UMAMI_ADMIN_PASSWORD_FILE=<file outside the project, mode 0600> ${run} provision agent   (a dry run; review it, then add --apply, which writes the key)`, `${run} doctor`, `${run} traffic`];
   if (installed) next.unshift(`${installCommand(root)}   (installs the umami-harness devDependency init added; the "${scriptName}" script needs it)`);
   if (!targets.length && o.skill !== "none") {
     const auto = defaultTarget(root);
@@ -345,7 +345,7 @@ export function renderInit(d: InitData, doctorText: string | null): string {
   const lines = [`umami-harness init in ${d.root}`];
   const kinds: Record<Detected["kind"], string> = { website_id: "website id", script: "instance", env_name: "variable" };
   if (d.detected.length) lines.push("detected:", ...d.detected.map((x) => `  ${kinds[x.kind]} ${x.value} (${x.source})`));
-  else lines.push("detected: nothing (no tracker tag with data-website-id, no UMAMI_* variable)");
+  else lines.push("detected in the project files: nothing (no tracker tag with data-website-id, no UMAMI_* variable)");
   lines.push(`website "${d.website.key}": ${d.website.id}${d.website.name ? ` "${d.website.name}"` : ""} (from ${d.website.source}); hostnames ${d.website.hostnames.join(", ") || "none (all count)"}; timezone ${d.website.timezone}`);
   lines.push(`instance: ${"cloud" in d.instance ? `Umami Cloud${d.instance.region ? ` (${d.instance.region})` : ""}` : d.instance.url}; credential: ${d.credential.source ? `${d.credential.variable} from ${d.credential.source === "flag" ? "--key (stored in .env)" : d.credential.source}` : "none yet"}`);
   lines.push("files:", ...d.files.map((f) => `  ${f.action.padEnd(9)} ${f.path}${f.note ? ` (${f.note})` : ""}`));

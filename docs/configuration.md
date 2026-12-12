@@ -115,8 +115,8 @@ Nothing in this section can widen what strict allows except `profile` with its s
   `provision agent --apply` uses the selected dotenv file. Its `--force` permits an unignored file but never
   a tracked one. Both resolve symlinks before checking and replace the target atomically with mode 0600.
   Install Git for full index and ignore handling. The fallback handles common local patterns and index formats.
-- Least privilege: a **view-only** user, member (`team-view-only`) of a team that owns only the configured websites.
-  Umami keys have no scopes; the user's rights are the key's rights. `provision agent` sets this up.
+- Use a [least-privilege credential](../README.md#least-privilege-credential): Umami keys have no scopes, so the
+  user's rights are the key's rights.
 
 ## More examples
 
