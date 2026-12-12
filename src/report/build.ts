@@ -10,7 +10,7 @@ import type { SanitizedAttribution, SanitizedSegment, SegmentFilter } from "../p
 import type { PrivacyFlag } from "../core/harness.js";
 import type { Suppressed } from "../privacy/suppress.js";
 import type { Refusal } from "../core/segments.js";
-import { change, num, ratio, round, type Change } from "./format.js";
+import { change, num, rateChange, round, type Change, type RateChange } from "./format.js";
 import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
 import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
 
@@ -46,22 +46,27 @@ export interface TrafficMetrics {
   visitors: number;
   visits: number;
   views: number;
-  bounceRate: number;
-  avgVisitSeconds: number;
-  viewsPerVisit: number;
+  /** null when there was no visit: a rate over nothing is undefined, not 0. */
+  bounceRate: number | null;
+  avgVisitSeconds: number | null;
+  viewsPerVisit: number | null;
 }
 type Stats = { visitors?: unknown; visits?: unknown; pageviews?: unknown; bounces?: unknown; totaltime?: unknown } | null | undefined;
+
+/** Each metric's precision: a delta is rounded to it, never coarser. */
+const DIGITS: Readonly<Record<keyof TrafficMetrics, number>> = { visitors: 0, visits: 0, views: 0, bounceRate: 4, avgVisitSeconds: 1, viewsPerVisit: 2 };
 
 /** Stats (one period) → the six headline metrics. */
 export function trafficMetrics(stats: Stats): TrafficMetrics {
   const visits = num(stats?.visits);
+  const per = (x: unknown, d: number): number | null => (visits ? round(num(x) / visits, d) : null);
   return {
     visitors: num(stats?.visitors),
     visits,
     views: num(stats?.pageviews),
-    bounceRate: round(ratio(stats?.bounces, visits), 4) ?? 0,
-    avgVisitSeconds: round(ratio(stats?.totaltime, visits), 1) ?? 0,
-    viewsPerVisit: round(ratio(stats?.pageviews, visits), 2) ?? 0,
+    bounceRate: per(stats?.bounces, DIGITS.bounceRate),
+    avgVisitSeconds: per(stats?.totaltime, DIGITS.avgVisitSeconds),
+    viewsPerVisit: per(stats?.pageviews, DIGITS.viewsPerVisit),
   };
 }
 
@@ -71,11 +76,15 @@ export interface DayPoint {
   visitors: number;
 }
 
-/** /pageviews (unit=day) → [{ date, views, visitors }]. */
-export function dailySeries(pageviews: unknown): DayPoint[] {
+/** /pageviews (unit=day) → [{ date, views, visitors }], one point per day of `days` (zero when Umami has none). */
+export function dailySeries(pageviews: unknown, days?: readonly string[]): DayPoint[] {
   const pv = pageviews as { pageviews?: { x: unknown; y: unknown }[]; sessions?: { x: unknown; y: unknown }[] } | null;
   const byDate = new Map<string, DayPoint>();
-  for (const p of pv?.pageviews ?? []) byDate.set(String(p.x).slice(0, 10), { date: String(p.x).slice(0, 10), views: num(p.y), visitors: 0 });
+  for (const d of days ?? []) byDate.set(d, { date: d, views: 0, visitors: 0 });
+  for (const p of pv?.pageviews ?? []) {
+    const d = String(p.x).slice(0, 10);
+    byDate.set(d, { ...(byDate.get(d) ?? { date: d, visitors: 0 }), views: num(p.y) });
+  }
   for (const s of pv?.sessions ?? []) {
     const d = String(s.x).slice(0, 10);
     byDate.set(d, { ...(byDate.get(d) ?? { date: d, views: 0 }), visitors: num(s.y) });
@@ -83,29 +92,37 @@ export function dailySeries(pageviews: unknown): DayPoint[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** PostgreSQL applies event filters differently between the two tested versions. */
+/** Umami 3.5.0 changed the visit span (getWebsiteStats: min/max over every event, not pageviews only). */
 export const TRAFFIC_MEANING =
-  "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.";
+  "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.";
 
 export interface TrafficData {
   period: PeriodOut;
   hostnames: HostScope;
   meaning: string;
-  metrics: Record<keyof TrafficMetrics, Change>;
+  metrics: { visitors: Change; visits: Change; views: Change; bounceRate: RateChange; avgVisitSeconds: RateChange; viewsPerVisit: RateChange };
   series?: DayPoint[];
+  /** With `series`: the days the period covers only in part (a rolling window's first day, today so far). */
+  partialDays?: string[];
   filter?: FilterInfo;
 }
 
-export function buildTraffic({ period, hosts, current, previous, pageviews = null }: { period: PeriodOut; hosts: HostScope; current: unknown; previous: unknown; pageviews?: unknown }): TrafficData {
+export function buildTraffic({ period, hosts, current, previous, pageviews = null, days, partialDays }: { period: PeriodOut; hosts: HostScope; current: unknown; previous: unknown; pageviews?: unknown; days?: readonly string[]; partialDays?: readonly string[] }): TrafficData {
   const c = trafficMetrics(current as Stats);
   const p = trafficMetrics(previous as Stats);
-  const keys = Object.keys(c) as (keyof TrafficMetrics)[];
   return {
     period,
     hostnames: hosts,
     meaning: TRAFFIC_MEANING,
-    metrics: Object.fromEntries(keys.map((k) => [k, change(c[k], p[k])])) as Record<keyof TrafficMetrics, Change>,
-    ...(pageviews ? { series: dailySeries(pageviews) } : {}),
+    metrics: {
+      visitors: change(c.visitors, p.visitors, 0),
+      visits: change(c.visits, p.visits, 0),
+      views: change(c.views, p.views, 0),
+      bounceRate: rateChange(c.bounceRate, p.bounceRate, DIGITS.bounceRate, false),
+      avgVisitSeconds: rateChange(c.avgVisitSeconds, p.avgVisitSeconds, DIGITS.avgVisitSeconds),
+      viewsPerVisit: rateChange(c.viewsPerVisit, p.viewsPerVisit, DIGITS.viewsPerVisit),
+    },
+    ...(pageviews ? { series: dailySeries(pageviews, days), partialDays: [...(partialDays ?? [])] } : {}),
   };
 }
 
@@ -303,11 +320,13 @@ export interface EventSeriesData extends EventScope {
   page?: string;
   meaning: string;
   days: string[];
+  /** The days the period covers only in part (a rolling window's first day, today so far). */
+  partialDays: string[];
   events: { name: string; total: number | null; firstDay: string | null; lastDay: string | null; counts: (number | null)[]; withheld?: string }[];
 }
 
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export function buildEventSeries({ period, hosts, rows, days, tz, page = null }: { period: PeriodOut; hosts: HostScope; rows: unknown; days: string[]; tz: string; page?: string | null }): EventSeriesData {
+export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null }: { period: PeriodOut; hosts: HostScope; rows: unknown; days: string[]; partialDays?: readonly string[]; tz: string; page?: string | null }): EventSeriesData {
   const by = new Map<string, Map<string, number>>();
   for (const r of (Array.isArray(rows) ? rows : []) as { x?: unknown; t?: unknown; y?: unknown }[]) {
     if (!r?.x) continue;
@@ -322,7 +341,7 @@ export function buildEventSeries({ period, hosts, rows, days, tz, page = null }:
       return { name, total: counts.reduce((a, b) => a + b, 0), firstDay: days.find((d) => m.get(d)) ?? null, lastDay: [...days].reverse().find((d) => m.get(d)) ?? null, counts };
     })
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-  return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per day in ${tz} (not visitors)`, days, events };
+  return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per day in ${tz} (not visitors)`, days, partialDays: [...partialDays], events };
 }
 
 export interface EventsByPageData {

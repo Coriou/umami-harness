@@ -14,7 +14,8 @@ describe("periods", () => {
     expect(p.days).toBe(28);
     expect(resolvePeriod({ now: NOW, tz: P }).current.startAt).toBe(NOW - 28 * DAY);
     expect(resolvePeriod({ now: NOW, tz: P, defaultDays: 7 }).days).toBe(7);
-    expect(p.label).toBe("last 28 day(s), to 2026-12-08 11:00 UTC");
+    // The website timezone, as in --from/--to labels (GLOBAL-C N4).
+    expect(p.label).toBe("last 28 day(s), to 2026-12-08 12:00 (Europe/Paris)");
   });
 
   it("from/to are calendar days in the website's timezone (winter +1 h, summer +2 h, DST days 23 h / 25 h)", () => {
@@ -182,5 +183,17 @@ describe("resolved library periods", () => {
     const p = wholePastDays(resolvePeriod({ days: 1, now, tz: P }), { now: now + 100, tz: P });
     expect(p.days).toBe(1);
     expect(p.current.endAt).toBe(startOfDay(localDate(now, P), P) - 1);
+  });
+});
+
+describe("partialDays (GLOBAL-B S2)", () => {
+  it("flags a first day started after midnight and a last day ended before its end", async () => {
+    const { partialDays, startOfDay } = await import("../../src/core/period.js");
+    const tz = "Europe/Paris";
+    const whole = { startAt: startOfDay("2026-12-01", tz), endAt: startOfDay("2026-12-08", tz) - 1 };
+    expect(partialDays(whole, tz)).toEqual([]);
+    expect(partialDays({ startAt: whole.startAt + 3_600_000, endAt: whole.endAt }, tz)).toEqual(["2026-12-01"]);
+    expect(partialDays({ startAt: whole.startAt + 3_600_000, endAt: whole.endAt - 3_600_000 }, tz)).toEqual(["2026-12-01", "2026-12-07"]);
+    expect(partialDays({ startAt: whole.startAt + 1, endAt: whole.startAt + 2 }, tz)).toEqual(["2026-12-01"]);
   });
 });

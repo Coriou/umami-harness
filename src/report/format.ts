@@ -17,10 +17,31 @@ export interface Change {
   pct: number | null;
 }
 
-export function change(current: unknown, previous: unknown): Change {
+export function change(current: unknown, previous: unknown, digits = 2): Change {
   const c = num(current);
   const p = num(previous);
-  return { current: c, previous: p, delta: round(c - p) ?? 0, pct: p ? round(((c - p) / p) * 100, 1) : null };
+  return { current: c, previous: p, delta: round(c - p, digits) ?? 0, pct: p ? round(((c - p) / p) * 100, 1) : null };
+}
+
+/** A rate or an average against the previous period: null where it is undefined (no visits), and so its change. */
+export interface RateChange {
+  current: number | null;
+  previous: number | null;
+  delta: number | null;
+  pct: number | null;
+}
+
+/**
+ * `digits`: the metric's own precision (a rate 4, seconds 1), so the delta is the true difference, not a rounding.
+ * `relative: false` (a rate, 0..1): no `pct`, a relative change of a percentage reads as points and misleads.
+ */
+export function rateChange(current: number | null, previous: number | null, digits: number, relative = true): RateChange {
+  const both = current !== null && previous !== null;
+  return {
+    current, previous,
+    delta: both ? round(current - previous, digits) : null,
+    pct: both && relative && previous ? round(((current - previous) / previous) * 100, 1) : null,
+  };
 }
 
 /** A percentage change; with no previous value: "new" when there is a current one, "-" when both are 0. */

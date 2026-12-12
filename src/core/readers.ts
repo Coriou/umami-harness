@@ -17,7 +17,7 @@ import {
 } from "../report/build.js";
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict, type UmamiVersion } from "../client/detect.js";
-import { dayWindows, daysOf, isoRange, localDate, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
+import { dayWindows, daysOf, isoRange, localDate, partialDays, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
 import { eqFilter, hostFilter, refusalOf, type Hosts, type Scope } from "./segments.js";
 
 export interface WebsiteContext {
@@ -52,7 +52,7 @@ export async function readTraffic(client: UmamiClient, o: ReadOptions & { byDay?
     client.website("/stats", { ...period.previous, ...h }),
     byDay ? dailyPageviews(client, period.current, h, o.tz) : null,
   ]);
-  return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews }), scope);
+  return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews, ...(byDay ? { days: daysOf(period.current, o.tz), partialDays: partialDays(period.current, o.tz) } : {}) }), scope);
 }
 
 /** The days a bucket key may name: the local days of the window. Anything else means Umami did not answer in days. */
@@ -107,6 +107,8 @@ export async function readSources(client: UmamiClient, o: ReadOptions & { by?: B
  * (its schema keeps only `type` and `search`, so the first 20 rows always come back): one request per type, and a
  * listing shorter than its `count` fails closed rather than resolving a name against a partial list.
  */
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export async function readSegmentList(client: UmamiClient, o: { search?: string } = {}): Promise<SanitizedSegment[]> {
   const all: SanitizedSegment[] = [];
   for (const type of ["segment", "cohort"]) {
@@ -120,7 +122,8 @@ export async function readSegmentList(client: UmamiClient, o: { search?: string 
         fix: o.search ? `give the segment's full name (--segment "Exact name"), or delete unused ${type}s in the Umami UI` : `select a segment by name (--segment NAME searches by name), or delete unused ${type}s in the Umami UI`,
       });
     }
-    all.push(...unique);
+    // Umami lists them in no defined order: by name, then id, so every answer (and every recording) is stable.
+    all.push(...unique.sort((a, b) => cmp(String(a.name), String(b.name)) || cmp(String(a.id), String(b.id))));
   }
   return all;
 }
@@ -174,7 +177,7 @@ export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz
     return list;
   }));
   const rows = parts.flat();
-  return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), tz, page }), scope);
+  return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page }), scope);
 }
 
 /** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */

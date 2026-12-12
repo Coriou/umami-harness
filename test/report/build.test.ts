@@ -37,7 +37,34 @@ describe("numbers and formatting", () => {
 describe("traffic", () => {
   it("the six metrics; a visit-less period is zeros, not NaN", () => {
     expect(trafficMetrics({ visitors: 3, visits: 4, pageviews: 8, bounces: 1, totaltime: 120 })).toEqual({ visitors: 3, visits: 4, views: 8, bounceRate: 0.25, avgVisitSeconds: 30, viewsPerVisit: 2 });
-    expect(trafficMetrics(null)).toEqual({ visitors: 0, visits: 0, views: 0, bounceRate: 0, avgVisitSeconds: 0, viewsPerVisit: 0 });
+    expect(trafficMetrics(null)).toEqual({ visitors: 0, visits: 0, views: 0, bounceRate: null, avgVisitSeconds: null, viewsPerVisit: null });
+  });
+
+  it("a rate over no visits is undefined (null), and so are its change and delta (GLOBAL-B S3)", () => {
+    const t = buildTraffic({ period, hosts: "all", current: { visitors: 3, visits: 4, pageviews: 8, bounces: 1, totaltime: 120 }, previous: null });
+    expect(t.metrics.bounceRate).toEqual({ current: 0.25, previous: null, delta: null, pct: null });
+    expect(t.metrics.avgVisitSeconds).toEqual({ current: 30, previous: null, delta: null, pct: null });
+    expect(t.metrics.visits).toEqual({ current: 4, previous: 0, delta: 4, pct: null });
+    expect(renderTraffic(t)).toMatch(/^bounce rate\s+25.0%\s+-\s+-$/m);
+  });
+
+  it("a rate's delta keeps the rate's precision; a rate has no relative change (GLOBAL-B S4)", () => {
+    const t = buildTraffic({ period, hosts: "all", current: { visitors: 149, visits: 155, pageviews: 289, bounces: 14, totaltime: 19080 }, previous: { visitors: 67, visits: 67, pageviews: 142, bounces: 11, totaltime: 9000 } });
+    expect(t.metrics.bounceRate).toEqual({ current: 0.0903, previous: 0.1642, delta: -0.0739, pct: null });
+    expect(t.metrics.avgVisitSeconds.delta).toBe(-11.2);
+    expect(renderTraffic(t)).toMatch(/bounce rate\s+9.0%\s+16.4%\s+-7.4 pt/);
+  });
+
+  it("the daily series has every day of the period, zero-filled, and flags partial first and last days (GLOBAL-B S2)", () => {
+    const t = buildTraffic({
+      period, hosts: "all", current: null, previous: null,
+      pageviews: { pageviews: [{ x: "2026-12-05 00:00:00", y: 3 }, { x: "2026-12-07 00:00:00", y: 1 }], sessions: [{ x: "2026-12-05 00:00:00", y: 2 }] },
+      days: ["2026-12-05", "2026-12-06", "2026-12-07"], partialDays: ["2026-12-05"],
+    });
+    expect(t.series).toEqual([{ date: "2026-12-05", views: 3, visitors: 2 }, { date: "2026-12-06", views: 0, visitors: 0 }, { date: "2026-12-07", views: 1, visitors: 0 }]);
+    expect(t.partialDays).toEqual(["2026-12-05"]);
+    expect(renderTraffic(t)).toMatch(/^2026-12-05 \(partial\)\s+3\s+2$/m);
+    expect(renderTraffic(t)).toMatch(/^2026-12-06\s+0\s+0$/m);
   });
 
   it("the daily series merges views and visitors by date", () => {
