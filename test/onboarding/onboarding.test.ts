@@ -497,6 +497,8 @@ describe("doctor", () => {
     git("config", "core.excludesFile", join(dir, "global-ignore"));
     expect(isGitIgnored(join(dir, ".env"), dir)).toBe(true);
     expect(isGitIgnored(join(dir, ".env"), dir, { git: false })).toBe(false);
+    // on Windows a git.exe committed in the project would run before PATH's: the model answers there
+    expect(isGitIgnored(join(dir, ".env"), dir, { platform: "win32" })).toBe(false);
   });
 });
 

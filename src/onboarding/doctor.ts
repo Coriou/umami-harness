@@ -74,9 +74,11 @@ function ignoreRegex(pattern: string): RegExp {
 
 /**
  * git's own answer, `git check-ignore -q --no-index` (read-only; every ignore source: .gitignore files,
- * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here.
+ * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here. Never on Windows: there
+ * a bare `git` resolves in the current directory (the project, which could commit a git.exe) before PATH.
  */
-function gitCheckIgnore(file: string, top: string): boolean | null {
+function gitCheckIgnore(file: string, top: string, platform: string): boolean | null {
+  if (platform === "win32") return null;
   if (!existsSync(join(top, ".git"))) return null; // not a checkout: nothing for git to say
   try {
     const r = spawnSync("git", ["check-ignore", "-q", "--no-index", "--", relative(top, file).split(sep).join("/")], { cwd: top, stdio: "ignore", timeout: 5000, windowsHide: true });
@@ -102,10 +104,10 @@ function lastMatch(text: string, rel: string): boolean | null {
 /**
  * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a
  * model: `.git/info/exclude`, then each .gitignore from the top down to the file's directory (a later match wins).
- * The model does not read core.excludesFile. `git: false` forces the model (tests).
+ * The model does not read core.excludesFile. `git: false` forces the model (tests); so does Windows.
  */
-export function isGitIgnored(file: string, top: string, o: { git?: boolean } = {}): boolean {
-  const viaGit = o.git === false ? null : gitCheckIgnore(file, top);
+export function isGitIgnored(file: string, top: string, o: { git?: boolean; platform?: string } = {}): boolean {
+  const viaGit = o.git === false ? null : gitCheckIgnore(file, top, o.platform ?? process.platform);
   if (viaGit !== null) return viaGit;
   let ignored = lastMatch(gitInfoExclude(top), relative(top, file).split(sep).join("/")) ?? false;
   const dirs: string[] = [];
