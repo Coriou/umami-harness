@@ -12,6 +12,7 @@ import { detectVersion, versionVerdict, type UmamiVersion } from "../client/dete
 import { baseUrlOf, urlPath } from "../client/flavor.js";
 import { createUmamiClient, isCleartextRemote, type ClientAuth, type UmamiClient } from "../client/http.js";
 import { credentialEnv, findConfig, loadConfigFile, tokenCacheFor, type Env } from "../config/load.js";
+import { proofsFile, readProof } from "../config/proofs.js";
 import { realTarget } from "../config/private-file.js";
 import { gitInfoExclude, gitTop, isGitTracked, realish } from "../config/paths.js";
 import { isCloud, type LoadedConfig } from "../config/types.js";
@@ -22,7 +23,8 @@ import { PROFILES } from "../privacy/profiles.js";
 import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
 import { NODE_FLOOR, nodeTooOld } from "../cli/node.js";
 
-export type CheckStatus = "pass" | "warn" | "fail" | "skip";
+/** info: worth knowing, nothing to do (e.g. the exact Umami version is hidden by its telemetry setting). */
+export type CheckStatus = "pass" | "info" | "warn" | "fail" | "skip";
 export interface Check {
   id: string;
   status: CheckStatus;
@@ -49,6 +51,8 @@ export interface DoctorOptions {
   nodeVersion?: string;
   addSecrets?: (...s: string[]) => void;
   log?: (line: string) => void;
+  /** The total time one request may take (default 15 s here: doctor is a quick check). */
+  timeoutMs?: number | undefined;
 }
 
 const DAY = 86_400_000;
@@ -258,7 +262,7 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
   }
 
   const clientFor = (websiteId: string): UmamiClient => createUmamiClient({
-    baseUrl, flavor: cloud ? "cloud" : "self-hosted", websiteId, auth, env: o.env, log, maxTries: 2, timeoutMs: 15_000,
+    baseUrl, flavor: cloud ? "cloud" : "self-hosted", websiteId, auth, env: o.env, log, maxTries: 2, timeoutMs: o.timeoutMs ?? 15_000,
     ...(o.fetch ? { fetch: o.fetch } : {}), ...(o.sleep ? { sleep: o.sleep } : {}), now: () => o.now,
   });
   const [firstKey, first] = websites[0] as [string, (typeof websites)[number][1]];
@@ -305,8 +309,8 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
     if (version.value === "cloud") add({ id: "instance.version", status: "pass", message: "Umami Cloud (supported, unverified)" });
     else if (verdict === "version_unsupported") add({ id: "instance.version", status: "fail", message: `Umami ${version.value} is older than ${SUPPORTED_UMAMI.floor}, the oldest this harness supports (API keys and the report endpoints arrived in 3.4.0)`, fix: `upgrade Umami to ${SUPPORTED_UMAMI.floor} or newer` });
     else if (verdict === "version_untested") add({ id: "instance.version", status: "warn", message: `Umami ${version.value} is newer than the newest tested (${newest})`, fix: "check for a newer umami-harness; report anything that breaks" });
-    else if (verdict === "version_inexact") add({ id: "instance.version", status: "warn", message: `Umami ${version.value} (telemetry is off, so the exact version is unknown; tested: ${SUPPORTED_UMAMI.tested.join(", ")})`, fix: `nothing to do on a tested version; a release after ${newest} is untested` });
-    else if (verdict === "unknown") add({ id: "instance.version", status: "warn", message: "the Umami version could not be detected (telemetry off and the probes inconclusive)", fix: `nothing to do if Umami is ${SUPPORTED_UMAMI.floor} or newer` });
+    else if (verdict === "version_inexact") add({ id: "instance.version", status: "info", message: `Umami ${version.value} (telemetry is off, so the exact version is hidden; tested: ${SUPPORTED_UMAMI.tested.join(", ")}; a release after ${newest} is untested)` });
+    else if (verdict === "unknown") add({ id: "instance.version", status: "info", message: `the Umami version could not be detected (telemetry off and the probes inconclusive); supported: ${SUPPORTED_UMAMI.floor} or newer` });
     else add({ id: "instance.version", status: "pass", message: `Umami ${version.value} (${version.source === "telemetry" ? "exact" : "probed"}; tested: ${SUPPORTED_UMAMI.tested.join(", ")})` });
   } catch (e) {
     add({ id: "instance.version", status: "warn", message: `the Umami version could not be detected: ${firstLine(e)}` });
@@ -338,6 +342,13 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
 
   // credential.least_privilege
   const configured = new Set(websites.map(([, w]) => w.id.toLowerCase()));
+  const proofOf = (username: string | undefined) => {
+    try {
+      return username ? readProof(proofsFile(tokenCacheFor(loaded, o.env)), { baseUrl, username, websiteIds: [...configured] }) : null;
+    } catch {
+      return null;
+    }
+  };
   let visible: { id: string; name?: string }[] | null = null;
   if (cloud) {
     skip("credential.least_privilege", "Umami Cloud keys act as their user and have no view-only role: keep the key private and the account's websites few");
@@ -356,11 +367,13 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
       if (extra.length) problems.push(`it sees ${extra.length} website(s) beyond the configured ones (${extra.map((w) => w.name ?? w.id).join(", ")})`);
       if (Number(list.count) > list.data.length) unproven = `Umami lists ${list.data.length} of ${String(list.count)} websites`;
       // 3.4.x lists a team's websites only to its owners and managers: a view-only member sees none of them.
-      else if (!version || !/^\d+\.\d+\.\d+$/.test(version.value) || compareVersions(version.value, "3.5.0") < 0) unproven = `the website listing of Umami ${version?.value ?? "(version unknown)"} is a lower bound (3.4.x hides a team's websites from its view-only members)`;
+      else if (!version || !(version.value === ">=3.5.0" || (/^\d+\.\d+\.\d+$/.test(version.value) && compareVersions(version.value, "3.5.0") >= 0))) unproven = `the website listing of Umami ${version?.value ?? "(version unknown)"} is a lower bound (3.4.x hides a team's websites from its view-only members)`;
     } catch {
       unproven = "the website listing could not be read";
     }
-    if (problems.length) add({ id: "credential.least_privilege", status: "warn", message: `the credential's user "${me?.user?.username}": ${problems.join("; ")}`, fix: `${PROVISION}; then umami-harness provision check` });
+    const proof = unproven && !problems.length ? proofOf(me?.user?.username) : null;
+    if (proof) add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only; least privilege proven by provision check on ${proof.provedAt.slice(0, 10)} (the key alone cannot prove it: ${unproven})` });
+    else if (problems.length) add({ id: "credential.least_privilege", status: "warn", message: `the credential's user "${me?.user?.username}": ${problems.join("; ")}`, fix: `${PROVISION}; then umami-harness provision check` });
     else if (unproven) add({ id: "credential.least_privilege", status: "warn", message: `user "${me?.user?.username}" is view-only, but least privilege is NOT established: ${unproven}`, fix: "as the Umami admin, run umami-harness provision check (it reads every team and website)" });
     else add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only and lists no website beyond the configured ones (umami-harness provision check proves it)` });
   }
@@ -431,21 +444,21 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
 }
 
 function summarise(loaded: LoadedConfig | null, checks: Check[]): DoctorData {
-  const summary: Record<CheckStatus, number> = { pass: 0, warn: 0, fail: 0, skip: 0 };
+  const summary: Record<CheckStatus, number> = { pass: 0, info: 0, warn: 0, fail: 0, skip: 0 };
   for (const c of checks) summary[c.status]++;
   return { config: loaded ? loaded.display : null, checks, summary };
 }
 
-const MARK: Record<CheckStatus, string> = { pass: "✓", warn: "!", fail: "✗", skip: "-" };
+const MARK: Record<CheckStatus, string> = { pass: "✓", info: "i", warn: "!", fail: "✗", skip: "-" };
 
 export function renderDoctor(d: DoctorData): string {
   const lines: string[] = [];
   for (const c of d.checks) {
     lines.push(`${MARK[c.status]} ${c.id}${c.website ? ` [${c.website}]` : ""}: ${c.message.split("\n").join("\n    ")}`);
-    if (c.fix && c.status !== "pass" && c.status !== "skip") lines.push(`    fix: ${c.fix}`);
+    if (c.fix && (c.status === "warn" || c.status === "fail")) lines.push(`    fix: ${c.fix}`);
   }
   const s = d.summary;
-  lines.push("", `${s.fail ? "NOT READY" : s.warn ? "ready, with warnings" : "ready"}: ${s.pass} passed, ${s.warn} warning${s.warn === 1 ? "" : "s"}, ${s.fail} failed, ${s.skip} skipped`);
+  lines.push("", `${s.fail ? "NOT READY" : s.warn ? "ready, with warnings" : "ready"}: ${s.pass} passed, ${s.info ? `${s.info} info, ` : ""}${s.warn} warning${s.warn === 1 ? "" : "s"}, ${s.fail} failed, ${s.skip} skipped`);
   return lines.join("\n");
 }
 

@@ -12,7 +12,7 @@ export async function doctorResult(ctx: BaseContext, o: { offline?: boolean; fai
   const { args } = ctx;
   const { data, loaded, version } = await runDoctor({
     cwd: ctx.cwd, env: ctx.env, now: ctx.now, configPath: args.opts.config, dotenvPath: args.opts.dotenv, offline: o.offline ?? false,
-    fetch: ctx.fetch, sleep: ctx.sleep, addSecrets: ctx.addSecrets, log: ctx.log,
+    fetch: ctx.fetch, sleep: ctx.sleep, addSecrets: ctx.addSecrets, log: ctx.log, timeoutMs: ctx.timeoutMs,
   });
   const head: CommandResult["head"] = {};
   if (loaded) {

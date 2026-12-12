@@ -12,6 +12,7 @@ import { projectRoot, websiteKey } from "../../src/onboarding/init.js";
 import { NPX_COMMAND, RELEASE_URL, harnessScript, indentOf, packageManager, readPackageJson, runCommand, setScript } from "../../src/onboarding/package-json.js";
 import { BEGIN, END, defaultTarget, installSkill, renderTemplate, targetPath } from "../../src/onboarding/skill.js";
 import { routed } from "../helpers.js";
+import { proofsFile, recordProof } from "../../src/config/proofs.js";
 
 const SITE = "11111111-2222-4333-8444-555555555555";
 const OTHER = "22222222-3333-4444-8555-666666666666";
@@ -323,6 +324,27 @@ describe("doctor", () => {
     expect(await lp({ telemetry: "x('https://i.umami.is/a.png?v=3.4.1')", websites: [] })).toMatchObject({ status: "warn", message: expect.stringContaining("lower bound"), fix: expect.stringContaining("provision check") });
   });
 
+  it("after a verified provision, doctor says plainly ready: a probed >=3.5.0 is reliable, a recorded proof covers 3.4.x (GLOBAL-C S2)", async () => {
+    config();
+    const cache = mkdtempSync(join(tmpdir(), "uh-proof-"));
+    const env = { UMAMI_API_KEY: KEY, UMAMI_HARNESS_TOKEN_CACHE: join(cache, "tokens.json") };
+    const run = async (o: Parameters<typeof stub>[0]) => (await cli(["doctor", "--json"], { env, fetch: stub({ hosts: [{ x: "www.example.com", y: 12 }], ...o }).fetch })).json().data;
+    // Telemetry off on 3.5.x: version info, least privilege proven by the listing itself.
+    const off = await run({ telemetry: "" });
+    expect(check(off, "instance.version")).toMatchObject({ status: "info" });
+    expect(check(off, "credential.least_privilege")).toMatchObject({ status: "pass" });
+    expect(off.summary).toMatchObject({ warn: 0, fail: 0, info: 1 });
+    expect(renderDoctor(off)).toMatch(/^ready: /m);
+    // 3.4.x: the key alone cannot prove it; a provision check recorded for this instance, user and websites can.
+    const v341 = { telemetry: "x('https://i.umami.is/a.png?v=3.4.1')" };
+    expect(check(await run(v341), "credential.least_privilege")).toMatchObject({ status: "warn" });
+    recordProof(proofsFile(join(cache, "tokens.json")), { baseUrl: URL_, username: "agent", websiteIds: [SITE.toUpperCase()], at: NOW });
+    expect(check(await run(v341), "credential.least_privilege")).toMatchObject({ status: "pass", message: expect.stringContaining(`proven by provision check on ${new Date(NOW).toISOString().slice(0, 10)}`) });
+    // Another user, or another set of websites, is not covered.
+    expect(check(await run({ ...v341, me: { username: "other", role: "view-only" } }), "credential.least_privilege")).toMatchObject({ status: "warn" });
+    rmSync(cache, { recursive: true, force: true });
+  });
+
   it("an admin's key fails least privilege; --fail-on warn turns warnings into exit 10", async () => {
     config();
     const env = { UMAMI_API_KEY: KEY };
@@ -370,7 +392,7 @@ describe("doctor", () => {
     expect(other.text).toContain("answers JSON, but not Umami's heartbeat");
   });
 
-  it("versions: older than the floor fails, newer than tested warns, unknown warns", async () => {
+  it("versions: older than the floor fails, newer than tested warns, hidden by telemetry is info (GLOBAL-C S2)", async () => {
     config();
     const env = { UMAMI_API_KEY: KEY };
     const old = await cli(["doctor"], { env, fetch: stub({ telemetry: "x('https://i.umami.is/a.png?v=3.3.2')" }).fetch });
@@ -378,7 +400,8 @@ describe("doctor", () => {
     const newer = await cli(["doctor"], { env, fetch: stub({ telemetry: "x('https://i.umami.is/a.png?v=3.9.0')" }).fetch });
     expect(newer.text).toContain("! instance.version: Umami 3.9.0 is newer than the newest tested");
     const probed = await cli(["doctor"], { env, fetch: stub({ telemetry: "" }).fetch });
-    expect(probed.text).toMatch(/! instance\.version: Umami >=3\.5\.0 \(telemetry is off, so the exact version is unknown/);
+    expect(probed.text).toMatch(/i instance\.version: Umami >=3\.5\.0 \(telemetry is off, so the exact version is hidden/);
+    expect(probed.text).not.toMatch(/fix: nothing to do/);
   });
 
   it("hostnames and data: none configured, silent, others, no data, stale, no production pageview, read errors", async () => {

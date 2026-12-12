@@ -12,7 +12,8 @@
 
 import { join, relative, resolve, sep } from "node:path";
 import { baseUrlOf } from "../../client/flavor.js";
-import { credentialEnv } from "../../config/load.js";
+import { credentialEnv, tokenCacheFor } from "../../config/load.js";
+import { proofsFile, recordProof } from "../../config/proofs.js";
 import { displayPath } from "../../config/paths.js";
 import { isCloud, type LoadedConfig } from "../../config/types.js";
 import { HarnessError, configError, usageError } from "../../errors.js";
@@ -151,8 +152,19 @@ async function runProvision(ctx: ConfigContext) {
     admin: adminUser.username, agent: names.agentUsername, team: names.teamName,
   };
 
+  /** A passed read-back is the least-privilege proof doctor cites (the agent's key alone cannot always prove it). */
+  const prove = (rb: ReadBack): void => {
+    if (!rb.ok) return;
+    try {
+      recordProof(proofsFile(tokenCacheFor(loaded, env)), { baseUrl, username: names.agentUsername, websiteIds: sites.map((x) => x.id), at: ctx.now });
+    } catch (e) {
+      ctx.log(`note: the least-privilege proof was not recorded (${e instanceof Error ? e.message : String(e)}): doctor cannot cite it`);
+    }
+  };
+
   if (sub === "check") {
     const rb = await readBack({ ...net, state, names, adminUser, key: fileKey(), recorderOff: false });
+    prove(rb);
     const data: ProvisionData = { mode: "check", ...head, readBack: rb };
     return { data, text: renderProvision(data), exitCode: rb.ok ? 0 : 10 };
   }
@@ -176,6 +188,7 @@ async function runProvision(ctx: ConfigContext) {
   data.steps = plan.steps.map((s) => (s.status === "todo" ? { ...s, status: "done" as const } : s));
   const after = await readState(http, admin.token, sites);
   data.readBack = await readBack({ ...net, state: after, names, adminUser, key: fileKey(), recorderOff });
+  prove(data.readBack);
   return { data, text: renderProvision(data), exitCode: data.readBack.ok ? 0 : 10 };
 }
 

@@ -227,12 +227,19 @@ describe("provision agent --apply", () => {
 describe("provision check", () => {
   it("passes after an apply", async () => {
     const fake = fakeUmami(prodLikeState());
-    await run(fake, ["provision", "agent", "--apply"]);
+    const cache = mkdtempSync(join(tmpdir(), "uh-proof-"));
+    const env = { UMAMI_HARNESS_TOKEN_CACHE: join(cache, "tokens.json") };
+    await run(fake, ["provision", "agent", "--apply"], env);
     const before = fake.writes().length;
-    const r = await run(fake, ["provision", "check"]);
+    rmSync(join(cache, "proofs.json"), { force: true });
+    const r = await run(fake, ["provision", "check"], env);
     expect(r.code).toBe(0);
     expect(fake.writes()).toHaveLength(before);
     expect(r.text).toContain("read-back PASSED");
+    // The passed read-back is recorded outside the project, for doctor to cite (GLOBAL-C S2).
+    expect(Object.values(JSON.parse(readFileSync(join(cache, "proofs.json"), "utf8")).proofs)).toEqual([{ provedAt: new Date(NOW).toISOString() }]);
+    expect(statSync(join(cache, "proofs.json")).mode & 0o777).toBe(0o600);
+    rmSync(cache, { recursive: true, force: true });
   });
 
   it("FAILS when the agent can still read another website (it joined the old team)", async () => {
