@@ -590,6 +590,16 @@ describe("init", () => {
     expect(again.err).toContain("already exists");
   });
 
+  it("run through npx before any script exists, init's title does not claim it ran through the script it just added", async () => {
+    write("package.json", '{\n  "name": "x"\n}\n');
+    mkdirSync(join(dir, ".git"));
+    const r = await cli(["init", "--yes", "--npx", "--url", URL_, "--website-id", SITE, "--timezone", "UTC", "--no-doctor"], { env: { npm_command: "exec" } });
+    expect(r.code).toBe(0);
+    expect(r.text.split("\n")[0]).toBe(`umami-harness: setting up ${dir}`);
+    // the next steps do use the script init added
+    expect(r.text).toContain("npm run --silent umami -- ");
+  });
+
   it("without a key and with .env not git-ignored, the first next step is to ignore it (provision --apply would refuse)", async () => {
     write("package.json", "{}");
     execFileSync("git", ["init", "-q"], { cwd: dir, env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });

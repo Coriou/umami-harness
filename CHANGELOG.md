@@ -29,6 +29,8 @@ commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the librar
 - **A JSON event catalogue can be an object of strings**, nested up to 3 levels (events grouped by feature), as
   docs/configuration.md already said. Only `["a"]` and `{ "events": ["a"] }` were read; anything else was
   `CATALOGUE_UNREADABLE`.
+- **`init`'s first line is `umami-harness: setting up <root>`.** Run through npx in a project without the script
+  yet, it printed `npm run --silent umami -- init in <root>`: the script it had just added, not the command you ran.
 
 ## [0.2.1] - 2026-12-12
 

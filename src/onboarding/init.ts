@@ -345,7 +345,7 @@ export async function runInit(o: InitOptions): Promise<InitData> {
 }
 
 export function renderInit(d: InitData, doctorText: string | null): string {
-  const lines = [`umami-harness init in ${d.root}`];
+  const lines = [`umami-harness: setting up ${d.root}`];
   const kinds: Record<Detected["kind"], string> = { website_id: "website id", script: "instance", env_name: "variable" };
   if (d.detected.length) lines.push("detected:", ...d.detected.map((x) => `  ${kinds[x.kind]} ${x.value} (${x.source})`));
   else lines.push("detected in the project files: nothing (no tracker tag with data-website-id, no UMAMI_* variable)");
