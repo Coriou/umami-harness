@@ -1,7 +1,7 @@
 # Upgrading to a new Umami version
 
 A runbook for adding a Umami release to the versions umami-harness is verified against. Pure instructions: any
-executor (a maintainer, or an agent with a shell, git, Docker and Node 24) can run it top to bottom. It changes code
+executor (a maintainer, or an agent with a shell, git, Docker and Node.js 22 or newer) can run it top to bottom. It changes code
 only in its last steps, in a normal pull request.
 
 ## Trigger

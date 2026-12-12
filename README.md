@@ -27,7 +27,8 @@ before committing the config and package files. Keep credentials out of Git.
 
 - **Missing or ambiguous site** — Add `--website-id UUID` from Umami’s website settings. On 3.4.x a view-only
   team member can read a website even when the listing is empty.
-- **Umami Cloud** — Replace `--url …` with `--cloud` and add `--region eu` or `--region us` if needed.
+- **Umami Cloud** — Replace `--url …` with `--cloud` and add `--region eu` or `--region us` if needed. Cloud
+  is not yet verified live (see [Compatibility](#compatibility)).
 - **Interactive setup** — Omit `--yes` for prompts. Add `--skill agents` or `--skill claude` to install agent instructions.
 - **Other package managers** — Install the same tarball as a dev dependency and run the local `umami-harness`
   binary. Use `--no-script` to leave the package scripts alone.
