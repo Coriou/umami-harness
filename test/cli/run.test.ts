@@ -46,6 +46,25 @@ describe("help and version", () => {
     expect((await cli(["help", "nope"])).code).toBe(2);
   });
 
+  it("help lists only the options the active profile accepts; realtime lists no filter", async () => {
+    const at = (cwd: string) => ({ deps: { cwd } });
+    const ATTR = join(import.meta.dirname, "..", "fixtures", "project-attribution");
+    const none = mkdtempSync(join(tmpdir(), "uh-help-"));
+    for (const c of ["events", "funnel", "goal", "journeys"]) {
+      expect((await cli(["help", c], at(PROJECT))).out).not.toMatch(/--(segment|referrer|utm-source|utm-medium|utm-campaign)\b/);
+      expect((await cli(["help", c], at(ATTR))).out).toMatch(/--referrer DOMAIN/);
+      expect((await cli(["help", c], at(none))).out).toMatch(/--referrer DOMAIN\[,DOMAIN\] +.*\(attribution profile only\)/);
+    }
+    for (const cwd of [PROJECT, ATTR, none]) {
+      expect((await cli(["help", "traffic"], at(cwd))).out).toMatch(/--referrer DOMAIN/);
+      expect((await cli(["help", "realtime"], at(cwd))).out).not.toMatch(/--(segment|referrer|utm-)/);
+      expect((await cli(["help", "realtime", "--json"], at(cwd))).json().data.options).not.toContainEqual(expect.objectContaining({ name: "referrer" }));
+    }
+    expect((await cli(["help", "events", "--json"], at(none))).json().data.options).toContainEqual(expect.objectContaining({ name: "referrer", profiles: ["attribution"] }));
+    expect((await cli(["help", "events", "--json"], at(PROJECT))).json().data).toMatchObject({ profile: "strict" });
+    expect((await cli(["realtime", "--referrer", "x.example"])).code).toBe(5);
+  });
+
   it("no command, an unknown command, a stray argument: usage errors (exit 2)", async () => {
     expect((await cli([])).err).toContain("no command given");
     expect((await cli(["fly"])).err).toContain('unknown command "fly"');

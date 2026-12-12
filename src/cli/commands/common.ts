@@ -24,6 +24,10 @@ export const FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "utm-campaign", kind: "value", value: "VALUE[,VALUE]", help: "only hits with these UTM campaigns" },
   { name: "utm-source", kind: "value", value: "VALUE[,VALUE]", help: "only hits with these UTM sources" },
 ]);
+/** The filters on a report joined to conversions: accepted under the attribution profile only. */
+export const ACQUISITION_OPTIONS: readonly OptionSpec[] = Object.freeze(FILTER_OPTIONS.map((o) => ({ ...o, profiles: ["attribution"] as const })));
+/** Filters a command always refuses (exit 5 rather than an unknown option): parsed, never listed. */
+export const REFUSED_FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze(FILTER_OPTIONS.map((o) => ({ ...o, hidden: true })));
 export const ALL_HOSTS: OptionSpec = { name: "all-hosts", kind: "boolean", help: "count every hostname, not only the configured ones" };
 
 /** The period of a command's arguments, or the website default. */

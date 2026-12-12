@@ -13,6 +13,10 @@ export interface OptionSpec {
   /** Shown in help: the value's placeholder. */
   value?: string;
   help: string;
+  /** The privacy profiles that accept it (absent: every profile). Help lists it only under these. */
+  profiles?: readonly ("strict" | "attribution")[];
+  /** Parsed (so the guard can refuse it with exit 5) but never listed in help. */
+  hidden?: boolean;
 }
 
 /** Options shared across commands. */

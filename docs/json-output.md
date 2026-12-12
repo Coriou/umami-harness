@@ -141,7 +141,7 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 
 | Command | `data` |
 |---|---|
-| `help`, `--help` | `{ text, topic: null, commands: [{ name, summary }] }` or `{ text, topic, synopsis, options: [{ name, kind, value?, help }] }` for one command |
+| `help`, `--help` | `{ text, topic: null, commands: [{ name, summary }] }` or `{ text, topic, synopsis, profile, options: [{ name, kind, value?, help, profiles? }] }` for one command: `profile` is the config's privacy profile (null without a config), and `options` are those it accepts (`profiles` lists the profiles an option needs) |
 | `--version` | `{ text, supportedUmami: { floor, tested, cloud } }` |
 | `status` | `{ instance: { baseUrl, flavor, heartbeat, version }, credential: { kind, username, role, isAdmin, authType }, websites: { atLeast, listed, configured, leastPrivilege, note }, website: { key, id, readable, firstEvent, lastEvent, hoursSinceLastEvent, productionViewsLast24h }, findings }` |
 | `segments` | `{ meaning, segments: [{ id, name, type, match, filters, sessionPropertyFilters, applicable, refused?, refusedBy?, createdAt, updatedAt }] }` |

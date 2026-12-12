@@ -3,7 +3,7 @@ import { isOrderedStep } from "../../config/spec.js";
 import { renderFunnel, renderOrderedFunnel } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
 
 export const funnel: CommandDef = {
   name: "funnel",
@@ -16,7 +16,7 @@ export const funnel: CommandDef = {
     { name: "window", kind: "value", value: "MIN", help: "with --ordered: minutes allowed between steps (default: the funnel's, else 60; max 10080)" },
     { name: "steps", kind: "value", value: "S,S,…", help: "with --ordered: an ad-hoc funnel, 2 to 8 steps path:/a or event:b (no config needed)" },
     ALL_HOSTS,
-    ...FILTER_OPTIONS,
+    ...ACQUISITION_OPTIONS,
   ],
   async run({ args, harness, now }) {
     const o = args.opts;

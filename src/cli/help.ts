@@ -32,13 +32,24 @@ export function generalHelp(commands: readonly CommandDef[]): string {
   ].join("\n");
 }
 
-export function commandHelp(c: CommandDef): string {
+/**
+ * The options help lists for a command under a profile: never the hidden ones; with a known profile, only those it
+ * accepts; without a config (profile null), all of them, the profile-bound ones marked.
+ */
+export function visibleOptions(c: CommandDef, profile: "strict" | "attribution" | null): OptionSpec[] {
+  return c.options
+    .filter((o) => !o.hidden && (!profile || !o.profiles || o.profiles.includes(profile)))
+    .map((o) => (!profile && o.profiles ? { ...o, help: `${o.help} (${o.profiles.join(" or ")} profile only)` } : o));
+}
+
+export function commandHelp(c: CommandDef, profile: "strict" | "attribution" | null = null): string {
+  const options = visibleOptions(c, profile);
   return [
     `usage: umami-harness ${c.name}${c.synopsis ? ` ${c.synopsis}` : ""}`,
     "",
     c.summary,
     ...(c.details?.length ? ["", ...c.details] : []),
-    ...(c.options.length ? ["", "options:", ...optionLines(c.options)] : []),
+    ...(options.length ? ["", "options:", ...optionLines(options)] : []),
     "",
     "global options:",
     ...optionLines(globalsFor(c.name)),

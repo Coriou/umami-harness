@@ -2,7 +2,7 @@ import { usageError } from "../../errors.js";
 import { renderJourneys } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, isAnyStep, refusePersonal, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, isAnyStep, refusePersonal, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
 
 export const journeys: CommandDef = {
   name: "journeys",
@@ -14,7 +14,7 @@ export const journeys: CommandDef = {
     { name: "start", kind: "value", value: "STEP", help: "sequences starting at this path or event" },
     { name: "end", kind: "value", value: "STEP", help: "sequences ending at this path or event" },
     ALL_HOSTS,
-    ...FILTER_OPTIONS,
+    ...ACQUISITION_OPTIONS,
   ],
   async run({ args, harness, now }) {
     const o = args.opts;

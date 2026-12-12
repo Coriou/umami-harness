@@ -1,7 +1,7 @@
 import { usageError } from "../../errors.js";
 import { renderGoal } from "../../report/render.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, isEventStep, isPathStep, periodArg, refusePersonal, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, isEventStep, isPathStep, periodArg, refusePersonal, standardWarnings } from "./common.js";
 
 export const goal: CommandDef = {
   name: "goal",
@@ -12,7 +12,7 @@ export const goal: CommandDef = {
     { name: "path", kind: "value", value: "PATH", help: "a site path; * only as a whole last segment (/blog/*)" },
     { name: "event", kind: "value", value: "NAME", help: "an event name" },
     ALL_HOSTS,
-    ...FILTER_OPTIONS,
+    ...ACQUISITION_OPTIONS,
   ],
   async run({ args, harness, now }) {
     const o = args.opts;
