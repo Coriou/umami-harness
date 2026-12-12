@@ -36,6 +36,7 @@ describe("the public exports", () => {
     const lab = loadLab("3.5.1");
     const loaded = loadConfig({ cwd: PROJECT, env: {} });
     const h = lib.connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, fetch: labFetch(lab).fetch, now: () => lab.now, sleep: async () => {} });
+    expect(Object.isFrozen(lib.BREAKDOWNS.channel)).toBe(true);
     expect("secrets" in h).toBe(false);
     expect(Object.isFrozen(h.config.config.privacy)).toBe(true);
     expect(Object.isFrozen(h.config.config.websites)).toBe(true);

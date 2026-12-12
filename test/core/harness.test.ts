@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { caveatsFor, connect } from "../../src/core/harness.js";
@@ -10,10 +11,19 @@ const PROJECT = join(import.meta.dirname, "..", "fixtures", "project");
 const KEY = `umami_SENTINEL${"0123456789abcdefghijklmn"}`;
 const lab = loadLab("3.4.1");
 const loaded = loadConfig({ cwd: PROJECT, env: {} });
+const snapshot = (raw: unknown): LoadedConfig => {
+  const cwd = mkdtempSync(join(tmpdir(), "uh-policy-"));
+  try {
+    writeFileSync(join(cwd, "umami-harness.config.json"), JSON.stringify(raw));
+    return loadConfig({ cwd, env: {} });
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+};
 const withWebsite = (patch: Record<string, unknown>): LoadedConfig => {
   const raw = JSON.parse(readFileSync(join(PROJECT, "umami-harness.config.json"), "utf8")) as { websites: { shop: Record<string, unknown> } };
   Object.assign(raw.websites.shop, patch);
-  return { ...loaded, config: raw as never };
+  return snapshot(raw);
 };
 const h = (config: LoadedConfig = loaded, website?: string) =>
   connect({ config, env: { UMAMI_API_KEY: KEY }, fetch: labFetch(lab).fetch, now: () => lab.now, sleep: async () => {}, ...(website ? { website } : {}) });
@@ -30,7 +40,7 @@ describe("connect()", () => {
   });
 
   it("status flags plain http to another host (instance_cleartext), not https or loopback", async () => {
-    const at = (url: string) => ({ ...loaded, config: { ...loaded.config, instance: { ...loaded.config.instance, url } } as never });
+    const at = (url: string) => snapshot({ ...loaded.config, instance: { url } });
     const codes = async (url: string) => (await h(at(url)).status()).findings.map((f) => f.code);
     expect(await codes("http://umami.example.com")).toContain("instance_cleartext");
     expect(await codes("https://umami.example.com")).not.toContain("instance_cleartext");
@@ -99,5 +109,30 @@ describe("caveats", () => {
     expect(caveatsFor(w, "traffic", p("2026-11-01", "2026-12-01"))).toEqual([]);
     expect(caveatsFor(w, "pages", p("2026-11-21", "2026-12-01"))).toEqual([]);
     expect(caveatsFor(w, "pages", null)).toEqual([]);
+  });
+});
+
+describe("library privacy boundaries", () => {
+  const wider = loadConfig({ cwd: PROJECT + "-attribution", env: {} });
+  it("requires a real config file to opt in even with the acknowledgement", () => {
+    expect(() => h({ ...loaded, config: wider.config })).toThrow(/config file/);
+  });
+
+  it("keeps pages restricted to page metrics even under attribution", async () => {
+    await expect(h(wider).pages({ kind: "event" as never, filter: { referrer: "example.com" } })).rejects.toMatchObject({ code: "BAD_VALUE" });
+  });
+
+  it("changing the input filter after the request starts cannot turn off suppression", async () => {
+    const filter: { referrer?: string } = { referrer: "example.org" };
+    const x = connect({ config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => Response.json({ num: 2, total: 14 }) });
+    const answer = x.goal({ filter, goal: { type: "event", value: "signup" } });
+    delete filter.referrer;
+    expect(await answer).toMatchObject({ privacy: { affected: true }, reached: { current: null }, rate: { current: null } });
+  });
+
+  it("withholds the sum of rare journeys below a raised attribution floor", async () => {
+    const x = connect({ config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => Response.json([{ items: ["/"], count: 3 }, { items: ["/signup"], count: 3 }]) });
+    const answer = await x.journeys({ filter: { referrer: "example.org" } });
+    expect(answer.withheld.visits).toBeNull();
   });
 });

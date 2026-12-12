@@ -1,7 +1,7 @@
 /**
  * The library surface. Pinned by test/exports.test.ts: a new export is a conscious change. There is no way to
  * hand the guard a profile, rules or name families: the only way in is `connect()`, which reads a validated
- * config (and validates a config passed in again).
+ * config (accepting only loadConfig snapshots).
  */
 export { HARNESS_VERSION, SUPPORTED_UMAMI, ENVELOPE_SCHEMA } from "./version.js";
 export { HarnessError, EXIT_CODES, ERROR_CODES } from "./errors.js";

@@ -7,7 +7,7 @@
  */
 
 /** Count fields (by name) in the report objects of the event commands. */
-const COUNT_KEYS = new Set(["count", "sessions", "total", "visitors", "views", "droppedFromPrevious", "current", "previous"]);
+const COUNT_KEYS = new Set(["count", "sessions", "visits", "total", "visitors", "views", "droppedFromPrevious", "current", "previous"]);
 /** Fields derived from a sibling count: nulled with it. */
 const DERIVED = ["delta", "pct", "ofFirst"];
 

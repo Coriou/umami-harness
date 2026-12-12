@@ -155,7 +155,7 @@ export function renderJourneys(j: JourneysData): string {
   const out = [`Journeys (first ${j.steps} hits${j.startStep ? `, from ${j.startStep}` : ""}${j.endStep ? `, ending at ${j.endStep}` : ""}), ${j.period.label} (${hostsLabel(j.hostnames)})`];
   if (!j.journeys.length) out.push("none at or above the threshold");
   else out.push(table([["visits", "sequence"], ...j.journeys.map((r) => [fmtCount(r.count, fewOf(j)), r.items.filter((x) => x !== null).join(" → ")])]));
-  out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits === null ? `fewer than ${j.minVisits}` : j.withheld.visits} visit(s)`, `· ${j.meaning}`);
+  out.push(`withheld: ${j.withheld.journeys} rarer sequence(s), ${j.withheld.visits === null ? `fewer than ${Math.max(j.minVisits, (j as { suppressed?: { minCount: number } }).suppressed?.minCount ?? 0)}` : j.withheld.visits} visit(s)`, `· ${j.meaning}`);
   return out.join("\n");
 }
 

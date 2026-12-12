@@ -156,6 +156,7 @@ export const BREAKDOWNS = Object.freeze({
   os: { type: "os", label: "operating systems" },
   language: { type: "language", label: "languages" },
 });
+for (const dimension of Object.values(BREAKDOWNS)) Object.freeze(dimension);
 export type Breakdown = keyof typeof BREAKDOWNS;
 export const SOURCE_DEFAULT: readonly Breakdown[] = Object.freeze(["channel", "referrer", "utm-source", "utm-medium", "utm-campaign"]);
 export const isBreakdown = (s: string): s is Breakdown => Object.hasOwn(BREAKDOWNS, s);

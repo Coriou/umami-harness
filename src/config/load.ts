@@ -49,6 +49,14 @@ export function findConfig(o: LoadOptions = {}): { file: string; discovered: boo
   }
 }
 
+// Only immutable snapshots read by this module can carry project policy into connect().
+const fromDisk = new WeakSet<LoadedConfig>();
+export function checkedSnapshot(snapshot: LoadedConfig): LoadedConfig {
+  if (fromDisk.has(snapshot)) return snapshot;
+  validateConfig(snapshot.config, snapshot.display); // keep field-specific diagnostics
+  throw configError("CONFIG_INVALID", "connect needs an unmodified snapshot of the config file", "pass the result of loadConfig() directly, or use configPath");
+}
+
 /** Read, parse and validate a config file. */
 export function loadConfigFile(file: string, o: { cwd?: string; discovered?: boolean } = {}): LoadedConfig {
   const cwd = resolve(o.cwd ?? process.cwd());
@@ -60,7 +68,9 @@ export function loadConfigFile(file: string, o: { cwd?: string; discovered?: boo
     throw configError("CONFIG_NOT_FOUND", `cannot read ${display} (${(e as NodeJS.ErrnoException).code ?? "error"})`, "check the file's permissions");
   }
   const config = validateConfig(parseConfigJson(text, display), display);
-  return Object.freeze({ config, file, root: dirname(file), display, discovered: o.discovered ?? true });
+  const snapshot = Object.freeze({ config, file, root: dirname(file), display, discovered: o.discovered ?? true });
+  fromDisk.add(snapshot);
+  return snapshot;
 }
 
 /** Find and load the config. Throws HarnessError (kind config). */
