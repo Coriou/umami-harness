@@ -10,6 +10,7 @@
  */
 
 import { HarnessError } from "../errors.js";
+import { docsUrl } from "../version.js";
 import type { NameFamilies } from "./names.js";
 import { looksPersonal, nameLooksPersonal } from "./personal.js";
 import { EVENT_ACQUISITION_FILTERS, type Endpoint, type Profile, type ProfileName } from "./profiles.js";
@@ -64,7 +65,7 @@ export function refusal(rule: string, code: string, req: Pick<GuardRequest, "met
     rule,
     path,
     message: `${req.method} ${path}: ${message} (refused by the privacy guard, ${profile} profile)`,
-    fix: fix ?? "a refusal is the answer: do not work around it; read what the harness offers instead (docs/privacy.md)",
+    fix: fix ?? `a refusal is the answer: do not work around it; read what the harness offers instead (${docsUrl("docs/privacy.md", "guard-rules")})`,
   });
 }
 

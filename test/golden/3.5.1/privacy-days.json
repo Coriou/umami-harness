@@ -78,13 +78,13 @@
         "code": "identifier_event_properties",
         "severity": "attention",
         "message": "event properties named like identifiers: signup_done.email (1), signup_done.userId (1)",
-        "suggestion": "stop sending them; purge the stored values in Umami (docs/privacy.md, \"Cleaning up stored data\"); see the lab's privacy notes"
+        "suggestion": "stop sending them; stored values stay until the instance owner removes them (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#cleaning-up-stored-data); see the lab's privacy notes"
       },
       {
         "code": "acquisition_event_properties",
         "severity": "attention",
         "message": "event properties carrying how the visitor arrived (UTM, ad click id, referrer, channel, campaign): pricing_view.utm_source (1); on an event that is conversion attribution",
-        "suggestion": "stop sending them: Umami already records UTM and click ids per pageview from the URL; purge the stored values in Umami (docs/privacy.md, \"Cleaning up stored data\"); see the lab's privacy notes"
+        "suggestion": "stop sending them: Umami already records UTM and click ids per pageview from the URL; stored values stay until the instance owner removes them (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#cleaning-up-stored-data); see the lab's privacy notes"
       },
       {
         "code": "recorder_enabled",

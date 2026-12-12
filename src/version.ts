@@ -12,6 +12,10 @@ export const SUPPORTED_UMAMI = Object.freeze({
   cloud: "unverified",
 } as const);
 
+/** A page of this release's documentation on GitHub (the package ships no docs/), pinned to the release tag. */
+export const docsUrl = (path: string, anchor?: string): string =>
+  `https://github.com/Coriou/umami-harness/blob/v${HARNESS_VERSION}/${path}${anchor ? `#${anchor}` : ""}`;
+
 /** The JSON envelope's schema string. Changes only on a breaking change. */
 export const ENVELOPE_SCHEMA = "umami-harness.v1";
 

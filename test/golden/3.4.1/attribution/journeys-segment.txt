@@ -3,4 +3,4 @@ exit: 5
 
 --- stderr
 umami-harness: privacy_guard: GET /api/websites/11111111-2222-4333-8444-555555555555/journeys: query parameter "country" is not allowed on this endpoint (allowed: startAt, endAt, steps, startStep, endStep, hostname, referrer, utmSource, utmMedium, utmCampaign, match); event, distinctId, city, region, segment and cohort filters are never sent (refused by the privacy guard, attribution profile)
-  fix: a refusal is the answer: do not work around it; read what the harness offers instead (docs/privacy.md)
+  fix: a refusal is the answer: do not work around it; read what the harness offers instead (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#guard-rules)

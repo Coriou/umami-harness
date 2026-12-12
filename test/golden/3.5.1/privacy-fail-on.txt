@@ -3,13 +3,13 @@ exit: 10
 Privacy checks, whole data range, from 2026-10-07 (the first event, Europe/Paris) to now (all hostnames): 5 need attention
   identified users: 2; session properties: 2; identifier-like event properties: 2; acquisition event properties: 1; recorder: ENABLED
 ! 2 identified user(s) (Umami distinct ids) sent data in the period: something calls umami.identify()
-    fix: remove the identify() call; purge the stored values in Umami (docs/privacy.md, "Cleaning up stored data"); see the lab's privacy notes
+    fix: remove the identify() call; stored values stay until the instance owner removes them (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#cleaning-up-stored-data); see the lab's privacy notes
 ! session properties are being stored: company (2), plan (2)
-    fix: session data comes from identify(): remove it, then purge the stored values in Umami (docs/privacy.md, "Cleaning up stored data"); see the lab's privacy notes
+    fix: session data comes from identify(): remove it; stored values stay until the instance owner removes them (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#cleaning-up-stored-data); see the lab's privacy notes
 ! event properties named like identifiers: signup_done.email (1), signup_done.userId (1)
-    fix: stop sending them; purge the stored values in Umami (docs/privacy.md, "Cleaning up stored data"); see the lab's privacy notes
+    fix: stop sending them; stored values stay until the instance owner removes them (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#cleaning-up-stored-data); see the lab's privacy notes
 ! event properties carrying how the visitor arrived (UTM, ad click id, referrer, channel, campaign): pricing_view.utm_source (1); on an event that is conversion attribution
-    fix: stop sending them: Umami already records UTM and click ids per pageview from the URL; purge the stored values in Umami (docs/privacy.md, "Cleaning up stored data"); see the lab's privacy notes
+    fix: stop sending them: Umami already records UTM and click ids per pageview from the URL; stored values stay until the instance owner removes them (https://github.com/Coriou/umami-harness/blob/v<version>/docs/privacy.md#cleaning-up-stored-data); see the lab's privacy notes
 ! session replay / heatmaps are ENABLED on the website (replay on, heatmaps on): one script tag away from recording visitors
     fix: disable recording on the website in Umami (website settings; umami-harness provision agent --recorder-off does it); see the lab's privacy notes
 · non-production hostnames send to this website: localhost (3 visitors), preview.example.net (3 visitors)

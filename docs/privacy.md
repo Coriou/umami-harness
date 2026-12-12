@@ -21,8 +21,7 @@ addresses three risks when agents and scripts use the harness.
    `--config` paths and `UMAMI_HARNESS_CONFIG` before using a credential in an unfamiliar checkout.
 
 The guard is in the **client**. It does not stop someone from using the same key with another tool. That is why the
-credential should be least-privilege: a view-only user in a team that owns only your website(s).
-`umami-harness provision agent` sets that up, and `provision check` verifies access using the admin account.
+credential should be [least-privilege](../README.md#least-privilege-credential).
 
 ## The strict profile (the default)
 
@@ -241,8 +240,17 @@ The guard cannot guarantee the following.
 
 ## Cleaning up stored data
 
-Stop the tracker or integration sending the unwanted fields first. Run `privacy` for a recent, explicit
-date range and verify the source change. Ask the instance owner to review historical data, retention
-settings and backups before choosing a cleanup procedure. The harness has no delete operation.
+The harness has no delete operation, and stored values stay until the instance owner removes them. Stop the
+tracker or integration sending the unwanted fields first, then run `privacy` for a recent, explicit date range
+to verify the source change.
+
+Umami's options, for the instance owner:
+
+- **Reset the website** (website settings → Data → Reset). It deletes every event and session of that website.
+- **Self-hosted, by SQL.** Umami has no per-property delete. Event properties live in `event_data`, session
+  properties in `session_data`, both keyed by `website_id` and `data_key`; identified users are `distinct_id` in
+  `session`, `session_data` and `session_link`. Clearing the values in place (for example `string_value` to NULL for one
+  `data_key`) keeps the counts; deleting rows changes them. Back up first; backups keep the old values.
+
 Rerun the whole-history audit after cleanup. If `complete` is false, use the finding to narrow the time
 range or investigate a row limit. A clean recent interval says nothing about older records.

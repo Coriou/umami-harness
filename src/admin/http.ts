@@ -10,7 +10,7 @@
 
 import { HarnessError } from "../errors.js";
 import { backoffMs, defaultFetch, parseUmamiError, scrub } from "../client/http.js";
-import { HARNESS_VERSION } from "../version.js";
+import { HARNESS_VERSION, docsUrl } from "../version.js";
 import { adminEndpoints, checkAdminRequest, isUuid, type AdminContext, type AdminNames } from "./guard.js";
 
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
@@ -158,7 +158,7 @@ export function createAdminHttp(o: AdminHttpOptions): AdminHttp {
   async function login(username: string, password: string, who: string): Promise<AdminSession> {
     const body = (await request("POST", "/api/auth/login", { body: { username, password } })) as { requiresTwoFactor?: unknown; token?: unknown; user?: AdminSession["user"] } | null;
     if (body?.requiresTwoFactor) {
-      throw new HarnessError({ kind: "auth", code: "TWO_FACTOR_REQUIRED", message: `Umami asks a second factor (2FA) for ${who} "${username}": provision cannot answer it`, fix: "run provision as an admin without 2FA, or set the agent up by hand in the Umami UI (docs/configuration.md, provision)" });
+      throw new HarnessError({ kind: "auth", code: "TWO_FACTOR_REQUIRED", message: `Umami asks a second factor (2FA) for ${who} "${username}": provision cannot answer it`, fix: `run provision as an admin without 2FA, or set the agent up by hand in the Umami UI (${docsUrl("README.md", "least-privilege-credential")})` });
     }
     if (typeof body?.token !== "string" || !body.token) throw new HarnessError({ kind: "upstream", code: "UMAMI_CONTRACT", message: "POST /api/auth/login answered without a token" });
     return { token: body.token, user: body.user ?? {} };

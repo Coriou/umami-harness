@@ -5,6 +5,7 @@ import { runDoctor, renderDoctor } from "../../onboarding/doctor.js";
 import { renderInit, runInit } from "../../onboarding/init.js";
 import { envNameProblem } from "../../config/spec.js";
 import { usageError } from "../../errors.js";
+import { docsUrl } from "../../version.js";
 import { exclusive } from "./common.js";
 import type { FreeCommand } from "../command.js";
 
@@ -34,7 +35,7 @@ export const init: FreeCommand = {
   ],
   details: [
     "The project root is the nearest directory upward holding package.json or .git. The config written is minimal",
-    "and strict (anonymous aggregates only); docs/configuration.md describes what else it can hold. init never",
+    `and strict (anonymous aggregates only); ${docsUrl("docs/configuration.md")} describes what else it can hold. init never`,
     "edits .gitignore. It only stores a key in an ignored, untracked file or outside git.",
     "With credentials and no prompts, confirm the destination with --url or --cloud.",
     "With a package.json, init adds umami-harness as a devDependency on this version's release tarball and a script",
