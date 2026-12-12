@@ -228,7 +228,8 @@ describe("query parameters", () => {
 
 describe("the report engines", () => {
   it("goals: one path or one event", () => {
-    allowed("GET", site("/goals/stats"), { ...range, type: "path", value: "*/pricing" });
+    allowed("GET", site("/goals/stats"), { ...range, type: "path", value: "/blog/*" });
+    expect(refused("GET", site("/goals/stats"), { ...range, type: "path", value: "/blog*" })).toContain("a site path or an event name");
     allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "signup_done" });
     // Event names as Umami accepts them: spaces, case, punctuation; paths with RFC 3986 characters and %XX.
     allowed("GET", site("/goals/stats"), { ...range, type: "event", value: "Signup button" });

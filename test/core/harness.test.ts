@@ -149,7 +149,7 @@ it("the library refuses personal values without echoing or sending them", async 
     () => x.orderedFunnel({ steps: ["path:/", "path:" + privatePath] }),
     () => x.eventValues({ event: "test@example.org" }),
     () => x.events({ page: privatePath }),
-    () => x.journeys({ startStep: "*/user/123456789012" }),
+    () => x.journeys({ startStep: "/user/123456789012/*" }),
   ]) {
     await expect(call()).rejects.toMatchObject({ kind: "privacy_guard", code: "PERSONAL_VALUE", message: expect.not.stringContaining("test@") });
   }

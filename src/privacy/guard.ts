@@ -11,7 +11,7 @@
 import { nameFamilies, type NameFamilies } from "./names.js";
 import { WITHHELD, looksPersonal, nameLooksPersonal } from "./personal.js";
 import { JOURNEY_MIN_VISITS, MIN_COUNT, STRICT, type Endpoint, type Profile } from "./profiles.js";
-import { RULES, baseOf, isStep, type GuardContext, type GuardRequest, type GuardRule } from "./rules.js";
+import { RULES, baseOf, isAnsweredStep, type GuardContext, type GuardRequest, type GuardRule } from "./rules.js";
 
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const compiled = new WeakMap<Endpoint, RegExp>();
@@ -109,7 +109,7 @@ export function sanitizeJourneys(body: unknown, min: number = JOURNEY_MIN_VISITS
   const steps = (r: Record<string, unknown>) =>
     Object.keys(r).filter((k) => /^e\d+$/.test(k)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).map((k) => r[k]);
   const items = (r: Record<string, unknown>) =>
-    (Array.isArray(r.items) ? (r.items as unknown[]) : steps(r)).map((v) => (v === null || v === undefined ? null : isStep(String(v)) && !stepLooksPersonal(String(v)) ? String(v) : WITHHELD));
+    (Array.isArray(r.items) ? (r.items as unknown[]) : steps(r)).map((v) => (v === null || v === undefined ? null : isAnsweredStep(String(v)) && !stepLooksPersonal(String(v)) ? String(v) : WITHHELD));
   const kept: Journey[] = [];
   const withheld = { journeys: 0, visits: 0 };
   for (const r of rows) {

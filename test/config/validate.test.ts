@@ -56,7 +56,7 @@ describe("a valid config", () => {
           },
           funnels: {
             checkout: { label: "Checkout", aggregate: { pages: ["/pricing"], steps: ["signup_click"], side: ["coupon_apply"] }, ordered: { steps: ["path:/pricing", "event:signup_click"], windowMinutes: 30 } },
-            blog: { label: "Blog", ordered: { steps: ["path:*/blog", "event:subscribe"] } },
+            blog: { label: "Blog", ordered: { steps: ["path:/blog/*", "event:subscribe"] } },
           },
           defaultFunnel: "checkout",
           caveats: [{ at: "2026-01-01T00:00:00Z", commands: ["pages", "events"], text: "tracker changed" }],
@@ -125,7 +125,7 @@ describe("problems, all reported in one run", () => {
     expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, events: { legacy: [{ reason: "x" }], known: [{ name: "a,b", reason: "" }] } } } })).toEqual(['websites.site.events.known[0].name: not an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, no e-mail address or phone number): "a,b"', "websites.site.events.known[0].reason: must not be empty", 'websites.site.events.legacy[0]: must be { "prefix", "reason" } or { "name", "reason" }']);
     expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, caveats: [{ at: "yesterday", commands: ["deploy"], text: "x" }] } } })).toEqual(['websites.site.caveats[0].at: not an ISO instant (e.g. "2026-01-01T00:00:00Z"): "yesterday"', 'websites.site.caveats[0].commands[0]: must be one of "status", "segments", "traffic", "pages", "sources", "events", "funnel", "goal", "journeys", "realtime", "privacy", "attribution" (got "deploy")']);
     expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps: ["path:/a"] } } } } } })).toEqual(["websites.site.funnels.f.ordered.steps: needs at least 2 item(s)"]);
-    expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps: ["path:/a", "click:b"] } } } } } })).toEqual(['websites.site.funnels.f.ordered.steps[1]: not a step "path:/a" (* allowed) or "event:Name": "click:b"']);
+    expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps: ["path:/a", "click:b"] } } } } } })).toEqual(['websites.site.funnels.f.ordered.steps[1]: not a step "path:/a" (or "path:/a/*") or "event:Name": "click:b"']);
     expect(problems({ ...minimal(), privacy: { profile: "full" } })).toEqual(['privacy.profile: must be one of "strict", "attribution" (got "full")']);
     expect(problems({ ...minimal(), privacy: { profile: "attributon" } })).toEqual(['privacy.profile: must be one of "strict", "attribution" (got "attributon"); did you mean "attribution"?']);
     expect(problems({ ...minimal(), privacy: { journeyMinVisits: 2 } })).toEqual(["privacy.journeyMinVisits: must be from 5 to 1000 (got 2)"]);

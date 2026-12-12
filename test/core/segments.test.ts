@@ -77,6 +77,18 @@ describe("refusalOf / pickSegment: what a segment may be applied with", () => {
     expect(refusalOf(seg("z", "E", { filters: [] }))).toEqual({ privacy: false, reason: "it has no filter" });
     expect(refusalOf(seg("t", "T", { filters: [] }, "board"))).toEqual({ privacy: false, reason: 'unknown type "board"' });
   });
+
+  it("refuses partial matches (contains, regex) on paths and titles: a pattern there is an oracle on withheld values (GLOBAL-A B1)", () => {
+    for (const operator of ["c", "dnc", "re", "nre"]) {
+      for (const name of ["path", "title"]) {
+        const why = refusalOf(seg("p", "P", { filters: [{ name, operator, value: "jane" }] }));
+        expect(why?.privacy, `${name} ${operator}`).toBe(true);
+        expect(why?.reason).toMatch(/partial match/);
+      }
+    }
+    expect(refusalOf(seg("p", "P", { filters: [{ name: "path", operator: "eq", value: "/blog" }] }))).toBeNull();
+    expect(refusalOf(seg("p", "P", { filters: [{ name: "referrer", operator: "c", value: "news" }] }))).toBeNull();
+  });
 });
 
 describe("buildScope: the filter parameters sent (Umami's own encoding of a segment)", () => {

@@ -56,7 +56,7 @@ export function envNameProblem(v: string): string | null {
 const envName = (): Extract<Spec, { kind: "string" }> => str({ description: "an environment variable name (the value goes in .env)", schemaPattern: /^[A-Za-z_][A-Za-z0-9_]{0,39}$/, check: envNameProblem });
 export const HOSTNAME_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*(?::\d{1,5})?$/;
 export const SITE_PATH_RE = /^\/[^\s?#,]{0,300}$/;
-/** An ordered-funnel step: "path:/a" (* allowed) or "event:Any name". */
+/** An ordered-funnel step: "path:/a" (or "path:/a/*") or "event:Any name". */
 export const isOrderedStep = (s: string): boolean => (s.startsWith("path:") ? PATH_STEP.test(s.slice(5)) : s.startsWith("event:") ? isEventName(s.slice(6)) : false);
 export const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 export const PROPERTY_NAME_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
@@ -123,7 +123,7 @@ const funnel: Spec = obj({
     side: opt(arr(eventName, { maxItems: 10, description: "events reported next to it" }), []),
   }, "aggregate counts per step (visitors of the pages, then occurrences of each event): never per visitor")),
   ordered: opt(obj({
-    steps: req(arr(str({ schemaPattern: /^(path|event):/, check: (v) => (isOrderedStep(v) ? null : `not a step "path:/a" (* allowed) or "event:Name": ${JSON.stringify(v)}`) }), { minItems: 2, maxItems: 8 })),
+    steps: req(arr(str({ schemaPattern: /^(path|event):/, check: (v) => (isOrderedStep(v) ? null : `not a step "path:/a" (or "path:/a/*") or "event:Name": ${JSON.stringify(v)}`) }), { minItems: 2, maxItems: 8 })),
     windowMinutes: opt(int(1, 10080, "minutes between consecutive steps"), 60),
   }, "Umami's ordered funnel engine: sessions that did each step after the previous one")),
 });

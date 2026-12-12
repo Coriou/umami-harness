@@ -123,7 +123,7 @@ one of its reproductions then gets through. The table is generated from the rule
 | `match-enum` | strict, attribution | match other than all or any |
 | `segments-type` | strict, attribution | a segments listing without type=segment or type=cohort |
 | `type-scope` | strict, attribution | `type` on an endpoint that does not take it |
-| `goal-shape` | strict, attribution | a goal that is not one site path or one event name |
+| `goal-shape` | strict, attribution | a goal that is not one site path (`*` only as a whole last segment, `/blog/*`) or one event name |
 | `funnel-shape` | strict, attribution | a funnel that is not 2 to 8 path or event steps within a 1 to 10080 minute window |
 | `funnel-filter-properties` | strict, attribution | funnel property filters other than up to 3 short, non-personal values of allowed, non-identifying properties on event steps |
 | `journey-shape` | strict, attribution | journeys of other than 2 to 7 steps, or a start/end that is not a site path or an event name |
