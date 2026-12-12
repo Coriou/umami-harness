@@ -127,6 +127,12 @@ const decodeOnce = (s: string): string =>
     }
   });
 
+/**
+ * Umami stores at most 500 characters of a path, title, referrer or event value; a longer value is not one of its
+ * answers, and the rules are quadratic on very long input, so it is withheld whole, unread.
+ */
+export const MAX_READ = 2048;
+
 /** The readings of a value: as sent, percent-decoded once and twice (double encoding), and a form's `+` between digits as a space. Bounded: 4 strings. */
 function readings(v: unknown): string[] {
   const s = String(v ?? "");
@@ -151,6 +157,7 @@ function readings(v: unknown): string[] {
  * number through.
  */
 export function looksPersonal(v: unknown, context?: string): boolean {
+  if (String(v ?? "").length > MAX_READ) return true;
   const idContext = isIdContext(context);
   return readings(v).some((s) => EMAIL.test(s) || hasPhone(s) || UUID.test(s) || HEX.test(s) || hasLongNumber(s, idContext) || hasRandomToken(s));
 }
@@ -161,5 +168,6 @@ export function looksPersonal(v: unknown, context?: string): boolean {
  * a developer's naming, never a person's data.
  */
 export function nameLooksPersonal(v: unknown): boolean {
+  if (String(v ?? "").length > MAX_READ) return true;
   return readings(v).some((s) => EMAIL.test(s) || hasPhone(s));
 }

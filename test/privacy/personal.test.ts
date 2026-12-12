@@ -216,3 +216,14 @@ describe("sanitizeResponse withholds the site's names that hold an e-mail addres
     expect((sanitizeResponse(`/api/realtime/${W}`, { countries: { FR: 2, "jane@example.com": 1 } }) as { countries: unknown }).countries).toEqual({ FR: 2, "(withheld)": 1 });
   });
 });
+
+describe("a value longer than Umami ever stores", () => {
+  it("is withheld whole, in bounded time", () => {
+    const long = "ab".repeat(25_000);
+    const t = performance.now();
+    expect(looksPersonal(long)).toBe(true);
+    expect(nameLooksPersonal(long)).toBe(true);
+    expect(performance.now() - t).toBeLessThan(50);
+    expect(looksPersonal("/blog/".padEnd(500, "a"))).toBe(false);
+  });
+});
