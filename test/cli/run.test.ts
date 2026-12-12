@@ -378,4 +378,16 @@ describe("bounded aggregate reads", () => {
     expect(details.json().data.properties).toMatchObject([{ name: "userId", count: 1 }]);
     expect(details.urls.filter((url) => url.includes("/event-data/")).every((url) => url.includes("hostname=eq.www.example.com"))).toBe(true);
   });
+
+  it("does not mistake malformed successful replies for a clean audit or zero traffic", async () => {
+    for (const [command, key] of [
+      ["privacy", "GET /api/websites/:id/event-data/events [1582h..0h]"],
+      ["privacy", "GET /api/websites/:id/metrics?limit=10000&type=distinctId [1582h..0h]"],
+      ["privacy", "GET /api/websites/:id/recorder"],
+      ["traffic", "GET /api/websites/:id/stats?hostname=eq.www.example.com [672h..0h]"],
+    ] as const) {
+      const r = await cli([command, "--json"], { override: { [key]: { status: 200, body: { error: "bad response" } } } });
+      expect(r.json().error, key).toMatchObject({ code: "UMAMI_CONTRACT", exitCode: 6, fix: expect.any(String) });
+    }
+  });
 });

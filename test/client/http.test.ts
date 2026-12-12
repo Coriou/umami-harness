@@ -45,10 +45,10 @@ describe("every request goes through the guard", () => {
   });
 
   it("strips realtime's per-visitor events before returning", async () => {
-    const f = scripted([{ status: 200, body: { events: [{ sessionId: "s1" }], totals: { views: 3, visitors: 1 }, series: {} } }]);
+    const f = scripted([{ status: 200, body: { events: [{ sessionId: "s1" }], totals: { views: 3, visitors: 1, events: 0, countries: 1 }, series: {} } }]);
     const body = (await client(f.fetch).get(`/api/realtime/${W}`, { timezone: "UTC" })) as Record<string, unknown>;
     expect(body.events).toBeUndefined();
-    expect(body.totals).toEqual({ views: 3, visitors: 1 });
+    expect(body.totals).toEqual({ views: 3, visitors: 1, events: 0, countries: 1 });
   });
 });
 
@@ -262,7 +262,7 @@ describe("Umami Cloud", () => {
       maxInFlight = Math.max(maxInFlight, inFlight);
       await new Promise((r) => setTimeout(r, 400));
       inFlight--;
-      return { ok: true, status: 200, headers: new Map(), text: async () => "{}" };
+      return { ok: true, status: 200, headers: new Map(), text: async () => JSON.stringify({ visitors: 1 }) };
     }) as unknown as typeof fetch;
     const c = createUmamiClient({ baseUrl: BASE, websiteId: W, auth: apiKeyAuth, fetch: fetchImpl, flavor: "cloud", log: () => {} });
     await Promise.all([1, 2, 3, 4].map(() => c.website("/active")));
@@ -280,7 +280,7 @@ describe("Umami Cloud", () => {
       maxInFlight = Math.max(maxInFlight, inFlight);
       await new Promise((r) => setTimeout(r, 2));
       inFlight--;
-      return { ok: true, status: 200, headers: new Map(), text: async () => "{}" };
+      return { ok: true, status: 200, headers: new Map(), text: async () => JSON.stringify({ visitors: 1 }) };
     }) as unknown as typeof fetch;
     const c = client(fetchImpl);
     await Promise.all(Array.from({ length: 10 }, () => c.website("/active")));

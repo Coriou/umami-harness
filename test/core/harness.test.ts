@@ -94,7 +94,8 @@ describe("connect()", () => {
   });
 
   it("no configured hostnames: every hostname counts", async () => {
-    const lf = labFetch(lab, { override: { "GET /api/websites/:id/stats [672h..0h]": { status: 200, body: { visitors: 1 } }, "GET /api/websites/:id/stats [1344h..672h]": { status: 200, body: {} } } });
+    const stats = { pageviews: 1, visits: 1, visitors: 1, bounces: 1, totaltime: 0 };
+    const lf = labFetch(lab, { override: { "GET /api/websites/:id/stats [672h..0h]": { status: 200, body: stats }, "GET /api/websites/:id/stats [1344h..672h]": { status: 200, body: stats } } });
     const x = connect({ config: withWebsite({ hostnames: [] }), env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now });
     expect((await x.traffic()).hostnames).toBe("all");
     expect(lf.calls.every((c) => !c.url.includes("hostname="))).toBe(true);

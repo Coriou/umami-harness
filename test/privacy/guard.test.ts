@@ -334,6 +334,22 @@ describe("sanitizeResponse", () => {
     expect(JSON.stringify([metrics, expanded, rt, seg])).not.toMatch(/jane|9f8e7d|33 6 12/);
   });
 
+  it("projects aggregate replies, even if a future API adds per-visitor fields", () => {
+    const extra = { sessionId: "private", events: [{ email: "private@example.org" }] };
+    for (const [sub, body] of Object.entries({
+      "/stats": { visitors: 1, ...extra }, "/recorder": { enabled: false, ...extra },
+      "/active": { visitors: 1, ...extra }, "/daterange": { startDate: null, ...extra },
+      "/metrics": [{ x: "/", y: 1, ...extra }], "/metrics/expanded": [{ name: "/", visitors: 1, ...extra }],
+      "/events/series": [{ x: "click", t: "2026-12-10", y: 1, ...extra }],
+      "/pageviews": { pageviews: [{ x: "2026-12-10", y: 1, ...extra }], ...extra },
+      "/event-data/values": [{ value: extra, total: 1 }],
+      "/segments": { data: [{ name: "private@example.org", parameters: { sessionPropertyFilters: [{ propertyName: "private@example.org" }] } }] },
+      "/unknown": extra,
+    })) expect(JSON.stringify(sanitizeResponse(site(sub), body)), sub).not.toContain("private");
+    const result = sanitizeResponse(`/api/realtime/${W}`, { totals: { ...extra, views: 1 }, series: { views: [{ x: "a", y: 2, ...extra }] }, urls: { "/": extra } });
+    expect(JSON.stringify(result)).not.toContain("private");
+  });
+
   it("drops the bearer token /api/me echoes", () => {
     const s = sanitizeResponse("/api/me", { token: "SENTINEL-TOKEN", authKey: "k", shareToken: null, user: { id: "u", username: "agent", role: "view-only", isAdmin: false, createdAt: "x" }, authType: "api-key" });
     expect(s).toEqual({ user: { id: "u", username: "agent", role: "view-only", isAdmin: false }, authType: "api-key" });

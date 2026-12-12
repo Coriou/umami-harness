@@ -241,6 +241,9 @@ export async function readOrderedFunnel(client: UmamiClient, o: ReadOptions & { 
   const { period, hosts, steps, windowMinutes, scope = null } = o;
   const f = filtersOf(hosts, scope);
   const rows = await client.website("/funnels/stats", { ...period.current, ...f.query, steps: JSON.stringify(steps.map(funnelStep)), window: windowMinutes });
+  if (!Array.isArray(rows) || rows.length !== steps.length) {
+    throw new HarnessError({ kind: "upstream", code: "UMAMI_CONTRACT", message: "Umami did not return one count per funnel step", fix: "check the steps and Umami version with umami-harness doctor" });
+  }
   return withFilter(buildOrderedFunnel({ period: periodOut(period), hosts: f.hosts, name: o.name ?? null, steps: [...steps], windowMinutes, rows }), scope);
 }
 

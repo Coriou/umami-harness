@@ -74,7 +74,7 @@ function stub(o: StubOptions = {}) {
       if (!(o.readable ?? [SITE]).includes(m[1] as string)) return { status: 401, body: { error: "Unauthorized" } };
       if (m[2] === "daterange") return { status: 200, body: o.endDate === null ? {} : { startDate: "2026-10-01T00:00:00Z", endDate: o.endDate ?? "2026-12-11T17:00:00Z" } };
       if (m[2] === "metrics") return o.hosts === 500 ? { status: 500, body: { error: "boom" } } : { status: 200, body: o.hosts ?? [{ x: "www.example.com", y: 12 }] };
-      if (m[2] === "stats") return o.pageviews === 500 ? { status: 500, body: { error: "boom" } } : { status: 200, body: { pageviews: o.pageviews ?? 7 } };
+      if (m[2] === "stats") return o.pageviews === 500 ? { status: 500, body: { error: "boom" } } : { status: 200, body: { pageviews: o.pageviews ?? 7, visitors: 1, visits: 1, bounces: 0, totaltime: 0 } };
     }
     return null;
   });

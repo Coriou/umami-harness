@@ -77,8 +77,9 @@ export const checkRequest = makeCheckRequest(RULES);
 
 /* ------------------------------------------------------------------ answers */
 
+const scalar = (v: unknown) => v === null || typeof v !== "object";
 const pick = (o: unknown, keys: readonly string[]): Record<string, unknown> =>
-  o && typeof o === "object" ? Object.fromEntries(keys.filter((k) => Object.hasOwn(o, k)).map((k) => [k, (o as Record<string, unknown>)[k]])) : {};
+  o && typeof o === "object" ? Object.fromEntries(keys.filter((k) => Object.hasOwn(o, k) && scalar((o as Record<string, unknown>)[k])).map((k) => [k, (o as Record<string, unknown>)[k]])) : {};
 const asList = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object";
 
@@ -154,10 +155,10 @@ export function sanitizeSegment(s: unknown, segmentFields: readonly string[] = S
   const list = (x: unknown) => asList(x).filter(isObj);
   const action = isObj(p.action) ? p.action : null;
   return {
-    ...pick(s, ["id", "name", "type", "createdAt", "updatedAt"]),
+    ...withholdNames(pick(s, ["id", "name", "type", "createdAt", "updatedAt"]), ["name"]),
     parameters: {
       filters: list(p.filters).map((f) => ({ name: String(f.name), operator: String(f.operator), value: segmentFields.includes(String(f.name)) && !(NAME_TYPES.has(String(f.name)) ? nameLooksPersonal(f.value) : looksPersonal(f.value, String(f.name))) ? String(f.value) : WITHHELD })),
-      sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
+      sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: nameLooksPersonal(f.propertyName) ? WITHHELD : String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
       ...(p.match ? { match: String(p.match) } : {}),
       ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
       ...(action ? { action: { type: String(action.type), value: action.type === "path" && !looksPersonal(action.value) ? String(action.value) : action.type === "event" && !nameLooksPersonal(action.value) ? String(action.value) : WITHHELD } } : {}),
@@ -225,6 +226,7 @@ export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): San
 function withholdKeys(o: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(o)) {
+    if (!Number.isSafeInteger(v)) continue;
     if (!looksPersonal(k)) out[k] = v;
     else out[WITHHELD] = (Number(out[WITHHELD]) || 0) + (Number(v) || 0);
   }
@@ -250,9 +252,19 @@ export const telemetryVersion = (text: unknown): string | null => /[?&]v=(\d+\.\
 export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions = {}): unknown {
   if (path === "/api/scripts/telemetry") return { version: telemetryVersion(body) };
   if (path === "/api/config") return { present: true };
+  if (path === "/api/heartbeat") return pick(body, ["ok"]);
+  const points = (v: unknown) => asList(v).map((r) => pick(r, ["x", "y"]));
   if (/^\/api\/realtime\//.test(path)) {
-    const b = pick(body, ["countries", "urls", "referrers", "series", "totals", "timestamp"]);
-    return { ...b, ...(isObj(b.urls) ? { urls: withholdKeys(b.urls) } : {}), ...(isObj(b.referrers) ? { referrers: withholdKeys(b.referrers) } : {}), ...(isObj(b.countries) ? { countries: withholdKeys(b.countries) } : {}) };
+    const b = isObj(body) ? body : {};
+    const series = isObj(b.series) ? b.series : {};
+    return {
+      ...pick(b, ["timestamp"]),
+      totals: pick(b.totals, ["views", "visitors", "events", "countries"]),
+      series: { views: points(series.views), visitors: points(series.visitors) },
+      urls: withholdKeys(isObj(b.urls) ? b.urls : {}),
+      referrers: withholdKeys(isObj(b.referrers) ? b.referrers : {}),
+      countries: withholdKeys(isObj(b.countries) ? b.countries : {}),
+    };
   }
   if (path === "/api/me") {
     const b = isObj(body) ? body : {};
@@ -273,18 +285,21 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
   // token in a URL) is withheld; its counts stay. Event names and hostnames are the site's own: the name rule (e-mail or phone) only.
   const type = typeof o.query?.type === "string" ? o.query.type : undefined;
   const personal = NAME_TYPES.has(type) ? nameLooksPersonal : (v: unknown) => looksPersonal(v, type);
-  if (/\/metrics$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.x) ? { ...r, x: WITHHELD } : r));
-  if (/\/metrics\/expanded$/.test(path) && Array.isArray(body)) return body.map((r) => (isObj(r) && personal(r.name) ? { ...r, name: WITHHELD } : r));
+  if (/\/metrics$/.test(path)) return points(body).map((r) => personal(r.x) ? { ...r, x: WITHHELD } : r);
+  if (/\/metrics\/expanded$/.test(path)) return asList(body).map((r) => {
+    const row = pick(r, ["name", "visits", "visitors", "pageviews"]);
+    return personal(row.name) ? { ...row, name: WITHHELD } : row;
+  });
   if (/\/event-data\/values$/.test(path)) {
     return asList(body).map((r) => {
-      const row = isObj(r) ? r : {};
+      const row = pick(r, ["value", "total"]);
       const property = typeof o.query?.propertyName === "string" ? o.query.propertyName : undefined;
       return { value: looksPersonal(row.value, property) ? WITHHELD : (row.value ?? null), total: row.total ?? 0 };
     });
   }
   // Event and property names are the site's naming: withheld only when they hold an e-mail address or a phone number.
   if (/\/event-data\/events$/.test(path)) return asList(body).map((r) => withholdNames(pick(r, ["eventName", "propertyName", "dataType", "total"]), ["eventName", "propertyName"]));
-  if (/\/events\/series$/.test(path)) return asList(body).map((r) => (isObj(r) ? withholdNames(r, ["x"]) : r));
+  if (/\/events\/series$/.test(path)) return asList(body).map((r) => withholdNames(pick(r, ["x", "y", "t"]), ["x"]));
   if (/\/goals\/stats$/.test(path)) return pick(body, ["num", "total"]);
   if (/^\/api\/websites\/[^/]+\/attribution$/.test(path)) return sanitizeAttribution(body, Math.max(MIN_COUNT, o.minCount ?? MIN_COUNT));
   if (/\/funnels\/stats$/.test(path)) return asList(body).map((r) => pick(r, ["type", "value", "visitors", "previous", "dropped", "dropoff", "remaining"]));
@@ -294,7 +309,12 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
     const b = isObj(body) ? body : {};
     return b.requiresTwoFactor ? { requiresTwoFactor: true } : { token: b.token, user: pick(b.user, ["username", "role"]) };
   }
-  return body;
+  if (/^\/api\/websites\/[^/]+\/stats$/.test(path)) return pick(body, ["pageviews", "visitors", "visits", "bounces", "totaltime"]);
+  if (/\/pageviews$/.test(path) && isObj(body)) return { pageviews: points(body.pageviews), sessions: points(body.sessions) };
+  if (/\/daterange$/.test(path)) return pick(body, ["startDate", "endDate"]);
+  if (/\/recorder$/.test(path)) return pick(body, ["enabled", "replayEnabled", "heatmapEnabled"]);
+  if (/\/active$/.test(path)) return pick(body, ["visitors"]);
+  return null;
 }
 
 export { RULES };

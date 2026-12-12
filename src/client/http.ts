@@ -15,6 +15,7 @@ import { nameFamilies, type NameFamilies } from "../privacy/names.js";
 import { IDENTIFIED_COUNT_LIMIT, JOURNEY_MIN_VISITS, STRICT, type Profile } from "../privacy/profiles.js";
 import { HARNESS_VERSION } from "../version.js";
 import { authHeaders, urlPath, type Flavor } from "./flavor.js";
+import { validAggregate } from "./contract.js";
 import { createLimiter, type Limiter } from "./throttle.js";
 
 const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
@@ -301,6 +302,13 @@ export function createUmamiClient(o: ClientOptions): UmamiClient {
             if (probe) return { status: res.status, body: null, json: false } satisfies ProbeResult;
             throw fail({ kind: "upstream", code: "UMAMI_NOT_JSON", method, path, what: `→ HTTP ${res.status}: the body is not JSON`, status: res.status, fix: "the URL does not answer like an Umami instance (a proxy or login page?): check instance.url in the config" });
           }
+        }
+        if (!probe && !validAggregate(path, parsed)) {
+          throw fail({
+            kind: "upstream", code: "UMAMI_CONTRACT", method, path, status: res.status,
+            what: "returned an unexpected aggregate response. No counts can be inferred",
+            fix: "run umami-harness doctor, check the Umami version and verify that the proxy forwards the API response unchanged",
+          });
         }
         const clean = sanitizeResponse(path, parsed, { query, journeyMinVisits, segmentFields: profile.segmentFields, ...(minCount ? { minCount } : {}) });
         return probe ? ({ status: res.status, body: clean, json: true } satisfies ProbeResult) : clean;
