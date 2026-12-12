@@ -64,7 +64,12 @@ if (isMainModule(import.meta.url, process.argv[1])) {
     process.stderr.write(`${old}\n`);
     process.exitCode = 3;
   } else {
-    process.exitCode = await main();
+    const code = await main();
+    process.exitCode = code;
+    // Exit as soon as the output is flushed: a request given up on (a timeout) can leave a TCP connect attempt
+    // running until the network stack's own timeout, which would otherwise hold the process open.
+    await new Promise<void>((done) => process.stdout.write("", () => process.stderr.write("", () => done())));
+    process.exit(code);
   }
 }
 /* v8 ignore stop */
