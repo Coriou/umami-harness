@@ -28,7 +28,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.0/schema/config.schema.json",
   "version": 1,
   "instance": { "url": "https://umami.example.com" },
   "websites": {
@@ -63,7 +63,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 |---|---|---|
 | `id` | required | The website id (a UUID): Umami, *Settings → Websites → the website → Website ID*, or `data-website-id` in the tracker tag. |
 | `hostnames` | `[]` | The production hostnames whose traffic counts. `[]` means no hostname filter: localhost and preview deployments count too (`doctor` and `status` warn). `--all-hosts` lifts the filter for one command. |
-| `timezone` | `"UTC"` | IANA time zone for calendar days (`--from`/`--to`, `--by day`). `init` writes the machine's. |
+| `timezone` | `"UTC"` | IANA time zone for calendar days, weeks and months (`--from`/`--to`, `--week`, `--month`, `--by`). `init` writes the machine's. |
 | `defaultDays` | `28` | The default period, in days (compared with the same number of days before). |
 | `staleHours` | `24` | Freshness window for `status` and `doctor`. The 24-hour count in `status` always covers 24 hours. |
 | `events.catalogue` | `{ "kind": "none" }` | Where the project's list of events comes from, so `events` can report catalogue events that never fired and events nobody declared. `{ "kind": "json", "path": "events.json" }` (a string array, or an object of strings, nested), or `{ "kind": "ts-object", "path": "src/analytics/events.ts", "export": "EVENTS" }` (also `.tsx`, `.js`, `.mjs`; read statically, never imported: `export const EVENTS = { … }` of string literals, up to 3 levels). Reading a catalogue never runs project code. |

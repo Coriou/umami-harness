@@ -65,7 +65,7 @@ describe("the CLI entry", async () => {
     } finally {
       process.stdout.write = orig;
     }
-    expect(writes.join("")).toContain("umami-harness 0.1.0");
+    expect(writes.join("")).toContain(`umami-harness ${HARNESS_VERSION}`);
     const errs: string[] = [];
     const origErr = process.stderr.write.bind(process.stderr);
     process.stderr.write = ((s: string) => (errs.push(s), true)) as typeof process.stderr.write;

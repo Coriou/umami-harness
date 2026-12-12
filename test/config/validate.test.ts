@@ -39,7 +39,7 @@ describe("a valid config", () => {
 
   it("every key, set", () => {
     const full = {
-      $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.1.0/schema/config.schema.json",
+      $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.0/schema/config.schema.json",
       version: 1,
       instance: { url: "https://example.com/umami" },
       credentials: { apiKeyEnv: "MY_UMAMI_KEY", usernameEnv: "MY_UMAMI_USER", passwordEnv: "MY_UMAMI_PASS" },
@@ -84,7 +84,7 @@ describe("problems, all reported in one run", () => {
     expect(e.message).toBe(
       'umami-harness.config.json is not valid (2 problems)\n  websites.site.id: not a website id (a UUID): "1a2b3c4d"\n  privacy.profle: unknown key (did you mean "profile"?)',
     );
-    expect(e.fix).toBe("edit the file; every key is described at https://github.com/Coriou/umami-harness/blob/v0.1.0/docs/configuration.md");
+    expect(e.fix).toBe("edit the file; every key is described at https://github.com/Coriou/umami-harness/blob/v0.2.0/docs/configuration.md");
   });
 
   it("privacy.policyRef is a URL or a path, never free text an agent would read as an instruction", () => {
