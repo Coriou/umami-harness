@@ -32,7 +32,7 @@ export const funnel: CommandDef = {
       steps = o.steps.split(",").map((s) => s.trim()).filter(Boolean);
       for (const s of steps) refusePersonal("a --steps step", s.replace(/^(path|event):/, ""), s.startsWith("event:") ? "name" : "value");
       const bad = steps.find((s) => !isOrderedStep(s));
-      if (bad !== undefined || steps.length < 2 || steps.length > 8) throw usageError("BAD_VALUE", `--steps takes 2 to 8 steps, each path:/a (or path:/a/*, a whole last segment) or event:name${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
+      if (bad !== undefined || steps.length < 2 || steps.length > 8) throw usageError("BAD_VALUE", `--steps takes 2 to 8 steps, each path:/a (or path:/a/*, path:*/a: * only as a whole segment) or event:name${bad !== undefined ? ` (not one: "${bad}")` : ""}`);
     }
     const windowMinutes = o.window === undefined ? undefined : intOpt(o, "window", 60, { max: 10080 });
     const w = harness.config.config.websites[harness.website.key];

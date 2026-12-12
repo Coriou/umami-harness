@@ -155,6 +155,9 @@ describe("usage checks before any request", () => {
     await usage(["goal"], /exactly one of/);
     await usage(["goal", "--path", "/a", "--event", "b"], /exactly one of/);
     await usage(["goal", "--path", "nope"], /a site path/);
+    await usage(["goal", "--path", "/acc*"], /\* only as a whole segment/);
+    await usage(["goal", "--path", "/blog/my_post/*"], /\* only as a whole segment/);
+    await usage(["funnel", "--ordered", "--steps", "path:*/a,path:/b*"], /not one: "path:\/b\*"/);
     await usage(["goal", "--event", "/a"], /an event name/);
     await usage(["journeys", "--steps", "9"], /from 2 to 7/);
     await usage(["journeys", "--start", "bad?step"], /--start takes/);

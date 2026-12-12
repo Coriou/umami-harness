@@ -39,7 +39,7 @@ describe("a valid config", () => {
 
   it("every key, set", () => {
     const full = {
-      $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.0/schema/config.schema.json",
+      $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.1/schema/config.schema.json",
       version: 1,
       instance: { url: "https://example.com/umami" },
       credentials: { apiKeyEnv: "MY_UMAMI_KEY", usernameEnv: "MY_UMAMI_USER", passwordEnv: "MY_UMAMI_PASS" },
@@ -84,7 +84,7 @@ describe("problems, all reported in one run", () => {
     expect(e.message).toBe(
       'umami-harness.config.json is not valid (2 problems)\n  websites.site.id: not a website id (a UUID): "1a2b3c4d"\n  privacy.profle: unknown key (did you mean "profile"?)',
     );
-    expect(e.fix).toBe("edit the file; every key is described at https://github.com/Coriou/umami-harness/blob/v0.2.0/docs/configuration.md");
+    expect(e.fix).toBe("edit the file; every key is described at https://github.com/Coriou/umami-harness/blob/v0.2.1/docs/configuration.md");
   });
 
   it("privacy.policyRef is a URL or a path, never free text an agent would read as an instruction", () => {
@@ -139,7 +139,11 @@ describe("problems, all reported in one run", () => {
     expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, events: { legacy: [{ reason: "x" }], known: [{ name: "a,b", reason: "" }] } } } })).toEqual(['websites.site.events.known[0].name: not an event name as Umami stores it (1 to 50 characters; no comma, ? or #, no control character, no e-mail address or phone number): "a,b"', "websites.site.events.known[0].reason: must not be empty", 'websites.site.events.legacy[0]: must be { "prefix", "reason" } or { "name", "reason" }']);
     expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, caveats: [{ at: "yesterday", commands: ["deploy"], text: "x" }] } } })).toEqual(['websites.site.caveats[0].at: not an ISO instant (e.g. "2026-01-01T00:00:00Z"): "yesterday"', 'websites.site.caveats[0].commands[0]: must be one of "status", "segments", "traffic", "pages", "sources", "events", "funnel", "goal", "journeys", "realtime", "privacy", "attribution" (got "deploy")']);
     expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps: ["path:/a"] } } } } } })).toEqual(["websites.site.funnels.f.ordered.steps: needs at least 2 item(s)"]);
-    expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps: ["path:/a", "click:b"] } } } } } })).toEqual(['websites.site.funnels.f.ordered.steps[1]: not a step "path:/a" (or "path:/a/*") or "event:Name": "click:b"']);
+    expect(problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps: ["path:/a", "click:b"] } } } } } })).toEqual(['websites.site.funnels.f.ordered.steps[1]: not a step "path:/a" (or "path:/a/*", "path:*/a", a * as a whole segment) or "event:Name": "click:b"']);
+    // A `*` is a whole segment, in any position (one funnel for every locale); never inside a segment.
+    const ordered = (steps: string[]) => problems({ ...minimal(), websites: { site: { id: SITE_ID, funnels: { f: { label: "F", ordered: { steps } } } } } });
+    expect(ordered(["path:*/products/teapot", "path:/fr/*/pricing"])).toEqual([]);
+    expect(ordered(["path:*/watches/x", "path:/watches/x*"])).toEqual(['websites.site.funnels.f.ordered.steps[1]: not a step "path:/a" (or "path:/a/*", "path:*/a", a * as a whole segment) or "event:Name": "path:/watches/x*"']);
     expect(problems({ ...minimal(), privacy: { profile: "full" } })).toEqual(['privacy.profile: must be one of "strict", "attribution" (got "full")']);
     expect(problems({ ...minimal(), privacy: { profile: "attributon" } })).toEqual(['privacy.profile: must be one of "strict", "attribution" (got "attributon"); did you mean "attribution"?']);
     expect(problems({ ...minimal(), privacy: { journeyMinVisits: 2 } })).toEqual(["privacy.journeyMinVisits: must be from 5 to 1000 (got 2)"]);

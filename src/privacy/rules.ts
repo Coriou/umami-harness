@@ -90,17 +90,25 @@ const LITERAL_PATH = /^\/(?:[A-Za-z0-9\-._~!$&'()+;=:@/]|%(?!2a)[0-9A-Fa-f]{2}){
 
 /**
  * A site path as a step or a filter: `/`, then RFC 3986 path characters, at most 200. Never a query string, a
- * fragment or a comma. Umami's `*` wildcard is allowed ONLY as a whole last segment (`/blog/*`, or `/*`): Umami 3.5
- * matches a `*` anywhere, so a `*` inside a segment (`/account/jane.doe@example.c*`, `/account/*@example.com`) would
+ * fragment or a comma. Umami's `*` wildcard is allowed ONLY as a whole segment, in any position (`/blog/*`, `/*`,
+ * `/fr/*` + `/pricing`, and a leading `*` segment: `*` + `/watches/x` matches every locale's page). Umami 3.5 matches a `*`
+ * anywhere (SQL LIKE), so a `*` inside a segment (`/account/jane.doe@example.c*`, `/account/*@example.com`) would
  * turn a goal or a funnel count into a character-by-character oracle on a value the personal-value rule withholds.
- * The literal part before `/*` is checked like any other path.
+ * A whole-segment `*` cannot: every literal segment is bounded by `/` or by the end of the value, so it must equal a
+ * whole segment of the path, and it is checked like any other path. Umami 3.4 turns a leading or trailing `*` into
+ * LIKE without escaping `_` and `%`, so a path with a `*` takes neither (a `_` would match any one character).
  */
 export const PATH_STEP: { test(v: string): boolean } = Object.freeze({
   test(v: string): boolean {
     if (typeof v !== "string") return false;
-    if (v === "/*") return true;
-    const literal = v.endsWith("/*") ? v.slice(0, -2) : v;
-    return LITERAL_PATH.test(literal);
+    if (!v.includes("*")) return LITERAL_PATH.test(v);
+    if (/[_%]/.test(v)) return false;
+    const segments = v.split("/");
+    if (segments[0] !== "" && segments[0] !== "*") return false;
+    if (segments.length < 2) return false;
+    if (segments.some((s) => s.includes("*") && s !== "*")) return false;
+    // The literal reading: each `*` stands for one ordinary segment character, the leading `*` for an empty first segment.
+    return LITERAL_PATH.test(segments.map((s, i) => (s === "*" ? (i === 0 ? "" : "x") : s)).join("/"));
   },
 });
 
@@ -349,7 +357,7 @@ export const RULES: readonly GuardRule[] = Object.freeze([
   {
     id: "goal-shape",
     profiles: ALL,
-    refuses: "a goal that is not one site path (`*` only as a whole last segment, `/blog/*`) or one event name",
+    refuses: "a goal that is not one site path (`*` only as a whole segment: `/blog/*`, `*/pricing`) or one event name",
     check(req, ctx) {
       if (!isGoal(req)) return;
       const t = String(req.query.type);

@@ -124,6 +124,45 @@ describe("the dotenv file stays inside the project (GLOBAL-A S2)", () => {
   });
 });
 
+describe("a dotenv in another checkout of the project's repository counts as inside (0.2.1)", () => {
+  /** A main checkout with a worktree, each its own directory; the config lives in the worktree. */
+  const checkouts = () => {
+    const main = join(dir, "main");
+    const wt = join(dir, "wt");
+    const gitdir = join(main, ".git", "worktrees", "wt");
+    mkdirSync(gitdir, { recursive: true });
+    mkdirSync(wt, { recursive: true });
+    writeFileSync(join(gitdir, "commondir"), "../..\n");
+    writeFileSync(join(gitdir, "gitdir"), `${join(wt, ".git")}\n`);
+    writeFileSync(join(wt, ".git"), `gitdir: ${gitdir}\n`);
+    writeFileSync(join(main, ".env"), "UMAMI_API_KEY=from-main\n");
+    return { main, wt };
+  };
+
+  it("a worktree's .env symlinked to the main checkout's, or a dotenv path into the main checkout", () => {
+    const { main, wt } = checkouts();
+    symlinkSync(join(main, ".env"), join(wt, ".env"));
+    writeFileSync(join(wt, "umami-harness.config.json"), CONFIG());
+    expect(credentialEnv(loadConfig({ cwd: wt, env: {} }), { env: {} }).values.UMAMI_API_KEY?.value).toBe("from-main");
+    writeFileSync(join(wt, "umami-harness.config.json"), CONFIG({ dotenv: "../main/.env" }));
+    expect(credentialEnv(loadConfig({ cwd: wt, env: {} }), { env: {} }).values.UMAMI_API_KEY?.value).toBe("from-main");
+    // From the main checkout, a worktree's file is inside too.
+    writeFileSync(join(wt, "wt.env"), "UMAMI_API_KEY=from-wt\n");
+    writeFileSync(join(main, "umami-harness.config.json"), CONFIG({ dotenv: "../wt/wt.env" }));
+    expect(credentialEnv(loadConfig({ cwd: main, env: {} }), { env: {} }).values.UMAMI_API_KEY?.value).toBe("from-wt");
+  });
+
+  it("still refuses a file outside every checkout, or linked outside", () => {
+    const { wt } = checkouts();
+    writeFileSync(join(dir, "loose.env"), "UMAMI_API_KEY=x\n");
+    writeFileSync(join(wt, "umami-harness.config.json"), CONFIG({ dotenv: "../loose.env" }));
+    expect(() => credentialEnv(loadConfig({ cwd: wt, env: {} }), { env: {} })).toThrow(expect.objectContaining({ code: "DOTENV_OUTSIDE_PROJECT" }));
+    symlinkSync(join(dir, "loose.env"), join(wt, ".env"));
+    writeFileSync(join(wt, "umami-harness.config.json"), CONFIG());
+    expect(() => credentialEnv(loadConfig({ cwd: wt, env: {} }), { env: {} })).toThrow(expect.objectContaining({ code: "DOTENV_OUTSIDE_PROJECT" }));
+  });
+});
+
 describe("where the token cache may live", () => {
   it("defaults: UMAMI_HARNESS_TOKEN_CACHE, else XDG_CACHE_HOME, else ~/.cache (Windows: LOCALAPPDATA)", () => {
     expect(tokenCachePath({ UMAMI_HARNESS_TOKEN_CACHE: "~/t.json" }, { home: "/h" })).toEqual({ path: "/h/t.json", fromEnv: true });

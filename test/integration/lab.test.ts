@@ -153,6 +153,33 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
   });
 
   /**
+   * Whole-segment wildcards (0.2.1): a leading `*` segment counts what Umami's own matching counts (the seed's
+   * /pricing hits all sit at the root, so `*` + `/pricing` equals /pricing), and a `*` inside a segment, or a `_` next
+   * to a `*`, stays refused: the GLOBAL-A reproduction (`/account/jane.doe@example.c*`) never reaches Umami.
+   */
+  it("a * as a whole segment counts like Umami; a * inside a segment is refused", async () => {
+    writeConfig(shop());
+    const env = { UMAMI_API_KEY: lab?.agentKey ?? "" };
+    const period = ["--from", dayBefore(28), "--to", dayBefore(1)];
+    const reached = async (path: string, extra: string[] = period) => {
+      const r = await cli(["goal", "--path", path, ...extra, "--json"], { env });
+      expect(r.code, `${path}: ${r.stdout.slice(0, 300)}${r.stderr}`).toBe(0);
+      return (r.json().data as { reached: { current: number } }).reached.current;
+    };
+    const exact = await reached("/pricing");
+    expect(exact).toBeGreaterThan(0);
+    expect(await reached("*/pricing")).toBe(exact);
+    const steps = async (s: string) => ((await cli(["funnel", "--ordered", "--steps", s, ...period, "--json"], { env })).json().data as { steps: { sessions: number }[] }).steps.map((x) => x.sessions);
+    expect(await steps("path:*/pricing,event:signup_click")).toEqual(await steps("path:/pricing,event:signup_click"));
+    // A middle * is Umami 3.5's (3.4 matches it literally): the e-mail path's whole segment, never its characters.
+    expect(await reached("/account/*/orders", ["--days", "120", "--all-hosts"])).toBe(lab?.version.startsWith("3.4.") ? 0 : 1);
+    for (const path of ["/account/jane.doe@example.c*", "/account/*@example.com/orders", "/account/jane.doe_example.com/*"]) {
+      expect((await cli(["goal", "--path", path, "--days", "120", "--all-hosts"], { env })).code, path).toBe(2);
+    }
+    expect((await cli(["goal", "--path", "/account/*/jane.doe@example.com", "--days", "120", "--all-hosts"], { env })).code).toBe(5);
+  });
+
+  /**
    * Page-scoped reads, calendar periods and week/month series (0.2.0). The page numbers are the seed's, checked
    * against SQL on the lab (hits on /pricing of www.example.com in the 28 whole UTC days: 56 views, 56 visitors,
    * 56 visits; distinct sessions per referrer domain of those hits: search.example 9, news.example.org 5,

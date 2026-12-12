@@ -28,7 +28,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.0/schema/config.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.1/schema/config.schema.json",
   "version": 1,
   "instance": { "url": "https://umami.example.com" },
   "websites": {
@@ -51,7 +51,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 | `version` | required | The config format version: `1`. |
 | `instance` | required | `{ "url": "https://umami.example.com" }` for a self-hosted instance: its `http(s)` origin plus an optional base path (no query, no fragment, no credentials). Or `{ "cloud": true, "region": "eu" \| "us" }` for Umami Cloud (`region` optional). |
 | `credentials` | `{}` | The **names** of the environment variables holding the credential, never values: `apiKeyEnv` (`UMAMI_API_KEY`), `usernameEnv` (`UMAMI_USERNAME`), `passwordEnv` (`UMAMI_PASSWORD`). A name is upper case and contains `UMAMI` (SECURITY.md, "The config is trusted input"). |
-| `dotenv` | `".env"` | The dotenv file credentials may come from, relative to the project root and inside it, or `false` for the environment only. |
+| `dotenv` | `".env"` | The dotenv file credentials may come from, relative to the project root and inside the project or another checkout of its Git repository (a worktree's `.env` linked to the main checkout's), or `false` for the environment only. |
 | `defaultWebsite` | the only website | The website key used without `--website`. Required when `websites` has more than one entry. |
 | `websites` | required | One or more websites, by a key you choose (lower case letters, digits and `-`, up to 40). |
 | `privacy` | `{}` | The privacy profile and narrowing options (below). |

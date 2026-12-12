@@ -13,11 +13,11 @@ Real responses from a lab (Umami 3.5.1), reformatted for space. `--version --jso
   "ok": true,
   "command": "version",
   "generatedAt": "2026-12-12T08:21:09.352Z",
-  "harness": {"version": "0.2.0"},
+  "harness": {"version": "0.2.1"},
   "umami": null,
   "website": null,
   "privacy": null,
-  "data": {"text": "umami-harness 0.2.0 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
+  "data": {"text": "umami-harness 0.2.1 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)", "supportedUmami": {"floor": "3.4.0", "tested": ["3.4.0", "3.4.1", "3.5.1"], "cloud": "unverified"}},
   "warnings": []
 }
 ```
@@ -30,7 +30,7 @@ With a strict project, `events --utm-source newsletter --json` exits 5 before co
   "ok": false,
   "command": "events",
   "generatedAt": "2026-12-12T08:21:10.424Z",
-  "harness": {"version": "0.2.0"},
+  "harness": {"version": "0.2.1"},
   "umami": {"flavor": "self-hosted", "baseUrl": "http://127.0.0.1:3971", "version": null},
   "website": {"key": "example", "id": "11111111-2222-4333-8444-555555555555"},
   "privacy": {"profile": "strict", "widened": false, "affected": false, "unlocked": [], "config": "umami-harness.config.json"},
@@ -173,6 +173,7 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 `credential.present`, `credential.format`, `dotenv.ignored`, `token_cache.location`, `catalogue.readable`,
 `instance.tls`, `instance.reachable`, `instance.is_umami`, `instance.version`, `credential.works`, `credential.least_privilege`,
 `website.readable`, `website.hostnames`, `data.arriving` (the last three, and `catalogue.readable`, once per
-website).
+website). A dotenv file doctor may not or cannot read (outside the project, a directory) fails `dotenv.ignored`
+with the fix; the other checks still run, with the credentials from the environment.
 
 The `meaning` strings say what each number counts; read them before comparing numbers across commands.

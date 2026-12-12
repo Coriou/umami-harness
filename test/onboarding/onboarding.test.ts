@@ -149,7 +149,7 @@ describe("package.json", () => {
     if (!p) return;
     expect(setScript(p, "umami", NPX_COMMAND(), false)).toBe("added");
     const text = readFileSync(join(dir, "package.json"), "utf8");
-    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.2.0/umami-harness-0.2.0.tgz -- umami-harness"');
+    expect(text).toContain('\r\n        "umami": "npx --yes --package=https://github.com/Coriou/umami-harness/releases/download/v0.2.1/umami-harness-0.2.1.tgz -- umami-harness"');
     expect(text.indexOf('"dev"')).toBeLessThan(text.indexOf('"umami"'));
     const again = readPackageJson(dir);
     if (!again) return;
@@ -191,7 +191,7 @@ describe("package.json", () => {
 describe("skill", () => {
   it("renders the version and the run command; no placeholder survives", () => {
     const s = renderTemplate("skill/SKILL.md", "npm run --silent umami --");
-    expect(s).toContain('umami-harness-version: "0.2.0"');
+    expect(s).toContain('umami-harness-version: "0.2.1"');
     expect(s).toContain("npm run --silent umami -- <command>");
     expect(s).not.toMatch(/\{\{\w+\}\}/);
     expect(renderTemplate("agents-snippet.md", "X")).not.toMatch(/\{\{\w+\}\}/);
@@ -300,6 +300,35 @@ describe("doctor", () => {
     expect(check(r.json().data, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining("not covered by a .gitignore"), fix: expect.stringContaining('add ".env" to') });
     expect(r.code).toBe(10);
     expect(r.all).not.toContain(KEY);
+  });
+
+  it("a dotenv problem is a failed check with its fix, never an abort: the other checks still run (0.2.1)", async () => {
+    // A worktree-style .env linked outside the project and every checkout of its repository.
+    const outside = mkdtempSync(join(tmpdir(), "uh-outside-"));
+    try {
+      writeFileSync(join(outside, "secrets.env"), `UMAMI_API_KEY=${KEY}\n`);
+      config();
+      mkdirSync(join(dir, ".git"));
+      symlinkSync(join(outside, "secrets.env"), join(dir, ".env"));
+      const r = await cli(["doctor", "--json"], { env: { UMAMI_API_KEY: KEY }, fetch: stub().fetch });
+      expect(r.code).toBe(10);
+      const d = r.json().data;
+      expect(check(d, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining("outside the project"), fix: expect.stringContaining("--dotenv") });
+      // The environment's key still counts, and the instance checks still ran.
+      expect(check(d, "credential.present")).toMatchObject({ status: "pass", message: "UMAMI_API_KEY from the environment" });
+      expect(check(d, "credential.works")).toMatchObject({ status: "pass" });
+      expect(d.summary.fail).toBe(1);
+      expect(r.all).not.toContain(KEY);
+      // A dotenv path that cannot be read as a file (a directory): the same.
+      rmSync(join(dir, ".env"));
+      mkdirSync(join(dir, ".env"));
+      const dirEnv = await cli(["doctor", "--json", "--offline"]);
+      expect(dirEnv.code).toBe(10);
+      expect(check(dirEnv.json().data, "dotenv.ignored")).toMatchObject({ status: "fail", message: expect.stringContaining(".env") });
+      expect(check(dirEnv.json().data, "credential.present")).toMatchObject({ status: "fail", message: expect.stringContaining("see dotenv.ignored") });
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 
   it("instance.tls warns on plain http to another host (the key crosses the network in clear), not on https or loopback", async () => {
@@ -536,7 +565,7 @@ describe("init", () => {
     mkdirSync(join(dir, ".git"));
     const r = await cli(["init", "--yes", "--url", `${URL_}/`, "--website-id", SITE, "--timezone", "UTC", "--no-doctor"]);
     expect(r.code).toBe(0);
-    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.0/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
+    expect(readConfig()).toEqual({ $schema: "https://raw.githubusercontent.com/Coriou/umami-harness/v0.2.1/schema/config.schema.json", version: 1, instance: { url: URL_ }, websites: { site: { id: SITE, timezone: "UTC" } } });
     const pj = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
     expect(pj.scripts.umami).toBe("umami-harness"); // the installed route is the default
     expect(pj.devDependencies).toEqual({ "umami-harness": RELEASE_URL() });

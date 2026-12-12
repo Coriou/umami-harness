@@ -1,5 +1,5 @@
 /** The harness's own version (semver, independent of Umami's). Kept equal to package.json by a test. */
-export const HARNESS_VERSION = "0.2.0";
+export const HARNESS_VERSION = "0.2.1";
 
 /**
  * The Umami versions this release supports. `floor`: the oldest that works (self-hosted API keys and the
@@ -19,7 +19,7 @@ export const docsUrl = (path: string, anchor?: string): string =>
 /** The JSON envelope's schema string. Changes only on a breaking change. */
 export const ENVELOPE_SCHEMA = "umami-harness.v1";
 
-/** `umami-harness 0.2.0 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)` */
+/** `umami-harness 0.2.1 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)` */
 export const versionLine = (): string =>
   `umami-harness ${HARNESS_VERSION} (Umami ${SUPPORTED_UMAMI.floor}+, tested ${SUPPORTED_UMAMI.tested.join(", ")})`;
 
