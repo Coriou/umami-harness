@@ -24,6 +24,8 @@ commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the librar
   keeps `"value": ""`.
 - **`funnel` (aggregate) is titled `Funnel <label> (aggregate), …`**, like `Ordered funnel <label>, …`. It was
   `<label> path, …`, which read oddly for any label that is not one word.
+- **`doctor`'s passing least-privilege check no longer cites `provision check`**, which read as a step still to do
+  (and needs the admin password the setup has just told you to remove). It says why the key's own listing is proof.
 
 ## [0.2.1] - 2026-12-12
 

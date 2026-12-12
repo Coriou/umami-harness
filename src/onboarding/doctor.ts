@@ -389,7 +389,7 @@ export async function runDoctor(o: DoctorOptions): Promise<{ data: DoctorData; l
     if (proof) add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only; least privilege proven by provision check on ${proof.provedAt.slice(0, 10)} (the key alone cannot prove it: ${unproven})` });
     else if (problems.length) add({ id: "credential.least_privilege", status: "warn", message: `the credential's user "${me?.user?.username}": ${problems.join("; ")}`, fix: `${PROVISION}; then umami-harness provision check` });
     else if (unproven) add({ id: "credential.least_privilege", status: "warn", message: `user "${me?.user?.username}" is view-only, but least privilege is NOT established: ${unproven}`, fix: "as the Umami admin, run umami-harness provision check (it reads every team and website)" });
-    else add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only and lists no website beyond the configured ones (umami-harness provision check proves it)` });
+    else add({ id: "credential.least_privilege", status: "pass", message: `user "${me?.user?.username}" is view-only and lists no website beyond the configured ones (a complete listing on Umami 3.5+)` });
   }
 
   // website.readable, website.hostnames, data.arriving: per configured website
