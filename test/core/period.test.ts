@@ -230,6 +230,8 @@ describe("calendar periods: --week, --month, --compare year", () => {
     expect(m.previous.startAt).toBe(startOfDay("2026-11-01", P));
     expect(m.previous.endAt - m.previous.startAt).toBe(NOW - startOfDay("2026-12-01", P));
     expect(m.days).toBe(8);
+    // A year earlier, the label names the window actually read, not the whole previous month (FINAL-REVIEW N2).
+    expect(resolvePeriod({ month: "2026-12", compare: "year", now: NOW, tz: P }).label).toBe("month 2026-12, 2026-12-01 → 2026-12-31 (Europe/Paris), to 2026-12-08 12:00, compared with 2025-12-01 → 2025-12-08 12:00 (a year earlier)");
   });
 
   it("--month last and YYYY-MM: whole calendar months, compared with the whole month before", () => {

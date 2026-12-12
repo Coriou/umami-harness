@@ -200,10 +200,12 @@ function between(o: { first: string; last: string; name: string | null; now: num
   if (last >= today) {
     // Today is not over: compare the same elapsed time, not a partial day with full ones.
     const elapsed = now - startAt;
+    const prevTo = Math.min(prevStart + elapsed, prevEnd, startAt - 1);
+    const against = o.compare === "year" ? `${prevFirst} → ${localDate(prevTo, tz)} ${hhmm(prevTo, tz)} (${COMPARED_WITH[o.unit ?? "days"]})` : "the same elapsed time";
     return {
       current: { startAt, endAt: now },
-      previous: { startAt: prevStart, endAt: Math.min(prevStart + elapsed, prevEnd, startAt - 1) },
-      label: `${base}, ${last === today ? "today to" : `to ${today}`} ${hhmm(now, tz)}, compared with the same elapsed time${year}`,
+      previous: { startAt: prevStart, endAt: prevTo },
+      label: `${base}, ${last === today ? "today to" : `to ${today}`} ${hhmm(now, tz)}, compared with ${against}`,
       days: dayCount(first, today),
       partial: true,
       ...extra,
