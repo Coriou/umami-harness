@@ -34,6 +34,9 @@ npm run --silent umami -- traffic --week last
 - **Several websites, or none visible** (always the case for a least-privilege key on Umami 3.4.x): add
   `--website-id UUID` (Umami: website settings → Website ID).
 - **Umami Cloud**: `--cloud` (and `--region eu|us`) instead of `--url`.
+- **A build that installs devDependencies** (a Dockerfile or CI running `npm ci`): run the same `init` with
+  `npx --yes --package=<the tarball URL> -- umami-harness init --npx …` instead of `npm install -D`. The script then
+  runs the pinned release through npx (a few seconds per call), and the build never downloads the harness.
 - **Prompts instead of flags**: omit `--yes`. `--skill claude` or `--skill agents` installs the agent skill.
 - **Other package managers**: install the same tarball, run the `umami-harness` binary; `--no-script` leaves
   `package.json` scripts alone.

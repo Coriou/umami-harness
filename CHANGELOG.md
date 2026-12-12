@@ -32,6 +32,11 @@ commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the librar
 - **`init`'s first line is `umami-harness: setting up <root>`.** Run through npx in a project without the script
   yet, it printed `npm run --silent umami -- init in <root>`: the script it had just added, not the command you ran.
 
+### Documentation
+
+- **README: `init --npx` for projects whose build installs devDependencies** (Docker, CI running `npm ci`), so the
+  build never downloads the harness.
+
 ## [0.2.1] - 2026-12-12
 
 Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
