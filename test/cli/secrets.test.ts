@@ -77,5 +77,7 @@ describe("a secret in the wrong place is never printed", () => {
     expect(scrub("GET /api/me/api-keys and umami_harness and api_key")).toBe("GET /api/me/api-keys and umami_harness and api_key");
     expect(scrub("/docs/api_authentication_guide and /docs/api_reference_for_webhooks")).toBe("/docs/api_authentication_guide and /docs/api_reference_for_webhooks");
     expect(scrub(`key api_${"AbCdEfGhIjKlMnOpQrStUvWxYz"} here`)).toBe("key [redacted] here");
+    // snake_case paths with a digit in a word are not keys either (REVIEW-R3 NIT-6)
+    expect(scrub("/docs/api_reference_v2_guide and /api_v1_endpoints_list")).toBe("/docs/api_reference_v2_guide and /api_v1_endpoints_list");
   });
 });
