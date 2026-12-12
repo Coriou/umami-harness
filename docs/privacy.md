@@ -10,7 +10,7 @@ Umami credentials can allow access to session histories, identified visitors and
 addresses three risks when agents and scripts use the harness.
 
 1. **An agent asks for what it should not see.** It cannot: every request goes through one function
-   (`client/http.ts`), which checks it against the active profile's allow-list **before** anything is sent.
+   (`src/client/http.ts`), which checks it against the active profile's allow-list **before** anything is sent.
    Anything not on the list is refused (default deny), with a reason.
 2. **An answer carries more than was asked.** Every answer goes through a sanitizer before anything else sees it:
    realtime's per-visitor event list, `/api/me`'s echoed token, share ids, owner ids and rare journeys are dropped;
