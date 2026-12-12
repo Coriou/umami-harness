@@ -57,7 +57,9 @@ Below, `OLD` is the newest tested version and `NEW` the release being added (for
    Keep both `--now` values exactly as written: the seed's data sits at fixed offsets from its `--now`, the recording
    stores its own `--now`, and the goldens print dates derived from both, so the fixtures of every version stay
    comparable only while these two instants are the ones the existing fixtures used (`now` in
-   `test/fixtures/lab-*.json`).
+   `test/fixtures/lab-*.json`). Generated ids, timestamps and the order of tied rows are normalised, so a second
+   fresh lab of NEW must reproduce the fixture byte for byte; if it does not, fix the recorder before reading diffs.
+   Add NEW to the re-record step's condition in `.github/workflows/integration.yml`.
 
    Diff `test/fixtures/lab-X.Y.Z.json` against the previous version's fixture: every difference in an answer the
    reports read is a finding. Add `X.Y.Z` to `VERSIONS` in `test/golden.test.ts`, run

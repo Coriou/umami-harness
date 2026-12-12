@@ -55,6 +55,18 @@ jobs:
         run: node scripts/lab/seed.mjs --url http://127.0.0.1:3401 --out "$RUNNER_TEMP/lab.json" --now "$(date -u +%Y-%m-%dT%H:00:00Z)"
       - name: Integration suite
         run: UMAMI_LAB_FILE="$RUNNER_TEMP/lab.json" pnpm test:integration
+      - name: Re-record the fixture on a fresh lab (byte for byte)
+        if: matrix.umami == '3.4.1' || matrix.umami == '3.5.1'
+        env:
+          UMAMI_VERSION: ${{ matrix.umami }}
+          UMAMI_LAB_PORT: "3401"
+        run: |
+          docker compose -p lab -f scripts/lab/compose.yml down -v
+          for i in 1 2 3; do docker compose -p lab -f scripts/lab/compose.yml up -d --wait && break; sleep 10; done
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3401/api/heartbeat | grep -q '"ok":true' && break; sleep 2; done
+          node scripts/lab/seed.mjs --url http://127.0.0.1:3401 --out "$RUNNER_TEMP/rec.json" --now 2026-12-11T18:00:00Z
+          node scripts/lab/record.mjs --lab "$RUNNER_TEMP/rec.json" --now 2026-12-11T19:30:00Z
+          git diff --stat --exit-code -- test/fixtures
       - name: Lab logs
         if: failure()
         run: docker compose -p lab -f scripts/lab/compose.yml logs umami | tail -100

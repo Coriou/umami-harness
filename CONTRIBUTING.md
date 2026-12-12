@@ -38,7 +38,9 @@ node scripts/lab/record.mjs --lab /tmp/lab-351.json --now 2026-12-11T19:30:00Z
 UPDATE_GOLDEN=1 pnpm vitest run test/golden.test.ts
 ```
 
-Review every golden diff: it is a change to what users see.
+A fresh lab of the same version reproduces the committed fixture byte for byte; the Integration workflow checks this
+for 3.4.1 and 3.5.1 (`git diff --exit-code test/fixtures`). So any fixture diff comes from a change in the seed, the
+recorder, the CLI or Umami. Review every golden diff: it is a change to what users see.
 
 ## Rules
 
