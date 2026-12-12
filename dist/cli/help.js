@@ -27,13 +27,23 @@ export function generalHelp(commands) {
         "Exit codes: 0 ok, 1 internal, 2 usage, 3 config, 4 auth, 5 privacy_guard, 6 upstream, 7 network, 10 findings.",
     ].join("\n");
 }
-export function commandHelp(c) {
+/**
+ * The options help lists for a command under a profile: never the hidden ones; with a known profile, only those it
+ * accepts; without a config (profile null), all of them, the profile-bound ones marked.
+ */
+export function visibleOptions(c, profile) {
+    return c.options
+        .filter((o) => !o.hidden && (!profile || !o.profiles || o.profiles.includes(profile)))
+        .map((o) => (!profile && o.profiles ? { ...o, help: `${o.help} (${o.profiles.join(" or ")} profile only)` } : o));
+}
+export function commandHelp(c, profile = null) {
+    const options = visibleOptions(c, profile);
     return [
         `usage: umami-harness ${c.name}${c.synopsis ? ` ${c.synopsis}` : ""}`,
         "",
         c.summary,
         ...(c.details?.length ? ["", ...c.details] : []),
-        ...(c.options.length ? ["", "options:", ...optionLines(c.options)] : []),
+        ...(options.length ? ["", "options:", ...optionLines(options)] : []),
         "",
         "global options:",
         ...optionLines(globalsFor(c.name)),

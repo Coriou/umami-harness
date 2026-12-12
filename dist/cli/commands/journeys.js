@@ -1,7 +1,7 @@
 import { usageError } from "../../errors.js";
 import { renderJourneys } from "../../report/render.js";
 import { intOpt } from "../args.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, isAnyStep, refusePersonal, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, isAnyStep, refusePersonal, filterArg, hostsArg, periodArg, standardWarnings } from "./common.js";
 export const journeys = {
     name: "journeys",
     summary: "Umami's journey engine: the most common sequences of a visit's first hits; rare ones withheld",
@@ -12,7 +12,7 @@ export const journeys = {
         { name: "start", kind: "value", value: "STEP", help: "sequences starting at this path or event" },
         { name: "end", kind: "value", value: "STEP", help: "sequences ending at this path or event" },
         ALL_HOSTS,
-        ...FILTER_OPTIONS,
+        ...ACQUISITION_OPTIONS,
     ],
     async run({ args, harness, now }) {
         const o = args.opts;

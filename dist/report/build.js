@@ -6,7 +6,7 @@
  */
 import { isAcquisitionLike as defaultAcquisition, isIdentifierLike as defaultIdentifier } from "../privacy/names.js";
 import { change, num, rateChange, round } from "./format.js";
-import { SUPPORTED_UMAMI, compareVersions } from "../version.js";
+import { SUPPORTED_UMAMI, compareVersions, docsUrl } from "../version.js";
 import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
 /** A fix line with the project's own hint appended. */
 export const withHint = (fix, hint) => (hint ? `${fix}; ${hint}` : fix);
@@ -373,7 +373,7 @@ export function buildStatus(o) {
         findings,
     };
 }
-const PURGE = "purge the stored values in Umami (docs/privacy.md, \"Cleaning up stored data\")";
+const PURGE = `stored values stay until the instance owner removes them (${docsUrl("docs/privacy.md", "cleaning-up-stored-data")})`;
 export function buildPrivacy(o) {
     const { identified, incomplete = [], isIdentifierLike = defaultIdentifier, isAcquisitionLike = defaultAcquisition, fixHint, trackerHint } = o;
     const findings = [];
@@ -387,7 +387,7 @@ export function buildPrivacy(o) {
         findings.push({ code: "identified_sessions", severity: "attention", message: `${identified.capped ? "at least " : ""}${identified.count} identified user(s) (Umami distinct ids) sent data in the period: something calls umami.identify()`, suggestion: hint(`remove the identify() call; ${PURGE}`) });
     }
     if (sessionProperties.length) {
-        findings.push({ code: "session_properties", severity: "attention", message: `session properties are being stored: ${sessionProperties.map((p) => `${String(p.propertyName)} (${num(p.total)})`).join(", ")}`, suggestion: hint(`session data comes from identify(): remove it, then ${PURGE}`) });
+        findings.push({ code: "session_properties", severity: "attention", message: `session properties are being stored: ${sessionProperties.map((p) => `${String(p.propertyName)} (${num(p.total)})`).join(", ")}`, suggestion: hint(`session data comes from identify(): remove it; ${PURGE}`) });
     }
     // A property NAME withheld as personal (an e-mail address as a name) is worse than one named like an identifier.
     const bad = o.eventProperties.filter((r) => r.propertyName === WITHHELD || isIdentifierLike(r.propertyName));

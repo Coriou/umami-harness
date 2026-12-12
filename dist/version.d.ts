@@ -10,6 +10,8 @@ export declare const SUPPORTED_UMAMI: Readonly<{
     readonly tested: readonly string[];
     readonly cloud: "unverified";
 }>;
+/** A page of this release's documentation on GitHub (the package ships no docs/), pinned to the release tag. */
+export declare const docsUrl: (path: string, anchor?: string) => string;
 /** The JSON envelope's schema string. Changes only on a breaking change. */
 export declare const ENVELOPE_SCHEMA = "umami-harness.v1";
 /** `umami-harness 0.1.0 (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)` */

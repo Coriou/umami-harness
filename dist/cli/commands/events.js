@@ -2,7 +2,7 @@ import { HarnessError, usageError } from "../../errors.js";
 import { isEventName, PATH_STEP } from "../../privacy/rules.js";
 import { renderEventProperties, renderEventSeries, renderEvents, renderEventsByPage, renderEventValues } from "../../report/render.js";
 import { intOpt } from "../args.js";
-import { ALL_HOSTS, FILTER_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
 export const events = {
     name: "events",
     summary: "occurrences per event vs the previous period; catalogue events that never fired; uncatalogued ones",
@@ -15,7 +15,7 @@ export const events = {
         { name: "page", kind: "value", value: "PATH", help: "the events list (or --by day) restricted to one page" },
         { name: "limit", kind: "value", value: "N", help: "with --by page: pages (default 10, max 50)" },
         ALL_HOSTS,
-        ...FILTER_OPTIONS,
+        ...ACQUISITION_OPTIONS,
     ],
     async run({ args, harness, now }) {
         const o = args.opts;

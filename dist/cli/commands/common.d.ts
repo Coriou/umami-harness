@@ -7,6 +7,10 @@ import { type OptionSpec, type ParsedArgs } from "../args.js";
 import type { Warning } from "../envelope.js";
 export declare const PERIOD_OPTIONS: readonly OptionSpec[];
 export declare const FILTER_OPTIONS: readonly OptionSpec[];
+/** The filters on a report joined to conversions: accepted under the attribution profile only. */
+export declare const ACQUISITION_OPTIONS: readonly OptionSpec[];
+/** Filters a command always refuses (exit 5 rather than an unknown option): parsed, never listed. */
+export declare const REFUSED_FILTER_OPTIONS: readonly OptionSpec[];
 export declare const ALL_HOSTS: OptionSpec;
 /** The period of a command's arguments, or the website default. */
 export declare function periodArg(args: ParsedArgs, h: Harness, now: number, defaultDays: number): ResolvedPeriod;

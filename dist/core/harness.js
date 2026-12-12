@@ -10,6 +10,7 @@ import { checkedSnapshot, credentialEnv, loadConfig, processEnv, selectWebsite, 
 import { isCloud } from "../config/types.js";
 import { ACKNOWLEDGEMENTS } from "../config/spec.js";
 import { HarnessError, usageError } from "../errors.js";
+import { docsUrl } from "../version.js";
 import { nameFamilies } from "../privacy/names.js";
 import { MIN_COUNT, PROFILES } from "../privacy/profiles.js";
 import { refusePersonal } from "../privacy/personal.js";
@@ -318,7 +319,7 @@ export function connect(o = {}) {
                 throw new HarnessError({
                     kind: "privacy_guard", code: "PROFILE_REQUIRED",
                     message: "attribution joins conversions to how visitors arrived: it needs the \"attribution\" privacy profile",
-                    fix: `only the project owner can enable it, in ${loaded.display}: "privacy": { "profile": "attribution", "acknowledge": "${ACKNOWLEDGEMENTS.attribution}" } (docs/privacy.md says what it unlocks; it may need consent)`,
+                    fix: `only the project owner can enable it, in ${loaded.display}: "privacy": { "profile": "attribution", "acknowledge": "${ACKNOWLEDGEMENTS.attribution}" } (${docsUrl("docs/privacy.md", "the-attribution-profile-opt-in")} says what it unlocks; it may need consent)`,
                 });
             }
             const hosts = hostsOf(x.hosts);

@@ -1,4 +1,5 @@
 import { usageError } from "../../errors.js";
+import { docsUrl } from "../../version.js";
 import { renderAttribution } from "../../report/render.js";
 import { ALL_HOSTS, PERIOD_OPTIONS, hostsArg, isEventStep, isPathStep, periodArg, refusePersonal, standardWarnings } from "./common.js";
 export const attribution = {
@@ -14,7 +15,8 @@ export const attribution = {
     ],
     details: [
         "Needs the attribution privacy profile, which only the project owner can enable in the config (with its",
-        "acknowledgement sentence; docs/privacy.md). Counts are sessions; a channel under privacy.minCount (default 5)",
+        `acknowledgement sentence; ${docsUrl("docs/privacy.md", "enabling-it")}).`,
+        "Counts are sessions; a channel under privacy.minCount (default 5)",
         "is merged into one \"(fewer than N each)\" row. Nothing per visitor is ever read.",
     ],
     async run({ args, harness, now }) {

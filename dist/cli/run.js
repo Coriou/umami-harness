@@ -34,7 +34,7 @@ import { SUPPORTED_UMAMI, versionLine } from "../version.js";
 import { globalsFor, parseArgs, sniff } from "./args.js";
 import { COMMANDS, EVENT_COMMANDS } from "./commands/index.js";
 import { asHarnessError, errorEnvelope, errorText, successEnvelope } from "./envelope.js";
-import { commandHelp, generalHelp } from "./help.js";
+import { commandHelp, generalHelp, visibleOptions } from "./help.js";
 import { FILTER_OPTIONS } from "./commands/common.js";
 import { withFilterHead } from "./commands/traffic.js";
 import { renderFilter } from "../report/render.js";
@@ -63,6 +63,15 @@ export function commandName(argv) {
     return argv[commandIndex(argv)] ?? null;
 }
 /** "umami-harness <command>" in a message, but not inside a longer command line (`npx … -- umami-harness doctor`). */
+/** The privacy profile of the project's config, for help; null without a readable config. Reads no credential. */
+function helpProfile(cwd, env) {
+    try {
+        return loadConfig({ cwd, env }).config.privacy.profile;
+    }
+    catch {
+        return null;
+    }
+}
 const HINT = new RegExp(`(?<![\\w./-]|-- )umami-harness (?=(?:${[...COMMANDS.map((c) => c.name), "help"].join("|")})\\b)`, "g");
 /**
  * How the harness was started: through a package script (npm, pnpm, yarn, bun), through npx (npm exec), or directly
@@ -115,10 +124,11 @@ export async function runCli(argv, deps = {}) {
             const c = topic ? commands.find((x) => x.name === topic) : undefined;
             if (topic && !c)
                 throw usageError("UNKNOWN_COMMAND", `no command "${topic}"`, "umami-harness help lists them");
-            const text = c ? commandHelp(c) : generalHelp(commands);
+            const profile = c ? helpProfile(resolve(deps.cwd ?? process.cwd()), env) : null;
+            const text = c ? commandHelp(c, profile) : generalHelp(commands);
             if (pre.json) {
                 const data = c
-                    ? { text, topic: c.name, synopsis: c.synopsis, options: [...globalsFor(c.name), ...c.options] }
+                    ? { text, topic: c.name, synopsis: c.synopsis, profile, options: [...globalsFor(c.name), ...visibleOptions(c, profile)] }
                     : { text, topic: null, commands: commands.map(({ name, summary }) => ({ name, summary })) };
                 json(successEnvelope({ ...head, command: "help" }, data, []));
             }
