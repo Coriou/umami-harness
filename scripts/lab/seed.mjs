@@ -25,7 +25,7 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { chmodSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({
@@ -35,7 +35,12 @@ if (!args.url || !args.out) {
   console.error("usage: seed.mjs --url http://127.0.0.1:PORT --out FILE [--now ISO]");
   process.exit(2);
 }
-const BASE = args.url.replace(/\/+$/, "");
+const origin = new URL(args.url);
+if (!["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) || origin.protocol !== "http:" ||
+    origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
+  throw new Error("labs are local: use http://127.0.0.1:PORT from scripts/lab/compose.yml");
+}
+const BASE = origin.origin;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const NOW = args.now ? Date.parse(args.now) : Math.floor(Date.now() / HOUR) * HOUR;
@@ -52,6 +57,7 @@ const UA_MOBILE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleW
 async function call(method, path, { token, body, headers = {} } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
+    redirect: "error",
     headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -72,7 +78,10 @@ async function ok(method, path, o) {
 
 /* ------------------------------------------------------------------ setup */
 
-const save = (o) => writeFileSync(args.out, `${JSON.stringify(o, null, 2)}\n`, { mode: 0o600 });
+const save = (o) => {
+  writeFileSync(args.out, `${JSON.stringify(o, null, 2)}\n`, { mode: 0o600 });
+  chmodSync(args.out, 0o600);
+};
 
 async function login(username, password) {
   const r = await call("POST", "/api/auth/login", { body: { username, password } });
@@ -129,7 +138,7 @@ async function setup() {
 }
 
 async function detectVersion() {
-  const r = await fetch(`${BASE}/api/scripts/telemetry`).catch(() => null);
+  const r = await fetch(`${BASE}/api/scripts/telemetry`, { redirect: "error" }).catch(() => null);
   const text = r?.ok ? await r.text() : "";
   return /[?&]v=(\d+\.\d+\.\d+)/.exec(text)?.[1] ?? null;
 }

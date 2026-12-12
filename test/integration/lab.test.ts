@@ -66,8 +66,8 @@ describe.skipIf(!lab)(`integration: the built CLI against Umami ${lab?.version ?
     dir = mkdtempSync(join(tmpdir(), "umami-harness-it-"));
     writeFileSync(join(dir, "package.json"), "{}\n");
     // An admin API key, for the least-privilege checks (the lab's admin; never a real instance).
-    const login = (await (await fetch(`${lab?.url}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "admin", password: lab?.adminPassword }) })).json()) as { token: string };
-    const key = (await (await fetch(`${lab?.url}/api/me/api-keys`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ name: "integration-admin" }) })).json()) as { key: string };
+    const login = (await (await fetch(`${lab?.url}/api/auth/login`, { method: "POST", redirect: "error", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "admin", password: lab?.adminPassword }) })).json()) as { token: string };
+    const key = (await (await fetch(`${lab?.url}/api/me/api-keys`, { method: "POST", redirect: "error", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ name: "integration-admin" }) })).json()) as { key: string };
     adminKey = key.key;
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));

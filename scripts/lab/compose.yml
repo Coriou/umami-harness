@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: umami
       POSTGRES_PASSWORD: lab-only-db-password
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U umami -d umami"]
       interval: 2s
       timeout: 5s
       retries: 30
