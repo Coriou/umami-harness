@@ -60,6 +60,11 @@ describe("a secret in the wrong place is never printed", () => {
         expect(r.code, file).toBe(3);
         expect(r.all, file).toContain("is not valid JSON");
         for (const leak of leaks) expect(r.all, `${file}: ${leak}`).not.toContain(leak);
+        // not even its first character, which Node names as the unexpected token ("Unexpected token 'F'")
+        const first = (file === "pw.txt" ? password : PASTED)[0] as string;
+        expect(r.all, file).not.toMatch(/Unexpected token|Unexpected non-whitespace/);
+        expect(r.all, file).not.toContain(`'${first}'`);
+        expect(r.all, file).toContain("the file is not JSON");
       }
     }
     // a .json file shows its (masked) line with a caret, but never Node's quoted snippet, truncated or not
