@@ -359,3 +359,23 @@ describe("the public run()", () => {
     expect(lines.join("\n")).toContain('unknown command "boom"');
   });
 });
+
+describe("bounded aggregate reads", () => {
+  it("counts a property already present on a capped parent only once and finds later names", async () => {
+    const now = loadLab("3.5.1").now;
+    const points = [
+      ...groups("b_", 300, now - 20 * 24 * HOUR), ...groups("c_", 300, now - HOUR),
+      { t: now - 20 * 24 * HOUR, eventName: "aaa", propertyName: "userId" },
+      { t: now - HOUR, eventName: "aaa", propertyName: "userId" },
+      { t: now - HOUR, eventName: "zzz", propertyName: "userId" },
+    ];
+    const eventData = eventDataAnswer(points);
+    const audit = await cli(["privacy", "--json"], { eventData });
+    expect(audit.json().data).toMatchObject({ checks: { identifierEventProperties: [
+      { event: "aaa", name: "userId", count: 2 }, { event: "zzz", name: "userId", count: 1 },
+    ] } });
+    const details = await cli(["events", "--event", "zzz", "--json"], { eventData });
+    expect(details.json().data.properties).toMatchObject([{ name: "userId", count: 1 }]);
+    expect(details.urls.filter((url) => url.includes("/event-data/")).every((url) => url.includes("hostname=eq.www.example.com"))).toBe(true);
+  });
+});

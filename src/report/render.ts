@@ -67,7 +67,7 @@ export function renderEvents(e: EventsData, o: { fixHint?: string } = {}): strin
 
 /** "signup_click: 16 occurrences in the period, 0 in the previous one": first, so "no data" never reads as "did not fire". */
 const occurrencesLine = (event: string, o: Occurrences): string =>
-  o.current === null ? `${event}: occurrences unknown (more than 500 event names in the period)` : `${event}: ${o.current} occurrence${o.current === 1 ? "" : "s"} in the period, ${o.previous ?? "?"} in the previous one`;
+  o.current === null ? `${event}: occurrences unknown` : `${event}: ${o.current} occurrence${o.current === 1 ? "" : "s"} in the period, ${o.previous ?? "?"} in the previous one`;
 const noData = (o: Occurrences): string => (o.current === 0 ? "none: the event did not fire in the period" : "none: the event fired without data");
 
 export function renderEventProperties(p: EventPropertiesData): string {

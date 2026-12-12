@@ -154,7 +154,7 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 | `pages` | `{ period, hostnames, kind: "path" \| "entry" \| "exit", meaning, rows: [{ path, visitors, visits, views }], filter? }` |
 | `sources` | `{ period, hostnames, meaning, breakdowns: [{ by, label, rows: [{ value } & Change] }], filter? }` |
 | `events` | `{ period, hostnames, page?, meaning, catalogue, events: [{ name, status } & Change], neverFired: [{ name, previous }], uncatalogued: { known, legacy, unknown: [{ name, count, reason }] } }` |
-| `events --event E` | `{ period, hostnames, event, occurrences: { current, previous }, meaning, properties: [{ name, type, count }] }` (`occurrences`: times the event fired; null past 500 event names) |
+| `events --event E` | `{ period, hostnames, event, occurrences: { current, previous }, meaning, properties: [{ name, type, count }] }` (`occurrences`: times the event fired; retries a full 500-row list at 10,000 names and fails on a still-full list) |
 | `events --event E --values` | `{ period, hostnames, event, occurrences, meaning, properties: [{ name, count, values?: [{ value, count }], withheld? }] }` |
 | `events --by day` | `{ period, hostnames, page?, meaning, days: string[], events: [{ name, total, firstDay, lastDay, counts: number[] }] }` |
 | `events --by page` | `{ period, hostnames, meaning, pages: [{ path, visitors, events: [{ name, count }] }] }` (the top pages by distinct visitors) |

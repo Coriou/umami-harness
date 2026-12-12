@@ -226,8 +226,13 @@ export interface EventsData {
 }
 
 export function buildEvents({ period, hosts, current, previous, catalogue, catalogueKind, rules }: { period: PeriodOut; hosts: HostScope; current: unknown; previous: unknown; catalogue: readonly string[] | null; catalogueKind: string; rules: EventRules }): EventsData {
-  const cur = new Map(rowsOf(current).map((r) => [r.x, num(r.y)]));
-  const prev = new Map(rowsOf(previous).map((r) => [r.x, num(r.y)]));
+  const sum = (rows: Row[]) => {
+    const counts = new Map<unknown, number>();
+    for (const r of rows) counts.set(r.x, (counts.get(r.x) ?? 0) + num(r.y));
+    return counts;
+  };
+  const cur = sum(rowsOf(current));
+  const prev = sum(rowsOf(previous));
   const names = [...new Set([...cur.keys(), ...prev.keys()])].filter((n): n is string => typeof n === "string");
   const inCatalogue = new Set(catalogue ?? []);
   const catalogued = catalogue !== null;
@@ -251,7 +256,7 @@ export function buildEvents({ period, hosts, current, previous, catalogue, catal
 
 const DATA_TYPES: Readonly<Record<string, string>> = { 1: "string", 2: "number", 3: "boolean", 4: "date", 5: "array" };
 
-/** How many times one event fired, in the period and the previous one (null: not determinable, over 500 event names). */
+/** How many times one event fired, in the period and the previous one (null: not determinable). */
 export interface Occurrences {
   current: number | null;
   previous: number | null;

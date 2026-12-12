@@ -154,3 +154,17 @@ it("the library refuses personal values without echoing or sending them", async 
   }
   expect(lf.calls).toEqual([]);
 });
+
+it("retries a full event listing before reporting never-fired events and refuses a still partial list", async () => {
+  const full = Array.from({ length: 500 }, (_, i) => ({ x: "evt" + i, y: 5 }));
+  const withMetrics = (retry: unknown[]) => connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async (url) =>
+    Response.json(new URL(String(url)).searchParams.get("limit") === "500" ? full : retry) });
+  const result = await withMetrics([...full, { x: "signup_done", y: 1 }]).events();
+  expect(result.neverFired.map((r) => r.name)).not.toContain("signup_done");
+  await expect(withMetrics(Array(10_000).fill(full[0])).events()).rejects.toMatchObject({ code: "UMAMI_PARTIAL_LISTING" });
+});
+
+it("sums occurrences across event labels that were withheld", async () => {
+  const x = connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => Response.json([{ x: "a@example.org", y: 1 }, { x: "b@example.org", y: 3 }]) });
+  expect((await x.events()).events).toMatchObject([{ name: "(withheld)", current: 4, previous: 4 }]);
+});
