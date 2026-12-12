@@ -1,0 +1,84 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "week 2026-W49, 2026-11-30 → 2026-12-06 (Europe/Paris)",
+      "current": {
+        "start": "2026-11-29T23:00:00.000Z",
+        "end": "2026-12-06T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2026-11-22T23:00:00.000Z",
+        "end": "2026-11-29T22:59:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.",
+    "metrics": {
+      "visitors": {
+        "current": 46,
+        "previous": 38,
+        "delta": 8,
+        "pct": 21.1
+      },
+      "visits": {
+        "current": 46,
+        "previous": 38,
+        "delta": 8,
+        "pct": 21.1
+      },
+      "views": {
+        "current": 84,
+        "previous": 72,
+        "delta": 12,
+        "pct": 16.7
+      },
+      "bounceRate": {
+        "current": 0.087,
+        "previous": 0.0789,
+        "delta": 0.0081,
+        "pct": null
+      },
+      "avgVisitSeconds": {
+        "current": 67.8,
+        "previous": 75.8,
+        "delta": -8,
+        "pct": -10.6
+      },
+      "viewsPerVisit": {
+        "current": 1.83,
+        "previous": 1.89,
+        "delta": -0.06,
+        "pct": -3.2
+      }
+    }
+  },
+  "warnings": []
+}

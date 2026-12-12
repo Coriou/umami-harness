@@ -141,5 +141,19 @@
    "--model",
    "linear"
   ]
+ },
+ {
+  "name": "goal-referrer-compare-year",
+  "argv": [
+   "goal",
+   "--path",
+   "/pricing",
+   "--referrer",
+   "search.example",
+   "--month",
+   "last",
+   "--compare",
+   "year"
+  ]
  }
 ]

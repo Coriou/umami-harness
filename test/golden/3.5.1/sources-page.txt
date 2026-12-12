@@ -1,0 +1,16 @@
+exit: 0
+--- stdout
+Filtered: path is /pricing
+· Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only
+· each hit on the page is credited to the source it carries: a visit that reached the page from another page of the site counts as direct and has no referrer domain
+
+Sources and audience, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
+
+channels:
+          visitors  previous  change
+direct    41        24        +70.8%
+referral  16        14        +14.3%
+
+· counts = distinct visitors in the period (a visitor can appear under several values); aggregate traffic only, never joined to events
+--- stderr
+

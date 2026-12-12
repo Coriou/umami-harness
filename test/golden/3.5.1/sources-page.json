@@ -1,0 +1,94 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "sources",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "last 28 day(s), to 2026-12-11 20:30 (Europe/Paris)",
+      "current": {
+        "start": "2026-11-13T19:30:00.000Z",
+        "end": "2026-12-11T19:30:00.000Z"
+      },
+      "previous": {
+        "start": "2026-10-16T19:29:59.999Z",
+        "end": "2026-11-13T19:29:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "counts = distinct visitors in the period (a visitor can appear under several values); aggregate traffic only, never joined to events",
+    "breakdowns": [
+      {
+        "by": "channel",
+        "label": "channels",
+        "rows": [
+          {
+            "value": "direct",
+            "current": 41,
+            "previous": 24,
+            "delta": 17,
+            "pct": 70.8
+          },
+          {
+            "value": "referral",
+            "current": 16,
+            "previous": 14,
+            "delta": 2,
+            "pct": 14.3
+          }
+        ]
+      }
+    ],
+    "filter": {
+      "direct": [
+        {
+          "name": "path",
+          "operator": "eq",
+          "value": "/pricing"
+        }
+      ],
+      "applied": "path is /pricing",
+      "query": {
+        "hostname": "eq.www.example.com",
+        "path": "eq./pricing"
+      },
+      "notes": [
+        "Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only",
+        "each hit on the page is credited to the source it carries: a visit that reached the page from another page of the site counts as direct and has no referrer domain"
+      ],
+      "privacy": {
+        "profile": "strict",
+        "widened": false,
+        "affected": false,
+        "unlocked": [],
+        "config": "umami-harness.config.json"
+      }
+    },
+    "page": "/pricing"
+  },
+  "warnings": []
+}

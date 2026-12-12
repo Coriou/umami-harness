@@ -1,0 +1,6 @@
+exit: 2
+--- stdout
+
+--- stderr
+umami-harness: usage: --page takes one site path such as /pricing: no query string, comma or * (got "/blog/*")
+  fix: umami-harness help traffic

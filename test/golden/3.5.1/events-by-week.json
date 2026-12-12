@@ -1,0 +1,235 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "events",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "month 2026-11, 2026-11-01 → 2026-11-30 (Europe/Paris)",
+      "current": {
+        "start": "2026-10-31T23:00:00.000Z",
+        "end": "2026-11-30T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2026-09-30T22:00:00.000Z",
+        "end": "2026-10-31T22:59:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "occurrences per week (Monday to Sunday) in Europe/Paris (not visitors)",
+    "unit": "week",
+    "days": [
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+      "2026-11-30"
+    ],
+    "buckets": [
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30"
+    ],
+    "partialDays": [],
+    "events": [
+      {
+        "name": "checkout_start",
+        "total": 26,
+        "firstDay": "2026-10-26",
+        "lastDay": "2026-11-30",
+        "counts": [
+          1,
+          4,
+          6,
+          7,
+          7,
+          1
+        ]
+      },
+      {
+        "name": "plan_select",
+        "total": 26,
+        "firstDay": "2026-10-26",
+        "lastDay": "2026-11-30",
+        "counts": [
+          1,
+          4,
+          6,
+          7,
+          7,
+          1
+        ]
+      },
+      {
+        "name": "pricing_view",
+        "total": 26,
+        "firstDay": "2026-11-02",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          5,
+          6,
+          7,
+          7,
+          1
+        ]
+      },
+      {
+        "name": "video_play",
+        "total": 26,
+        "firstDay": "2026-10-26",
+        "lastDay": "2026-11-30",
+        "counts": [
+          1,
+          5,
+          5,
+          7,
+          7,
+          1
+        ]
+      },
+      {
+        "name": "checkout_done",
+        "total": 9,
+        "firstDay": "2026-11-09",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          0,
+          1,
+          4,
+          3,
+          1
+        ]
+      },
+      {
+        "name": "newsletter_subscribe",
+        "total": 9,
+        "firstDay": "2026-11-09",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          0,
+          1,
+          4,
+          3,
+          1
+        ]
+      },
+      {
+        "name": "signup_click",
+        "total": 9,
+        "firstDay": "2026-11-09",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          0,
+          1,
+          4,
+          3,
+          1
+        ]
+      },
+      {
+        "name": "signup_done",
+        "total": 9,
+        "firstDay": "2026-11-09",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          0,
+          1,
+          4,
+          3,
+          1
+        ]
+      },
+      {
+        "name": "legacy_banner_click",
+        "total": 4,
+        "firstDay": "2026-11-16",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          1
+        ]
+      },
+      {
+        "name": "share_click",
+        "total": 4,
+        "firstDay": "2026-11-16",
+        "lastDay": "2026-11-30",
+        "counts": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          1
+        ]
+      }
+    ]
+  },
+  "warnings": [
+    {
+      "code": "caveat",
+      "message": "2026-11-20: the lab renamed its page URLs that day"
+    }
+  ]
+}

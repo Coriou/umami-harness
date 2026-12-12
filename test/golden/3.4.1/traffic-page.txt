@@ -1,0 +1,17 @@
+exit: 0
+--- stdout
+Filtered: path is /pricing
+· Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only
+
+Traffic, 2026-11-13 → 2026-12-10 (Europe/Paris) (www.example.com)
+             period  previous  change
+visitors     56      38        +47.4%
+visits       56      38        +47.4%
+views        56      38        +47.4%
+bounce rate  0.0%    0.0%      0.0 pt
+avg visit    0 s     0 s       -
+views/visit  1.00    1.00      0.0%
+
+· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.
+--- stderr
+

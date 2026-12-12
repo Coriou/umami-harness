@@ -1,0 +1,20 @@
+exit: 0
+--- stdout
+Events per month, last 60 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com); occurrences per month in Europe/Paris (not visitors)
+event                 total  2026-10-01  2026-11-01  2026-12-01
+pricing_view          48     11          26          11
+checkout_start        47     11          26          10
+plan_select           47     11          26          10
+video_play            46     10          26          10
+signup_click          16     0           9           7
+signup_done           15     0           9           6
+checkout_done         14     0           9           5
+newsletter_subscribe  14     0           9           5
+legacy_banner_click   7      0           4           3
+share_click           7      0           4           3
+mystery_event         1      0           0           1
+· each column is the month from its date
+· partial day(s): 2026-10-12, 2026-12-11 (the period covers only part of it)
+· 2026-11-20: the lab renamed its page URLs that day
+--- stderr
+

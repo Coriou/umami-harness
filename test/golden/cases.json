@@ -504,5 +504,115 @@
    "--event",
    "signup_done"
   ]
+ },
+ {
+  "name": "traffic-page",
+  "argv": [
+   "traffic",
+   "--page",
+   "/pricing",
+   "--from",
+   "2026-11-13",
+   "--to",
+   "2026-12-10"
+  ]
+ },
+ {
+  "name": "traffic-page-personal",
+  "argv": [
+   "traffic",
+   "--page",
+   "/account/jane.doe@example.com"
+  ]
+ },
+ {
+  "name": "traffic-page-wildcard",
+  "argv": [
+   "traffic",
+   "--page",
+   "/blog/*"
+  ]
+ },
+ {
+  "name": "sources-page",
+  "argv": [
+   "sources",
+   "--page",
+   "/pricing",
+   "--by",
+   "channel"
+  ]
+ },
+ {
+  "name": "traffic-week-last",
+  "argv": [
+   "traffic",
+   "--week",
+   "last"
+  ]
+ },
+ {
+  "name": "traffic-month-by-week",
+  "argv": [
+   "traffic",
+   "--month",
+   "last",
+   "--by",
+   "week"
+  ]
+ },
+ {
+  "name": "traffic-by-month",
+  "argv": [
+   "traffic",
+   "--from",
+   "2026-09-01",
+   "--to",
+   "2026-12-10",
+   "--by",
+   "month"
+  ]
+ },
+ {
+  "name": "traffic-compare-year",
+  "argv": [
+   "traffic",
+   "--month",
+   "last",
+   "--compare",
+   "year"
+  ]
+ },
+ {
+  "name": "events-by-week",
+  "argv": [
+   "events",
+   "--month",
+   "last",
+   "--by",
+   "week"
+  ]
+ },
+ {
+  "name": "events-by-month",
+  "argv": [
+   "events",
+   "--days",
+   "60",
+   "--by",
+   "month"
+  ]
+ },
+ {
+  "name": "goal-week-compare-year",
+  "argv": [
+   "goal",
+   "--path",
+   "/pricing",
+   "--week",
+   "last",
+   "--compare",
+   "year"
+  ]
  }
 ]

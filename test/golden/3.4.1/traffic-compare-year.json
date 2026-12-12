@@ -1,0 +1,85 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "month 2026-11, 2026-11-01 → 2026-11-30 (Europe/Paris); compared with 2025-11-01 → 2025-11-30 (a year earlier)",
+      "current": {
+        "start": "2026-10-31T23:00:00.000Z",
+        "end": "2026-11-30T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2025-10-31T23:00:00.000Z",
+        "end": "2025-11-30T22:59:59.999Z"
+      },
+      "compare": "year"
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.",
+    "metrics": {
+      "visitors": {
+        "current": 121,
+        "previous": 0,
+        "delta": 121,
+        "pct": null
+      },
+      "visits": {
+        "current": 125,
+        "previous": 0,
+        "delta": 125,
+        "pct": null
+      },
+      "views": {
+        "current": 239,
+        "previous": 0,
+        "delta": 239,
+        "pct": null
+      },
+      "bounceRate": {
+        "current": 0.12,
+        "previous": null,
+        "delta": null,
+        "pct": null
+      },
+      "avgVisitSeconds": {
+        "current": 79.7,
+        "previous": null,
+        "delta": null,
+        "pct": null
+      },
+      "viewsPerVisit": {
+        "current": 1.91,
+        "previous": null,
+        "delta": null,
+        "pct": null
+      }
+    }
+  },
+  "warnings": []
+}

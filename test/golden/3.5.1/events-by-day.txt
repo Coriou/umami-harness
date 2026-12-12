@@ -1,6 +1,6 @@
 exit: 0
 --- stdout
-Events per week, last 14 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com); occurrences per day in Europe/Paris (not visitors)
+Events per day (7-day columns), last 14 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com); occurrences per day in Europe/Paris (not visitors)
 event                 total  11-27  12-04  12-11
 pricing_view          14     6      8      0
 checkout_start        13     6      7      0

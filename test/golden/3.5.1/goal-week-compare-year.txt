@@ -1,0 +1,10 @@
+exit: 0
+--- stdout
+Goal path:/pricing, week 2026-W49, 2026-11-30 → 2026-12-06 (Europe/Paris); compared with 2025-12-01 → 2025-12-07 (52 weeks earlier) (www.example.com)
+                      period  previous  change
+sessions reaching it  14      0         new
+all sessions          47      0         new
+rate                  29.8%   -
+· sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, never by source)
+--- stderr
+

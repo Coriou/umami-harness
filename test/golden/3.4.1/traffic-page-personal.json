@@ -1,0 +1,34 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "privacy_guard",
+    "code": "PERSONAL_VALUE",
+    "message": "--page looks like personal data (an e-mail address, a phone number or a long identifier): umami-harness never asks Umami about one person",
+    "fix": "this is the answer, not a syntax error: ask about a page or an event name instead",
+    "policy": "docs/analytics-policy.md",
+    "exitCode": 5
+  },
+  "warnings": []
+}

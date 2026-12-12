@@ -1,0 +1,67 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "goal",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.4.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "week 2026-W49, 2026-11-30 → 2026-12-06 (Europe/Paris); compared with 2025-12-01 → 2025-12-07 (52 weeks earlier)",
+      "current": {
+        "start": "2026-11-29T23:00:00.000Z",
+        "end": "2026-12-06T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2025-11-30T23:00:00.000Z",
+        "end": "2025-12-07T22:59:59.999Z"
+      },
+      "compare": "year"
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "goal": {
+      "type": "path",
+      "value": "/pricing"
+    },
+    "meaning": "sessions that reached the goal, of all sessions in the period (Umami's goal engine; aggregate, never by source)",
+    "reached": {
+      "current": 14,
+      "previous": 0,
+      "delta": 14,
+      "pct": null
+    },
+    "sessions": {
+      "current": 47,
+      "previous": 0,
+      "delta": 47,
+      "pct": null
+    },
+    "rate": {
+      "current": 29.8,
+      "previous": null
+    }
+  },
+  "warnings": []
+}

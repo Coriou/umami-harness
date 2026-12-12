@@ -1,0 +1,117 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "2026-09-01 → 2026-12-10 (Europe/Paris)",
+      "current": {
+        "start": "2026-08-31T22:00:00.000Z",
+        "end": "2026-12-10T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2026-05-22T22:00:00.000Z",
+        "end": "2026-08-31T21:59:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.",
+    "metrics": {
+      "visitors": {
+        "current": 227,
+        "previous": 0,
+        "delta": 227,
+        "pct": null
+      },
+      "visits": {
+        "current": 233,
+        "previous": 0,
+        "delta": 233,
+        "pct": null
+      },
+      "views": {
+        "current": 452,
+        "previous": 0,
+        "delta": 452,
+        "pct": null
+      },
+      "bounceRate": {
+        "current": 0.1116,
+        "previous": null,
+        "delta": null,
+        "pct": null
+      },
+      "avgVisitSeconds": {
+        "current": 123.3,
+        "previous": null,
+        "delta": null,
+        "pct": null
+      },
+      "viewsPerVisit": {
+        "current": 1.94,
+        "previous": null,
+        "delta": null,
+        "pct": null
+      }
+    },
+    "unit": "month",
+    "series": [
+      {
+        "date": "2026-09-01",
+        "days": 30,
+        "views": 0,
+        "visitors": 0,
+        "visits": 0
+      },
+      {
+        "date": "2026-10-01",
+        "days": 31,
+        "views": 101,
+        "visitors": 48,
+        "visits": 48
+      },
+      {
+        "date": "2026-11-01",
+        "days": 30,
+        "views": 239,
+        "visitors": 121,
+        "visits": 125
+      },
+      {
+        "date": "2026-12-01",
+        "days": 10,
+        "views": 112,
+        "visitors": 58,
+        "visits": 60,
+        "partial": true
+      }
+    ],
+    "partialDays": []
+  },
+  "warnings": []
+}

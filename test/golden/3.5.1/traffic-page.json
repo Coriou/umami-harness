@@ -1,0 +1,109 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": true,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": {
+      "value": "3.5.1",
+      "source": "telemetry"
+    }
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "data": {
+    "period": {
+      "label": "2026-11-13 → 2026-12-10 (Europe/Paris)",
+      "current": {
+        "start": "2026-11-12T23:00:00.000Z",
+        "end": "2026-12-10T22:59:59.999Z"
+      },
+      "previous": {
+        "start": "2026-10-15T22:00:00.000Z",
+        "end": "2026-11-12T22:59:59.999Z"
+      }
+    },
+    "hostnames": [
+      "www.example.com"
+    ],
+    "meaning": "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.",
+    "metrics": {
+      "visitors": {
+        "current": 56,
+        "previous": 38,
+        "delta": 18,
+        "pct": 47.4
+      },
+      "visits": {
+        "current": 56,
+        "previous": 38,
+        "delta": 18,
+        "pct": 47.4
+      },
+      "views": {
+        "current": 56,
+        "previous": 38,
+        "delta": 18,
+        "pct": 47.4
+      },
+      "bounceRate": {
+        "current": 0,
+        "previous": 0,
+        "delta": 0,
+        "pct": null
+      },
+      "avgVisitSeconds": {
+        "current": 60,
+        "previous": 60,
+        "delta": 0,
+        "pct": 0
+      },
+      "viewsPerVisit": {
+        "current": 1,
+        "previous": 1,
+        "delta": 0,
+        "pct": 0
+      }
+    },
+    "filter": {
+      "direct": [
+        {
+          "name": "path",
+          "operator": "eq",
+          "value": "/pricing"
+        }
+      ],
+      "applied": "path is /pricing",
+      "query": {
+        "hostname": "eq.www.example.com",
+        "path": "eq./pricing"
+      },
+      "notes": [
+        "Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only"
+      ],
+      "privacy": {
+        "profile": "strict",
+        "widened": false,
+        "affected": false,
+        "unlocked": [],
+        "config": "umami-harness.config.json"
+      }
+    },
+    "page": "/pricing"
+  },
+  "warnings": []
+}

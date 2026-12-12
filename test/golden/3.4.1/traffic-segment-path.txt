@@ -2,6 +2,7 @@ exit: 0
 --- stdout
 Segment "Pricing readers" (00000000-0000-4000-8000-000000000006): path is /pricing
 · the segment's filters are sent as Umami's own filter parameters (what Umami derives from the segment; the same SQL as the UI, which matches these numbers once filtered to the same hostnames), not as segment=<id>, so the privacy guard sees every filter and the hostname filter stays ANDed
+· Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only
 
 Traffic, last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
              period  previous  change

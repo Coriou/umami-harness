@@ -41,6 +41,7 @@
       "www.example.com"
     ],
     "meaning": "occurrences per day in Europe/Paris (not visitors)",
+    "unit": "day",
     "days": [
       "2026-11-13",
       "2026-11-14",

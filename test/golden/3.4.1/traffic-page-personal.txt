@@ -1,0 +1,7 @@
+exit: 5
+--- stdout
+
+--- stderr
+umami-harness: privacy_guard: --page looks like personal data (an e-mail address, a phone number or a long identifier): umami-harness never asks Umami about one person
+  fix: this is the answer, not a syntax error: ask about a page or an event name instead
+  policy: docs/analytics-policy.md

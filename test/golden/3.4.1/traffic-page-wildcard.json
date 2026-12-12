@@ -1,0 +1,33 @@
+{
+  "schema": "umami-harness.v1",
+  "ok": false,
+  "command": "traffic",
+  "generatedAt": "<generatedAt>",
+  "harness": {
+    "version": "<version>"
+  },
+  "umami": {
+    "flavor": "self-hosted",
+    "baseUrl": "https://lab.invalid",
+    "version": null
+  },
+  "website": {
+    "key": "shop",
+    "id": "11111111-2222-4333-8444-555555555555"
+  },
+  "privacy": {
+    "profile": "strict",
+    "widened": false,
+    "affected": false,
+    "unlocked": [],
+    "config": "umami-harness.config.json"
+  },
+  "error": {
+    "kind": "usage",
+    "code": "BAD_VALUE",
+    "message": "--page takes one site path such as /pricing: no query string, comma or * (got \"/blog/*\")",
+    "fix": "umami-harness help traffic",
+    "exitCode": 2
+  },
+  "warnings": []
+}

@@ -1,0 +1,22 @@
+exit: 0
+--- stdout
+Traffic, 2026-09-01 → 2026-12-10 (Europe/Paris) (www.example.com)
+             period      previous  change
+visitors     227         0         new
+visits       233         0         new
+views        452         0         new
+bounce rate  11.2%       -         -
+avg visit    2 min 03 s  -         -
+views/visit  1.94        -         -
+
+By month (Europe/Paris):
+month                 days  visitors  visits  views
+2026-09-01            30    0         0       0
+2026-10-01            31    48        48      101
+2026-11-01            30    121       125     239
+2026-12-01 (partial)  10    58        60      112
+· (partial): the period covers only part of that month (days: its days in the period)
+
+· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. Average visit duration counts custom events from Umami 3.5.0 (3.4.x: pageviews only), so the same visits last longer on 3.5.x; with filters, 3.4.x and 3.5.x can also count different bounces.
+--- stderr
+
