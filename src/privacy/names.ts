@@ -47,8 +47,8 @@ export function family({ exact = [], embedded = [], prefixes = [], suffixes = []
   const [emb, pre, suf] = [embedded, prefixes, suffixes].map((xs) => xs.map(normaliseName).filter(Boolean)) as [string[], string[], string[]];
   return (name) => {
     const n = normaliseName(name);
-    const contact = n.replace(/(?:iphone|headphones?|microphones?)/g, "");
-    return set.has(n) || emb.some((e) => (e === "phone" ? contact : n).includes(e)) || pre.some((p) => n.startsWith(p)) || suf.some((s) => n.endsWith(s));
+    const device = /^(?:iphone|headphones?|microphones?)(?:model|color|brand|type|size)?$/.test(n);
+    return set.has(n) || emb.some((e) => n.includes(e) && !(e === "phone" && device)) || pre.some((p) => n.startsWith(p)) || suf.some((s) => n.endsWith(s));
   };
 }
 

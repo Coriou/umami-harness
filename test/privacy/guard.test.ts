@@ -489,5 +489,5 @@ it("recognises nested identity and marketing keys without hiding product attribu
   for (const n of ["auth.user_id", "billing:order_id", "accountId", "profile.sessionId", "login.userId"]) expect(isIdentifierLike(n), n).toBe(true);
   for (const n of ["first_utm_source", "lastUtmMedium", "tracking.gclid", "ad:fbclid"]) expect(isAcquisitionLike(n), n).toBe(true);
   for (const n of ["product_id", "iphone_model", "headphoneColor", "microphone", "size"]) expect(isIdentifierLike(n), n).toBe(false);
-  for (const n of ["phone", "homePhone", "iphoneUserEmail", "iphone_phone", "contact_phone"]) expect(isIdentifierLike(n), n).toBe(true);
+  for (const n of ["phone", "homePhone", "iphoneUserEmail", "api_phone", "iphone_phone", "contact_phone"]) expect(isIdentifierLike(n), n).toBe(true);
 });
