@@ -178,3 +178,14 @@ it("reports 24 hours of production views while checking freshness over the confi
   expect(result.website.productionViewsLast24h).toBe(6);
   expect(result.findings.map((f) => f.code)).toContain("production_stale");
 });
+
+it("does not call a source new when it was outside the previous top 500", async () => {
+  const full = Array.from({ length: 500 }, (_, i) => ({ x: "source" + i, y: 7 }));
+  const withMetrics = (retry: unknown[]) => connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async (url) => {
+    const q = new URL(String(url)).searchParams;
+    return Response.json(Number(q.get("endAt")) === lab.now ? [{ x: "returning", y: 12 }] : q.get("limit") === "500" ? full : retry);
+  } });
+  const result = await withMetrics([...full, { x: "returning", y: 3 }]).sources({ by: "utm-source" });
+  expect(result.breakdowns[0]?.rows).toMatchObject([{ value: "returning", previous: 3, current: 12, pct: 300 }]);
+  await expect(withMetrics(Array(10_000).fill(full[0])).sources({ by: "utm-source" })).rejects.toMatchObject({ code: "UMAMI_PARTIAL_LISTING" });
+});

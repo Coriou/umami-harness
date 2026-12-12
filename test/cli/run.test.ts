@@ -443,3 +443,16 @@ describe("machine-readable discovery and safe options", () => {
     }
   });
 });
+
+it("reports incomplete coverage at session-property, hostname and identified-user limits", async () => {
+  for (const [endpoint, n, row] of [
+    ["session-data/properties", 500, { propertyName: "plan", total: 1 }],
+    ["metrics?limit=500&type=hostname", 500, { x: "www.example.com", y: 1 }],
+    ["metrics?limit=10000&type=distinctId", 10000, { x: "id", y: 1 }],
+  ] as const) {
+    const r = await cli(["privacy", "--json"], { override: {
+      [`GET /api/websites/:id/${endpoint} [1582h..0h]`]: { status: 200, body: Array(n).fill(row) },
+    } });
+    expect(r.json().data, endpoint).toMatchObject({ complete: false, findings: expect.arrayContaining([expect.objectContaining({ code: "privacy_incomplete" })]) });
+  }
+});

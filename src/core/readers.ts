@@ -87,10 +87,16 @@ export async function readSources(client: UmamiClient, o: ReadOptions & { by?: B
   const { query: h, hosts: hl } = filtersOf(hosts, scope);
   const breakdowns = await Promise.all((by ? [by] : SOURCE_DEFAULT).map(async (key) => {
     const type = BREAKDOWNS[key].type;
-    const [current, previous] = await Promise.all([
-      client.website("/metrics", { ...period.current, ...h, type, limit: 500 }),
-      client.website("/metrics", { ...period.previous, ...h, type, limit: 500 }),
-    ]);
+    const metrics = (range: Range, limit: number) => client.website("/metrics", { ...range, ...h, type, limit }) as Promise<{ x: unknown }[]>;
+    const [current, first] = await Promise.all([metrics(period.current, 500), metrics(period.previous, 500)]);
+    // Only a missing comparison needs a larger listing. A full previous page
+    // cannot tell us whether a current source is new or was simply ranked lower.
+    const missing = (rows: { x: unknown }[]) => {
+      const known = new Set(rows.map((r) => r.x));
+      return current.slice(0, limit).some((r) => !known.has(r.x));
+    };
+    const previous = first.length >= 500 && missing(first) ? await metrics(period.previous, 10_000) : first;
+    if (previous.length >= 10_000 && missing(previous)) throw partialListing(`previous ${key} rows`, 10_000);
     return buildBreakdown({ by: key, current, previous, limit });
   }));
   return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), scope);
@@ -141,13 +147,13 @@ async function eventCounts(client: UmamiClient, range: Range, hosts: Hosts, page
     const rows = await client.website("/metrics", { ...query, limit }) as { x: string; y: number }[];
     if (rows.length < limit) return rows;
   }
-  throw partialEvents("event names", 10_000);
+  throw partialListing("event names", 10_000);
 }
 
-const partialEvents = (what: string, limit: number) => new HarnessError({
+const partialListing = (what: string, limit: number) => new HarnessError({
   kind: "upstream", code: "UMAMI_PARTIAL_LISTING",
   message: `Umami returned the limit of ${limit} ${what}. Missing rows cannot be counted as zero`,
-  fix: "narrow the period with --days or --from and --to, and check for dynamic event or property names",
+  fix: "narrow the period with --days or --from and --to, or choose a narrower filter where available",
 });
 
 export async function readEvents(client: UmamiClient, o: ReadOptions & { catalogue: readonly string[] | null; catalogueKind: string; rules: EventRules; page?: string | null }) {
@@ -191,7 +197,7 @@ export async function readEventProperties(client: UmamiClient, o: ReadOptions & 
     eventCounts(client, period.current, hosts),
     eventCounts(client, period.previous, hosts),
   ]);
-  if (properties.capped.length) throw partialEvents("event properties", EVENT_DATA_ROW_CAP);
+  if (properties.capped.length) throw partialListing("event properties", EVENT_DATA_ROW_CAP);
   return buildEventProperties({ period: periodOut(period), hosts: label(hosts), event, rows: properties.rows, occurrences: { current: occurrencesOf(current, event), previous: occurrencesOf(previous, event) } });
 }
 
@@ -398,6 +404,9 @@ export async function readPrivacy(client: UmamiClient, o: { period: ResolvedPeri
   const slices = eventData.capped.slice(0, 5).map((s) => `${new Date(s.startAt).toISOString()} → ${new Date(s.endAt).toISOString()}`).join(", ");
   const incomplete = [
     ...("incomplete" in window && window.incomplete ? [window.incomplete] : []),
+    ...(identified.capped ? [`the identified-user count reached the ${identified.count} row limit`] : []),
+    ...(Array.isArray(sessionProperties) && sessionProperties.length >= 500 ? ["Umami returned the limit of 500 session properties. Other names may be missing"] : []),
+    ...(Array.isArray(hostnames) && hostnames.length >= 500 ? ["Umami returned the limit of 500 hostnames. Other hosts may be missing"] : []),
     ...(eventData.capped.length
       ? [`Umami answers at most ${EVENT_DATA_ROW_CAP} event property rows (ordered by event name, then property name), and ${eventData.capped.length} time slice(s) could not be read under that cap (still cut at one hour, or past ${EVENT_DATA_MAX_REQUESTS} requests: ${slices}${eventData.capped.length > 5 ? ", …" : ""}): event properties past the ${EVENT_DATA_ROW_CAP}th row there, typically of events late in the alphabet, were NOT checked`]
       : []),

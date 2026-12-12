@@ -697,7 +697,7 @@ export function buildPrivacy(o: {
   const hint = (s: string): string => withHint(s, fixHint);
   if (incomplete.length) {
     // First: a check that could not read everything must never read as "anonymous".
-    findings.push({ code: "privacy_incomplete", severity: "attention", message: `the privacy check is INCOMPLETE, so it cannot say the data is anonymous: ${incomplete.join("; ")}`, suggestion: hint("a first event in the future means the instance's clock or data is wrong (check the server); a slice still cut means more than 500 distinct event properties within an hour: find what sends them") });
+    findings.push({ code: "privacy_incomplete", severity: "attention", message: `the privacy check is INCOMPLETE, so it cannot say the data is anonymous: ${incomplete.join("; ")}`, suggestion: hint("check the server clock if the first event is in the future. For a row limit, audit shorter date ranges with --from and --to and inspect what sends those fields") });
   }
   if (identified.count > 0) {
     findings.push({ code: "identified_sessions", severity: "attention", message: `${identified.capped ? "at least " : ""}${identified.count} identified user(s) (Umami distinct ids) sent data in the period: something calls umami.identify()`, suggestion: hint(`remove the identify() call; ${PURGE}`) });
