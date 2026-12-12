@@ -286,11 +286,16 @@ export async function readStatus(client: UmamiClient, o: { now: number; credenti
   }
   let daterange: unknown = null;
   let last24h: unknown = null;
+  let freshness: unknown = null;
+  const productionStats = (hours: number) => website.hostnames.length
+    ? client.website("/stats", { startAt: now - hours * 3_600_000, endAt: now, ...hostFilter(website.hostnames) })
+    : null;
   let websiteError: { status: number | null; message: string } | null = null;
   try {
-    [daterange, last24h] = await Promise.all([
+    [daterange, last24h, freshness] = await Promise.all([
       client.website("/daterange"),
-      website.hostnames.length ? client.website("/stats", { startAt: now - website.staleHours * 3_600_000, endAt: now, ...hostFilter(website.hostnames) }) : null,
+      productionStats(24),
+      website.staleHours === 24 ? null : productionStats(website.staleHours),
     ]);
   } catch (e) {
     // /api/me worked, so a 401/403/404 here means this user may not read the website: a finding, not a crash.
@@ -299,7 +304,7 @@ export async function readStatus(client: UmamiClient, o: { now: number; credenti
   }
   return buildStatus({
     baseUrl: client.baseUrl, flavor: client.flavor, websiteKey: website.key, websiteId: client.websiteId, configuredIds: o.configuredIds, hostnames: website.hostnames,
-    staleHours: website.staleHours, heartbeat, me, websites, daterange, last24h, now, credentialKind: o.credentialKind, websiteError, version, versionVerdict: versionVerdict(version),
+    staleHours: website.staleHours, heartbeat, me, websites, daterange, last24h, freshness, now, credentialKind: o.credentialKind, websiteError, version, versionVerdict: versionVerdict(version),
     ...(o.fixHints ? { fixHints: o.fixHints } : {}),
   });
 }

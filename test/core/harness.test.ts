@@ -169,3 +169,12 @@ it("sums occurrences across event labels that were withheld", async () => {
   const x = connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => Response.json([{ x: "a@example.org", y: 1 }, { x: "b@example.org", y: 3 }]) });
   expect((await x.events()).events).toMatchObject([{ name: "(withheld)", current: 4, previous: 4 }]);
 });
+
+it("reports 24 hours of production views while checking freshness over the configured period", async () => {
+  const lf = labFetch(lab, { override: {
+    "GET /api/websites/:id/stats?hostname=eq.www.example.com [6h..0h]": { status: 200, body: { pageviews: 0, visitors: 0, visits: 0, bounces: 0, totaltime: 0 } },
+  } });
+  const result = await connect({ config: withWebsite({ staleHours: 6 }), env: { UMAMI_API_KEY: KEY }, fetch: lf.fetch, now: () => lab.now }).status();
+  expect(result.website.productionViewsLast24h).toBe(6);
+  expect(result.findings.map((f) => f.code)).toContain("production_stale");
+});

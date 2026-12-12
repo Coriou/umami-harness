@@ -556,6 +556,7 @@ export interface StatusInput {
   websites: unknown;
   daterange: unknown;
   last24h: unknown;
+  freshness?: unknown;
   now: number;
   credentialKind: string;
   websiteError?: { status: number | null; message: string } | null;
@@ -612,12 +613,13 @@ export function buildStatus(o: StatusInput): StatusData {
   const lastMs = last ? Date.parse(last) : NaN;
   const hoursSinceLast = Number.isFinite(lastMs) ? round((now - lastMs) / 3_600_000, 1) : null;
   const views24h = readable && o.hostnames.length ? num((o.last24h as { pageviews?: unknown } | null)?.pageviews) : null;
+  const freshViews = o.freshness ? num((o.freshness as { pageviews?: unknown }).pageviews) : views24h;
   if (!readable) {
     // no freshness verdict on a website we could not read
   } else if (hoursSinceLast === null || hoursSinceLast > o.staleHours) {
     const what = !last ? "the website has no data" : hoursSinceLast === null ? `the last event's date is unreadable (/daterange endDate "${String(last).slice(0, 40)}")` : `the last event (any hostname) is ${hoursSinceLast} h old`;
     findings.push({ code: "data_stale", severity: "attention", message: what, suggestion: withHint("check that the site loads the Umami tracker script and that the instance accepts /api/send", o.fixHints?.tracker) });
-  } else if (views24h === 0) {
+  } else if (freshViews === 0) {
     findings.push({ code: "production_stale", severity: "attention", message: `no pageview from ${o.hostnames.join(", ")} in the last ${o.staleHours} h (other hostnames still send)`, suggestion: withHint("check the tracker script on the production site (its data-website-id and data-domains)", o.fixHints?.tracker) });
   }
   if (o.versionVerdict === "version_untested" && o.version) {
