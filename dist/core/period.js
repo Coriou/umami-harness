@@ -104,7 +104,10 @@ function weekDays(value, today) {
         const year = m ? +m[1] : NaN;
         const week = m ? +m[2] : NaN;
         // ISO week 1 holds 4 January; a year has 53 weeks when 28 December falls in week 53.
-        if (!m || week < 1 || week > +isoWeek(`${m[1]}-12-28`).slice(6))
+        const weeks = m ? +isoWeek(`${m[1]}-12-28`).slice(6) : 0;
+        if (m && week === 53 && weeks === 52)
+            throw usageError("BAD_VALUE", `--week ${value}: ${m[1]} has 52 ISO weeks (use ${m[1]}-W52, or the next year's W01)`);
+        if (!m || week < 1 || week > weeks)
             throw usageError("BAD_VALUE", `--week takes last or an ISO week such as 2026-W49 (got "${value}")`);
         first = addDays(weekStart(`${String(year).padStart(4, "0")}-01-04`), (week - 1) * 7);
     }
@@ -160,10 +163,12 @@ function between(o) {
     if (last >= today) {
         // Today is not over: compare the same elapsed time, not a partial day with full ones.
         const elapsed = now - startAt;
+        const prevTo = Math.min(prevStart + elapsed, prevEnd, startAt - 1);
+        const against = o.compare === "year" ? `${prevFirst} → ${localDate(prevTo, tz)} ${hhmm(prevTo, tz)} (${COMPARED_WITH[o.unit ?? "days"]})` : "the same elapsed time";
         return {
             current: { startAt, endAt: now },
-            previous: { startAt: prevStart, endAt: Math.min(prevStart + elapsed, prevEnd, startAt - 1) },
-            label: `${base}, ${last === today ? "today to" : `to ${today}`} ${hhmm(now, tz)}, compared with the same elapsed time${year}`,
+            previous: { startAt: prevStart, endAt: prevTo },
+            label: `${base}, ${last === today ? "today to" : `to ${today}`} ${hhmm(now, tz)}, compared with ${against}`,
             days: dayCount(first, today),
             partial: true,
             ...extra,

@@ -34,7 +34,14 @@ export function parseArgs(argv, command, specs) {
     const positional = [];
     const flags = {};
     const opts = {};
-    const offered = () => (specs.length ? specs.map((s) => `--${s.name}`).join(", ") : "none of its own");
+    // As help lists them: never a hidden option, a profile-bound one only as such (the profile is not known yet).
+    const offered = () => {
+        const shown = specs.filter((s) => !s.hidden);
+        const names = (list) => list.map((s) => `--${s.name}`).join(", ");
+        const all = shown.filter((s) => !s.profiles || s.profiles.includes("strict"));
+        const bound = shown.filter((s) => s.profiles && !s.profiles.includes("strict"));
+        return `${all.length ? names(all) : "none of its own"}${bound.length ? `; under the attribution profile also ${names(bound)}` : ""}`;
+    };
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
         if (!arg.startsWith("--")) {

@@ -15,7 +15,7 @@ export const PERIOD_OPTIONS = Object.freeze([
     { name: "month", kind: "value", value: "last|YYYY-MM", help: "a calendar month (the current one runs to now)" },
 ]);
 /** On the reports that compare with a previous period. */
-export const COMPARE_OPTION = { name: "compare", kind: "value", value: "previous|year", help: "compare with the span just before (default) or the same days a year earlier (52 weeks for --week)" };
+export const COMPARE_OPTION = { name: "compare", kind: "value", value: "previous|year", help: "compare with the span just before (default) or the same days a year earlier (52 weeks for --week: after a 53-week year, not the same week number)" };
 export const FILTER_OPTIONS = Object.freeze([
     { name: "segment", kind: "value", value: "NAME|ID", help: "a segment saved in the Umami UI (umami-harness segments lists them)" },
     { name: "referrer", kind: "value", value: "DOMAIN[,DOMAIN]", help: "only hits from these referrer domains" },
