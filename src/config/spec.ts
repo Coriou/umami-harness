@@ -194,7 +194,7 @@ export const CONFIG_SPEC: Spec = obj({
     disabledCommands: opt(arr(str({ enum: READ_COMMANDS }), { unique: true }), []),
     extraIdentifierNames: opt(arr(str({ pattern: PROPERTY_NAME_RE, patternDescription: "a property name" }), { maxItems: 200, unique: true }), []),
     extraAcquisitionNames: opt(arr(str({ pattern: PROPERTY_NAME_RE, patternDescription: "a property name" }), { maxItems: 200, unique: true }), []),
-    policyRef: opt(str({ minLength: 1, maxLength: 300, description: "printed in every privacy_guard message" })),
+    policyRef: opt(str({ maxLength: 300, pattern: /^(?:https:\/\/[^\s<>"'`]+|[\w.~-][\w.~/#-]*)$/, patternDescription: "an https:// URL or a relative path such as docs/analytics-policy.md (no spaces: never free text)", description: "printed in every privacy_guard message: an https URL or a project path" })),
   }, "the privacy profile (strict by default) and narrowing options"), {}),
   provision: opt(obj({
     agentUsername: opt(str({ pattern: /^[A-Za-z0-9_.@-]{1,60}$/, patternDescription: "a username" }), "umami-harness-agent"),

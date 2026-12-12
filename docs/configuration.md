@@ -86,7 +86,7 @@ A config chosen with `--config` or `UMAMI_HARNESS_CONFIG` whose profile is not s
 | `disabledCommands` | `[]` | Read commands this project does not offer (refused with `COMMAND_DISABLED`). |
 | `extraIdentifierNames` | `[]` | More property names to treat as identifiers (their values are never read). |
 | `extraAcquisitionNames` | `[]` | More property names to treat as acquisition. |
-| `policyRef` | | A pointer printed in every `privacy_guard` message (your analytics policy, for example). |
+| `policyRef` | | A pointer printed in every `privacy_guard` message (your analytics policy, for example): an `https://` URL or a relative path, never free text, since agents read it. |
 
 Nothing in this section can widen what strict allows except `profile` with its sentence.
 

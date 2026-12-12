@@ -542,8 +542,8 @@
         },
         "policyRef": {
           "type": "string",
-          "description": "printed in every privacy_guard message",
-          "minLength": 1,
+          "description": "printed in every privacy_guard message: an https URL or a project path",
+          "pattern": "^(?:https:\\/\\/[^\\s<>\"'`]+|[\\w.~-][\\w.~/#-]*)$",
           "maxLength": 300
         }
       },
