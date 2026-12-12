@@ -17,8 +17,8 @@ import {
 } from "../report/build.js";
 import { num } from "../report/format.js";
 import { detectVersion, versionVerdict, type UmamiVersion } from "../client/detect.js";
-import { dayWindows, daysOf, isoRange, localDate, partialDays, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
-import { eqFilter, hostFilter, refusalOf, type Hosts, type Scope } from "./segments.js";
+import { bucketWindows, dayWindows, daysOf, isoRange, localDate, partialDays, startOfDay, type Range, type ResolvedPeriod } from "./period.js";
+import { SOURCES_PAGE_NOTE, eqFilter, hostFilter, refusalOf, type Hosts, type Scope } from "./segments.js";
 
 export interface WebsiteContext {
   key: string;
@@ -29,7 +29,9 @@ export interface WebsiteContext {
   staleHours: number;
 }
 
-export const periodOut = (p: ResolvedPeriod): PeriodOut => ({ label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true as const } : {}) });
+export const periodOut = (p: ResolvedPeriod): PeriodOut => ({
+  label: p.label, current: isoRange(p.current), previous: isoRange(p.previous), ...(p.partial ? { partial: true as const } : {}), ...(p.compare ? { compare: p.compare } : {}),
+});
 
 /** A request's filter parameters and hostname label: the scope's (segments.ts buildScope) or the hostname filter. */
 const filtersOf = (hosts: Hosts, scope: Scope | null): { query: Record<string, string>; hosts: HostScope } =>
@@ -44,15 +46,24 @@ export interface ReadOptions {
   scope?: Scope | null;
 }
 
-export async function readTraffic(client: UmamiClient, o: ReadOptions & { byDay?: boolean; tz: string }) {
-  const { period, hosts, scope = null, byDay = false } = o;
+export async function readTraffic(client: UmamiClient, o: ReadOptions & { by?: "day" | "week" | "month" | null; tz: string }) {
+  const { period, hosts, scope = null, by = null } = o;
   const { query: h, hosts: hl } = filtersOf(hosts, scope);
-  const [current, previous, pageviews] = await Promise.all([
+  const day = by === "day";
+  // A week or a month: one /stats per bucket, so its visitors are distinct over the bucket (a sum of days is not).
+  const buckets = by === "week" || by === "month" ? bucketWindows(period.current, o.tz, by) : null;
+  const [current, previous, pageviews, stats] = await Promise.all([
     client.website("/stats", { ...period.current, ...h }),
     client.website("/stats", { ...period.previous, ...h }),
-    byDay ? dailyPageviews(client, period.current, h, o.tz) : null,
+    day ? dailyPageviews(client, period.current, h, o.tz) : null,
+    buckets ? Promise.all(buckets.map(({ startAt, endAt }) => client.website("/stats", { startAt, endAt, ...h }))) : null,
   ]);
-  return withFilter(buildTraffic({ period: periodOut(period), hosts: hl, current, previous, pageviews, ...(byDay ? { days: daysOf(period.current, o.tz), partialDays: partialDays(period.current, o.tz) } : {}) }), scope);
+  const series = buckets && stats ? { unit: by as "week" | "month", buckets: buckets.map((b, i) => ({ ...b, stats: stats[i] })) } : null;
+  return withFilter(buildTraffic({
+    period: periodOut(period), hosts: hl, current, previous, pageviews,
+    ...(day ? { days: daysOf(period.current, o.tz), partialDays: partialDays(period.current, o.tz) } : {}),
+    ...(series ? { buckets: series, partialDays: partialDays(period.current, o.tz) } : {}),
+  }), scope);
 }
 
 /** The days a bucket key may name: the local days of the window. Anything else means Umami did not answer in days. */
@@ -99,7 +110,8 @@ export async function readSources(client: UmamiClient, o: ReadOptions & { by?: B
     if (previous.length >= 10_000 && missing(previous)) throw partialListing(`previous ${key} rows`, 10_000);
     return buildBreakdown({ by: key, current, previous, limit });
   }));
-  return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), scope);
+  const onPage = scope?.query && Object.keys(scope.query).some((k) => /^path\d*$/.test(k));
+  return withFilter(buildSources({ period: periodOut(period), hosts: hl, breakdowns }), onPage && scope ? { ...scope, notes: [...scope.notes, SOURCES_PAGE_NOTE] } : scope);
 }
 
 /**
@@ -167,8 +179,8 @@ export async function readEvents(client: UmamiClient, o: ReadOptions & { catalog
 }
 
 /** Occurrences per event per local day (Umami's /events/series, custom events only), optionally on one page. */
-export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz: string; page?: string | null }) {
-  const { period, hosts, tz, page = null, scope = null } = o;
+export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz: string; page?: string | null; unit?: "day" | "week" | "month" }) {
+  const { period, hosts, tz, page = null, scope = null, unit = "day" } = o;
   const f = filtersOf(hosts, scope);
   const parts = await Promise.all(dayWindows(period.current, tz).map(async (w) => {
     const r = await client.website("/events/series", { ...w, ...f.query, ...(page ? { path: eqFilter(page) } : {}), unit: "day", timezone: tz });
@@ -177,7 +189,7 @@ export async function readEventSeries(client: UmamiClient, o: ReadOptions & { tz
     return list;
   }));
   const rows = parts.flat();
-  return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page }), scope);
+  return withFilter(buildEventSeries({ period: periodOut(period), hosts: f.hosts, rows, days: daysOf(period.current, tz), partialDays: partialDays(period.current, tz), tz, page, unit }), scope);
 }
 
 /** The top pages by visitors (/metrics type=path counts distinct visitors), then the custom events recorded on each. */

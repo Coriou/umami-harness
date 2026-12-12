@@ -3,7 +3,7 @@
 import { usageError } from "../../errors.js";
 import { refusePersonal } from "../../privacy/personal.js";
 export { refusePersonal };
-import { resolvePeriod, type ResolvedPeriod } from "../../core/period.js";
+import { resolvePeriod, type Compare, type ResolvedPeriod } from "../../core/period.js";
 import type { Filter, Harness, HostChoice } from "../../core/harness.js";
 import { MAX_DAYS } from "../../privacy/profiles.js";
 import { STEP } from "../../privacy/rules.js";
@@ -16,7 +16,11 @@ export const PERIOD_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "days", kind: "value", value: "N", help: `the last N days to now, compared with the N days before (default: the website's defaultDays; max ${MAX_DAYS})` },
   { name: "from", kind: "value", value: "YYYY-MM-DD", help: "first calendar day (website timezone), with --to" },
   { name: "to", kind: "value", value: "YYYY-MM-DD", help: "last calendar day, inclusive, at most today" },
+  { name: "week", kind: "value", value: "last|YYYY-Www", help: "an ISO week, Monday to Sunday (the current one runs to now)" },
+  { name: "month", kind: "value", value: "last|YYYY-MM", help: "a calendar month (the current one runs to now)" },
 ]);
+/** On the reports that compare with a previous period. */
+export const COMPARE_OPTION: OptionSpec = { name: "compare", kind: "value", value: "previous|year", help: "compare with the span just before (default) or the same days a year earlier (52 weeks for --week)" };
 export const FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "segment", kind: "value", value: "NAME|ID", help: "a segment saved in the Umami UI (umami-harness segments lists them)" },
   { name: "referrer", kind: "value", value: "DOMAIN[,DOMAIN]", help: "only hits from these referrer domains" },
@@ -28,14 +32,23 @@ export const FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze([
 export const ACQUISITION_OPTIONS: readonly OptionSpec[] = Object.freeze(FILTER_OPTIONS.map((o) => ({ ...o, profiles: ["attribution"] as const })));
 /** Filters a command always refuses (exit 5 rather than an unknown option): parsed, never listed. */
 export const REFUSED_FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze(FILTER_OPTIONS.map((o) => ({ ...o, hidden: true })));
+export const PAGE_OPTION: OptionSpec = { name: "page", kind: "value", value: "PATH", help: "only hits on this page (one site path, matched exactly)" };
 export const ALL_HOSTS: OptionSpec = { name: "all-hosts", kind: "boolean", help: "count every hostname, not only the configured ones" };
 
 /** The period of a command's arguments, or the website default. */
 export function periodArg(args: ParsedArgs, h: Harness, now: number, defaultDays: number): ResolvedPeriod {
-  const days = args.opts.days === undefined ? null : intOpt(args.opts, "days", defaultDays, { max: MAX_DAYS });
-  return resolvePeriod({ days, from: args.opts.from ?? null, to: args.opts.to ?? null, now, tz: h.website.timezone, defaultDays });
+  const o = args.opts;
+  const days = o.days === undefined ? null : intOpt(o, "days", defaultDays, { max: MAX_DAYS });
+  return resolvePeriod({
+    days, from: o.from ?? null, to: o.to ?? null, week: o.week ?? null, month: o.month ?? null, compare: (o.compare ?? null) as Compare | null,
+    now, tz: h.website.timezone, defaultDays,
+  });
 }
-export const explicitPeriod = (args: ParsedArgs): boolean => ["days", "from", "to"].some((k) => k in args.opts);
+export const explicitPeriod = (args: ParsedArgs): boolean => ["days", "from", "to", "week", "month"].some((k) => k in args.opts);
+/** --compare on a form of a command that has no previous period. */
+export const noCompare = (args: ParsedArgs, form: string): void => {
+  if (args.opts.compare !== undefined) throw usageError("OPTION_NOT_APPLICABLE", `--compare does not apply to ${form}: it has no previous period`);
+};
 
 export const hostsArg = (args: ParsedArgs): HostChoice => (args.flags["all-hosts"] ? "all" : "production");
 

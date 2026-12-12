@@ -39,7 +39,7 @@ describe("help and version", () => {
     expect(h.code).toBe(0);
     expect(h.out).toMatch(/^ {2}traffic +visitors/m);
     const t = await cli(["traffic", "--days", "3", "--help"]);
-    expect(t.out).toContain("usage: umami-harness traffic [PERIOD] [FILTER] [--by day] [--all-hosts]");
+    expect(t.out).toContain("usage: umami-harness traffic [PERIOD] [--compare previous|year] [--page PATH] [FILTER] [--by day|week|month] [--all-hosts]");
     expect(t.urls).toEqual([]);
     expect((await cli(["help", "privacy"])).out).toContain("Without a PERIOD it reads the website's whole data range.");
     expect((await cli(["--help"])).out).toContain("Exit codes:");
@@ -124,13 +124,24 @@ describe("usage checks before any request", () => {
     expect(r.urls).toEqual([]);
   };
   it("per command", async () => {
-    await usage(["traffic", "--by", "week"], /traffic --by takes only day/);
+    await usage(["traffic", "--by", "year"], /traffic --by takes day, week or month/);
+    await usage(["traffic", "--page", "/blog/*"], /--page takes one site path/);
+    await usage(["traffic", "--page", "/a,b"], /--page takes one site path/);
+    await usage(["sources", "--page", "pricing"], /--page takes one site path/);
+    await usage(["traffic", "--week", "2026-W60"], /--week takes last or an ISO week/);
+    await usage(["traffic", "--month", "11/2026"], /--month takes last or a month/);
+    await usage(["traffic", "--week", "last", "--days", "7"], /give one of --days/);
+    await usage(["traffic", "--compare", "lastyear"], /--compare takes previous or year/);
+    await usage(["events", "--by", "day", "--compare", "year"], /--compare does not apply to events --by day/);
+    await usage(["funnel", "--ordered", "--compare", "year"], /--compare does not apply to funnel --ordered/);
+    await usage(["pages", "--compare", "year"], /unknown option --compare/);
     await usage(["pages", "--entry", "--exit"], /exclusive/);
     await usage(["sources", "--by", "planet"], /not a breakdown; choose one of/);
     await usage(["events", "--event", "a,b"], /not an event name/);
-    await usage(["events", "--page", "/a,b"], /--page takes a site path/);
+    await usage(["events", "--page", "/a,b"], /--page takes one site path/);
+    await usage(["events", "--page", "/blog/*"], /--page takes one site path/);
     await usage(["events", "--values"], /--values needs --event/);
-    await usage(["events", "--by", "week"], /day or page/);
+    await usage(["events", "--by", "year"], /day, week, month or page/);
     await usage(["events", "--event", "a", "--by", "day"], /does not combine/);
     await usage(["events", "--by", "page", "--page", "/a"], /exclusive/);
     await usage(["events", "--page", "nope"], /site path/);
@@ -151,7 +162,7 @@ describe("usage checks before any request", () => {
     await usage(["privacy", "--fail-on", "warn"], /--fail-on takes attention/);
     await usage(["traffic", "--referrer", "not a domain"], /--referrer takes referrer domains/);
     await usage(["traffic", "--from", "2026-12-01"], /go together/);
-    await usage(["traffic", "--days", "3", "--from", "2026-12-01", "--to", "2026-12-02"], /not both/);
+    await usage(["traffic", "--days", "3", "--from", "2026-12-01", "--to", "2026-12-02"], /give one of --days, --from\/--to, --week or --month/);
   });
 });
 

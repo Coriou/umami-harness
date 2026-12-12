@@ -1,20 +1,22 @@
 import { HarnessError, usageError } from "../../errors.js";
-import { isEventName, PATH_STEP } from "../../privacy/rules.js";
+import { isEventName } from "../../privacy/rules.js";
+import { pageFilter } from "../../core/harness.js";
 import { renderEventProperties, renderEventSeries, renderEvents, renderEventsByPage, renderEventValues } from "../../report/render.js";
 import { intOpt } from "../args.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, periodArg, refusePersonal, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, COMPARE_OPTION, PERIOD_OPTIONS, filterArg, hostsArg, noCompare, periodArg, refusePersonal, standardWarnings } from "./common.js";
 
 export const events: CommandDef = {
   name: "events",
   summary: "occurrences per event vs the previous period; catalogue events that never fired; uncatalogued ones",
-  synopsis: "[PERIOD] [--event NAME [--values]] [--by day|page] [--page PATH] [--limit N] [--all-hosts]",
+  synopsis: "[PERIOD] [--compare previous|year] [--event NAME [--values]] [--by day|week|month|page] [--page PATH] [--limit N] [--all-hosts]",
   options: [
     ...PERIOD_OPTIONS,
+    COMPARE_OPTION,
     { name: "event", kind: "value", value: "NAME", help: "one event's property names and counts (never values)" },
     { name: "values", kind: "boolean", help: "with --event: the aggregated values of the properties in events.valueProperties" },
-    { name: "by", kind: "value", value: "day|page", help: "day: occurrences per event per day; page: the top pages with their events" },
-    { name: "page", kind: "value", value: "PATH", help: "the events list (or --by day) restricted to one page" },
+    { name: "by", kind: "value", value: "day|week|month|page", help: "day, week, month: occurrences per event per day, ISO week or month; page: the top pages with their events" },
+    { name: "page", kind: "value", value: "PATH", help: "the events list (or a series) restricted to one page, matched exactly" },
     { name: "limit", kind: "value", value: "N", help: "with --by page: pages (default 10, max 50)" },
     ALL_HOSTS,
     ...ACQUISITION_OPTIONS,
@@ -25,10 +27,12 @@ export const events: CommandDef = {
     refusePersonal("--page", o.page);
     if (o.event !== undefined && !isEventName(o.event)) throw usageError("BAD_VALUE", `not an event name: "${o.event}" (1 to 50 characters, no comma, ? or #, not starting with /)`);
     if (args.flags.values && o.event === undefined) throw usageError("MISSING_OPTION", "--values needs --event NAME");
-    if (o.by !== undefined && o.by !== "day" && o.by !== "page") throw usageError("BAD_VALUE", "events --by takes day or page");
+    const series = o.by === "day" || o.by === "week" || o.by === "month";
+    if (o.by !== undefined && !series && o.by !== "page") throw usageError("BAD_VALUE", `events --by takes day, week, month or page (got "${o.by}")`);
+    if (o.by !== undefined) noCompare(args, `events --by ${o.by}`);
     if (o.event !== undefined && (o.by !== undefined || o.page !== undefined)) throw usageError("CONFLICTING_OPTIONS", "--event does not combine with --by or --page");
     if (o.by === "page" && o.page !== undefined) throw usageError("CONFLICTING_OPTIONS", "--by page and --page are exclusive");
-    if (o.page !== undefined && !PATH_STEP.test(o.page)) throw usageError("BAD_VALUE", `--page takes a site path such as /pricing, without a query string or a comma (got "${o.page}")`);
+    pageFilter(o.page);
     if (o.limit !== undefined && o.by !== "page") throw usageError("OPTION_NOT_APPLICABLE", "--limit applies to events --by page only");
     const filter = filterArg(args);
     if (filter && (o.event !== undefined || o.by === "page")) {
@@ -48,8 +52,8 @@ export const events: CommandDef = {
       const data = await harness.eventProperties({ period, hosts, event: o.event });
       return { data, text: renderEventProperties(data), warnings: warn(data) };
     }
-    if (o.by === "day") {
-      const data = await harness.eventSeries({ ...common, ...(o.page !== undefined ? { page: o.page } : {}) });
+    if (series) {
+      const data = await harness.eventSeries({ ...common, unit: o.by as "day" | "week" | "month", ...(o.page !== undefined ? { page: o.page } : {}) });
       return { data, text: renderEventSeries(data), warnings: warn(data) };
     }
     if (o.by === "page") {

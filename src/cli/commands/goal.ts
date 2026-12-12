@@ -1,14 +1,15 @@
 import { usageError } from "../../errors.js";
 import { renderGoal } from "../../report/render.js";
 import type { CommandDef } from "../command.js";
-import { ALL_HOSTS, ACQUISITION_OPTIONS, PERIOD_OPTIONS, filterArg, hostsArg, isEventStep, isPathStep, periodArg, refusePersonal, standardWarnings } from "./common.js";
+import { ALL_HOSTS, ACQUISITION_OPTIONS, COMPARE_OPTION, PERIOD_OPTIONS, filterArg, hostsArg, isEventStep, isPathStep, periodArg, refusePersonal, standardWarnings } from "./common.js";
 
 export const goal: CommandDef = {
   name: "goal",
   summary: "Umami's goal engine: sessions that reached a page or an event, of all sessions, vs the previous period",
-  synopsis: "[PERIOD] (--path PATH | --event NAME) [--all-hosts]",
+  synopsis: "[PERIOD] [--compare previous|year] (--path PATH | --event NAME) [--all-hosts]",
   options: [
     ...PERIOD_OPTIONS,
+    COMPARE_OPTION,
     { name: "path", kind: "value", value: "PATH", help: "a site path; * only as a whole last segment (/blog/*)" },
     { name: "event", kind: "value", value: "NAME", help: "an event name" },
     ALL_HOSTS,

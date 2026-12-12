@@ -51,6 +51,14 @@ const ACQUISITION_FIELDS = Object.freeze(["referrer", "utmSource", "utmMedium", 
 export const PER_HIT_NOTE =
   "Umami matches referrer and UTM filters per hit, not per visit: only the hits that carry the referrer or UTM (normally a visit's landing hits) are selected, so visitors and visits stay right, views are the landing views, and bounce and duration under the filter come from those hits only (a tracker that copies the landing URL onto every hit selects whole visits instead)";
 
+/** What a page filter counts (Umami filters per hit). */
+export const PAGE_NOTE =
+  "Umami matches a page filter per hit: visitors and visits are those with a hit on the page, views are its views, and bounce rate and visit duration come from those hits only";
+
+/** What a page filter does to sources: each hit is credited to the source it carries. */
+export const SOURCES_PAGE_NOTE =
+  "each hit on the page is credited to the source it carries: a visit that reached the page from another page of the site counts as direct and has no referrer domain";
+
 export const CLIENT_SIDE_NOTE =
   "the segment's filters are sent as Umami's own filter parameters (what Umami derives from the segment; the same SQL as the UI, which matches these numbers once filtered to the same hostnames), not as segment=<id>, so the privacy guard sees every filter and the hostname filter stays ANDed";
 
@@ -193,7 +201,7 @@ export function buildScope({ segment = null, direct = [], hosts }: { segment?: S
   let hostnames: Hosts | string = hosts;
   let query: Record<string, string>;
   if (match === "any") {
-    if (direct.length) throw usageError("CONFLICTING_OPTIONS", `the segment "${String(segment?.name)}" matches ANY of its filters across different fields, so it cannot be combined with --referrer / --utm-source / --utm-medium / --utm-campaign (Umami would OR them in)`);
+    if (direct.length) throw usageError("CONFLICTING_OPTIONS", `the segment "${String(segment?.name)}" matches ANY of its filters across different fields, so it cannot be combined with --page / --referrer / --utm-source / --utm-medium / --utm-campaign (Umami would OR them in)`);
     // Umami puts every filter of a request under one match: a hostname filter would be ORed in, so none is sent.
     query = { ...encodeFilters(filters), match: "any" };
     hostnames = "all";
@@ -206,6 +214,7 @@ export function buildScope({ segment = null, direct = [], hosts }: { segment?: S
   }
   if (segment) notes.push(CLIENT_SIDE_NOTE);
   if (filters.some((f) => ACQUISITION_FIELDS.includes(f.name))) notes.push(PER_HIT_NOTE);
+  if (filters.some((f) => f.name === "path")) notes.push(PAGE_NOTE);
   return {
     query,
     hostnames,

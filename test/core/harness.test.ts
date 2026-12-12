@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { caveatsFor, connect } from "../../src/core/harness.js";
+import { caveatsFor, connect, type Harness } from "../../src/core/harness.js";
+import { routed } from "../helpers.js";
 import { loadConfig } from "../../src/config/load.js";
 import type { LoadedConfig } from "../../src/config/types.js";
 import { labFetch, loadLab } from "../lab.js";
@@ -212,4 +213,81 @@ it("does not call a source new when it was outside the previous top 500", async 
   const result = await withMetrics([...full, { x: "returning", y: 3 }]).sources({ by: "utm-source" });
   expect(result.breakdowns[0]?.rows).toMatchObject([{ value: "returning", previous: 3, current: 12, pct: 300 }]);
   await expect(withMetrics(Array(10_000).fill(full[0])).sources({ by: "utm-source" })).rejects.toMatchObject({ code: "UMAMI_PARTIAL_LISTING" });
+});
+
+describe("page-scoped reads, calendar periods and week/month series (0.2.0)", () => {
+  /** Answers every analytics read with an empty aggregate, recording the query each one sent. */
+  const empty = () => routed((u) => {
+    if (u.pathname.endsWith("/stats")) return { status: 200, body: { pageviews: 0, visitors: 0, visits: 0, bounces: 0, totaltime: 0 } };
+    if (u.pathname.endsWith("/metrics")) return { status: 200, body: [] };
+    if (u.pathname.endsWith("/events/series")) return { status: 200, body: [] };
+    return null;
+  });
+  const conn = (f: ReturnType<typeof empty>) => connect({ config: loaded, env: { UMAMI_API_KEY: KEY }, fetch: f.fetch, now: () => lab.now, sleep: async () => {} });
+  const queries = (f: ReturnType<typeof empty>) => f.calls.map((c) => Object.fromEntries(new URL(c.url).searchParams));
+
+  it("--page adds one exact path filter, the parameter a saved path segment sends, and nothing else", async () => {
+    const f = empty();
+    const t = await conn(f).traffic({ page: "/pricing", period: { days: 7 } });
+    expect(t.page).toBe("/pricing");
+    expect(t.filter?.applied).toBe("path is /pricing");
+    for (const q of queries(f)) {
+      expect(q).toMatchObject({ hostname: "eq.www.example.com", path: "eq./pricing" });
+      expect(Object.keys(q).sort()).toEqual(["endAt", "hostname", "path", "startAt"]);
+    }
+    const g = empty();
+    const s = await conn(g).sources({ page: "/pricing", by: "channel", period: { days: 7 } });
+    expect(s.filter?.notes.join(" ")).toContain("counts as direct");
+    for (const q of queries(g)) expect(q).toMatchObject({ path: "eq./pricing", type: "channel" });
+  });
+
+  it("--page combines with a segment and direct filters (ANDed), never replacing a segment's own path filter", async () => {
+    const f = empty();
+    await conn(f).traffic({ page: "/pricing", filter: { referrer: "search.example" }, period: { days: 7 } });
+    expect(queries(f)[0]).toMatchObject({ path: "eq./pricing", referrer: "eq.search.example" });
+  });
+
+  it("a personal-looking page is a privacy refusal and a pattern a usage error, both before any request", async () => {
+    for (const read of [(x: Harness) => x.traffic({ page: "/account/jane.doe@example.com" }), (x: Harness) => x.sources({ page: "/u/0612345678" }), (x: Harness) => x.events({ page: "/account/jane.doe@example.com" })]) {
+      const f = empty();
+      await expect(read(conn(f))).rejects.toMatchObject({ kind: "privacy_guard", exitCode: 5 });
+      expect(f.calls).toEqual([]);
+    }
+    for (const page of ["/blog/*", "/a,b", "pricing", "/p?x=1", "https://example.com/"]) {
+      const f = empty();
+      await expect(conn(f).traffic({ page })).rejects.toMatchObject({ kind: "usage", code: "BAD_VALUE" });
+      await expect(conn(f).eventSeries({ page })).rejects.toMatchObject({ kind: "usage", code: "BAD_VALUE" });
+      expect(f.calls).toEqual([]);
+    }
+  });
+
+  it("by week or month: one /stats per bucket, buckets covering the period exactly", async () => {
+    const f = empty();
+    const t = await conn(f).traffic({ by: "week", period: { month: "last" } });
+    expect(t.unit).toBe("week");
+    const stats = f.calls.filter((c) => c.url.includes("/stats")).map((c) => new URL(c.url).searchParams);
+    // current, previous, then one per week bucket of November 2026 (Paris): 26 Oct … 30 Nov.
+    expect(stats.length).toBe(2 + 6);
+    const buckets = stats.slice(2).map((q) => [Number(q.get("startAt")), Number(q.get("endAt"))] as const);
+    expect(buckets[0]?.[0]).toBe(Number(stats[0]?.get("startAt")));
+    expect(buckets.at(-1)?.[1]).toBe(Number(stats[0]?.get("endAt")));
+    for (let i = 1; i < buckets.length; i++) expect(buckets[i]?.[0]).toBe((buckets[i - 1]?.[1] ?? 0) + 1);
+    expect(t.series?.map((p) => [p.date, p.days, p.partial ?? false])).toEqual([
+      ["2026-10-26", 1, true], ["2026-11-02", 7, false], ["2026-11-09", 7, false], ["2026-11-16", 7, false], ["2026-11-23", 7, false], ["2026-11-30", 1, true],
+    ]);
+    await expect(conn(empty()).traffic({ by: "year" as never })).rejects.toMatchObject({ code: "BAD_VALUE" });
+    const e = await conn(empty()).eventSeries({ unit: "month", period: { days: 60 } });
+    expect(e).toMatchObject({ unit: "month", buckets: ["2026-10-01", "2026-11-01", "2026-12-01"] });
+  });
+
+  it("compare year reaches every reader through the period; answers joined to acquisition keep it", async () => {
+    const f = empty();
+    const t = await conn(f).traffic({ period: { month: "2026-11", compare: "year" } });
+    expect(t.period.compare).toBe("year");
+    expect(t.period.previous).toEqual({ start: "2025-10-31T23:00:00.000Z", end: "2025-11-30T22:59:59.999Z" });
+    expect(Number(queries(f)[1]?.startAt)).toBe(Date.parse("2025-10-31T23:00:00.000Z"));
+    const g = empty();
+    await conn(g).sources({ period: { week: "last", compare: "year" }, by: "channel" });
+    expect(queries(g).map((q) => Number(q.startAt))).toContain(Date.parse("2025-11-30T23:00:00.000Z"));
+  });
 });

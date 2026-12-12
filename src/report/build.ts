@@ -13,6 +13,7 @@ import type { Refusal } from "../core/segments.js";
 import { change, num, rateChange, round, type Change, type RateChange } from "./format.js";
 import { SUPPORTED_UMAMI, compareVersions, docsUrl } from "../version.js";
 import { WITHHELD, nameLooksPersonal } from "../privacy/personal.js";
+import { bucketOf } from "../core/period.js";
 
 export type HostScope = readonly string[] | string;
 export interface PeriodOut {
@@ -21,6 +22,8 @@ export interface PeriodOut {
   previous: { start: string; end: string };
   /** true when the period ends now, mid-day: both sides cover the same elapsed time. */
   partial?: true;
+  /** "year": `previous` is the same span a year earlier (52 weeks for a week). Absent: the span just before. */
+  compare?: "year";
 }
 export interface Finding {
   code: string;
@@ -75,6 +78,24 @@ export interface DayPoint {
   views: number;
   visitors: number;
 }
+/** A point of a series: a day, or (by week or month) a bucket named by its first day. */
+export interface SeriesPoint extends DayPoint {
+  /** By week or month: the bucket's local days inside the period. */
+  days?: number;
+  /** By week or month: distinct visits. */
+  visits?: number;
+  /** By week or month: the period covers only part of the bucket. */
+  partial?: true;
+}
+export type SeriesUnit = "day" | "week" | "month";
+
+/** One /stats per bucket → its point (visitors distinct over the bucket). */
+export function bucketSeries(buckets: readonly { date: string; days: number; partial: boolean; stats: unknown }[]): SeriesPoint[] {
+  return buckets.map((b) => {
+    const s = b.stats as Stats;
+    return { date: b.date, days: b.days, views: num(s?.pageviews), visitors: num(s?.visitors), visits: num(s?.visits), ...(b.partial ? { partial: true as const } : {}) };
+  });
+}
 
 /** /pageviews (unit=day) → [{ date, views, visitors }], one point per day of `days` (zero when Umami has none). */
 export function dailySeries(pageviews: unknown, days?: readonly string[]): DayPoint[] {
@@ -101,13 +122,20 @@ export interface TrafficData {
   hostnames: HostScope;
   meaning: string;
   metrics: { visitors: Change; visits: Change; views: Change; bounceRate: RateChange; avgVisitSeconds: RateChange; viewsPerVisit: RateChange };
-  series?: DayPoint[];
+  /** With `series`: its unit. */
+  unit?: SeriesUnit;
+  series?: SeriesPoint[];
   /** With `series`: the days the period covers only in part (a rolling window's first day, today so far). */
   partialDays?: string[];
+  /** The page the answer is restricted to (`--page`). */
+  page?: string;
   filter?: FilterInfo;
 }
 
-export function buildTraffic({ period, hosts, current, previous, pageviews = null, days, partialDays }: { period: PeriodOut; hosts: HostScope; current: unknown; previous: unknown; pageviews?: unknown; days?: readonly string[]; partialDays?: readonly string[] }): TrafficData {
+export function buildTraffic({ period, hosts, current, previous, pageviews = null, days, partialDays, buckets = null }: {
+  period: PeriodOut; hosts: HostScope; current: unknown; previous: unknown; pageviews?: unknown; days?: readonly string[]; partialDays?: readonly string[];
+  buckets?: { unit: "week" | "month"; buckets: readonly { date: string; days: number; partial: boolean; stats: unknown }[] } | null;
+}): TrafficData {
   const c = trafficMetrics(current as Stats);
   const p = trafficMetrics(previous as Stats);
   return {
@@ -122,7 +150,8 @@ export function buildTraffic({ period, hosts, current, previous, pageviews = nul
       avgVisitSeconds: rateChange(c.avgVisitSeconds, p.avgVisitSeconds, DIGITS.avgVisitSeconds),
       viewsPerVisit: rateChange(c.viewsPerVisit, p.viewsPerVisit, DIGITS.viewsPerVisit),
     },
-    ...(pageviews ? { series: dailySeries(pageviews, days), partialDays: [...(partialDays ?? [])] } : {}),
+    ...(pageviews ? { unit: "day" as const, series: dailySeries(pageviews, days), partialDays: [...(partialDays ?? [])] } : {}),
+    ...(buckets ? { unit: buckets.unit, series: bucketSeries(buckets.buckets), partialDays: [...(partialDays ?? [])] } : {}),
   };
 }
 
@@ -196,6 +225,8 @@ export interface SourcesData {
   hostnames: HostScope;
   meaning: string;
   breakdowns: BreakdownData[];
+  /** The page the answer is restricted to (`--page`). */
+  page?: string;
   filter?: FilterInfo;
 }
 
@@ -319,29 +350,37 @@ export interface EventSeriesData extends EventScope {
   hostnames: HostScope;
   page?: string;
   meaning: string;
+  unit: SeriesUnit;
   days: string[];
+  /** By week or month: each bucket's first day; `counts` follow it. By day, `counts` follow `days`. */
+  buckets?: string[];
   /** The days the period covers only in part (a rolling window's first day, today so far). */
   partialDays: string[];
   events: { name: string; total: number | null; firstDay: string | null; lastDay: string | null; counts: (number | null)[]; withheld?: string }[];
 }
 
 /** /events/series rows ({ x: event, t: day, y: count }) → one row per event with its daily counts over every day of the period. */
-export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null }: { period: PeriodOut; hosts: HostScope; rows: unknown; days: string[]; partialDays?: readonly string[]; tz: string; page?: string | null }): EventSeriesData {
+export function buildEventSeries({ period, hosts, rows, days, partialDays = [], tz, page = null, unit = "day" }: { period: PeriodOut; hosts: HostScope; rows: unknown; days: string[]; partialDays?: readonly string[]; tz: string; page?: string | null; unit?: SeriesUnit }): EventSeriesData {
+  // Occurrences add up: a week or a month is the sum of its days.
+  const keyOf = (d: string): string => bucketOf(d, unit);
+  const keys = [...new Set(days.map(keyOf))];
   const by = new Map<string, Map<string, number>>();
   for (const r of (Array.isArray(rows) ? rows : []) as { x?: unknown; t?: unknown; y?: unknown }[]) {
     if (!r?.x) continue;
     const name = String(r.x);
     const m = by.get(name) ?? new Map<string, number>();
-    m.set(dayOf(r.t), (m.get(dayOf(r.t)) ?? 0) + num(r.y));
+    const k = keyOf(dayOf(r.t));
+    m.set(k, (m.get(k) ?? 0) + num(r.y));
     by.set(name, m);
   }
   const events = [...by.entries()]
     .map(([name, m]) => {
-      const counts = days.map((d) => m.get(d) ?? 0);
-      return { name, total: counts.reduce((a, b) => a + b, 0), firstDay: days.find((d) => m.get(d)) ?? null, lastDay: [...days].reverse().find((d) => m.get(d)) ?? null, counts };
+      const counts = keys.map((d) => m.get(d) ?? 0);
+      return { name, total: counts.reduce((a, b) => a + b, 0), firstDay: keys.find((d) => m.get(d)) ?? null, lastDay: [...keys].reverse().find((d) => m.get(d)) ?? null, counts };
     })
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-  return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per day in ${tz} (not visitors)`, days, partialDays: [...partialDays], events };
+  const per = unit === "day" ? "day" : unit === "week" ? "week (Monday to Sunday)" : "month";
+  return { period, hostnames: hosts, ...(page ? { page } : {}), meaning: `occurrences per ${per} in ${tz} (not visitors)`, unit, days, ...(unit === "day" ? {} : { buckets: keys }), partialDays: [...partialDays], events };
 }
 
 export interface EventsByPageData {

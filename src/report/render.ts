@@ -22,7 +22,11 @@ export function renderTraffic(t: TrafficData, o: { tz?: string } = {}): string {
     rows.push([METRIC_LABEL[k], fmtMetric(k, m.current), fmtMetric(k, m.previous), delta]);
   }
   const out = [`Traffic, ${t.period.label} (${hostsLabel(t.hostnames)})`, table(rows)];
-  if (t.series) {
+  if (t.series && t.unit && t.unit !== "day") {
+    const unit = t.unit;
+    out.push("", `By ${unit === "week" ? "ISO week (from Monday)" : "month"}${o.tz ? ` (${o.tz})` : ""}:`, table([[unit, "days", "visitors", "visits", "views"], ...t.series.map((d) => [d.partial ? `${d.date} (partial)` : d.date, String(d.days ?? ""), String(d.visitors), String(d.visits ?? ""), String(d.views)])]));
+    if (t.series.some((d) => d.partial)) out.push(`· (partial): the period covers only part of that ${unit} (days: its days in the period)`);
+  } else if (t.series) {
     const partial = new Set(t.partialDays ?? []);
     out.push("", `By day${o.tz ? ` (${o.tz})` : ""}:`, table([["date", "views", "visitors"], ...t.series.map((d) => [partial.has(d.date) ? `${d.date} (partial)` : d.date, String(d.views), String(d.visitors)])]));
     if (partial.size) out.push("· (partial): the period covers only part of that day");
@@ -85,7 +89,16 @@ export function renderEventProperties(p: EventPropertiesData): string {
 
 /** Text: one column per day up to 14 days, else per 7-day block from the period's first day (the last may be shorter). */
 export function renderEventSeries(s: EventSeriesData): string {
-  const out = [`Events per ${s.days.length > 14 ? "week" : "day"}, ${s.period.label} (${hostsLabel(s.hostnames)}${s.page ? `, page ${s.page}` : ""}); ${s.meaning}`];
+  if (s.buckets) {
+    const head = `Events per ${s.unit === "week" ? "ISO week" : "month"}, ${s.period.label} (${hostsLabel(s.hostnames)}${s.page ? `, page ${s.page}` : ""}); ${s.meaning}`;
+    if (!s.events.length) return [head, "no events"].join("\n");
+    const few = fewOf(s);
+    const out = [head, table([["event", "total", ...s.buckets], ...s.events.map((e) => [e.name, fmtCount(e.total, few), ...e.counts.map((c) => fmtCount(c, few))])])];
+    out.push(`· each column is the ${s.unit} from its date${s.unit === "week" ? " (a Monday)" : ""}`);
+    if (s.partialDays.length) out.push(`· partial day(s): ${s.partialDays.join(", ")} (the period covers only part of it)`);
+    return out.join("\n");
+  }
+  const out = [`Events per day${s.days.length > 14 ? " (7-day columns)" : ""}, ${s.period.label} (${hostsLabel(s.hostnames)}${s.page ? `, page ${s.page}` : ""}); ${s.meaning}`];
   if (!s.events.length) return [...out, "no events"].join("\n");
   const size = s.days.length > 14 ? 7 : 1;
   const blocks: [number, number][] = [];

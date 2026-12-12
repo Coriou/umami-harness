@@ -21,7 +21,7 @@ import type {
   AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData,
   PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData,
 } from "../report/build.js";
-import { BREAKDOWNS, isBreakdown } from "../report/build.js";
+import { BREAKDOWNS, isBreakdown, type SeriesUnit } from "../report/build.js";
 import { readCatalogue } from "./catalogue/index.js";
 import { periodOf, wholePastDays, type PeriodInput, type ResolvedPeriod } from "./period.js";
 import {
@@ -29,6 +29,29 @@ import {
   readPrivacy, readRealtime, readSegmentCandidates, readSegmentList, readSegments, readSources, readStatus, readTraffic, type WebsiteContext,
 } from "./readers.js";
 import { OPERATORS, buildScope, directFilters, pickSegment, type DirectFilter, type Hosts, type Scope } from "./segments.js";
+import type { SegmentFilter } from "../privacy/guard.js";
+import { PATH_STEP } from "../privacy/rules.js";
+
+/** The unit of a series: `traffic --by`, `events --by`. */
+export type { SeriesUnit };
+const SERIES_UNITS: readonly string[] = ["day", "week", "month"];
+
+/**
+ * A page a read is restricted to (`--page`): one literal site path. Umami's filter matches it exactly, so a `*` would
+ * match nothing; it is refused rather than answered with zeroes.
+ */
+export function pageFilter(page: string | undefined): SegmentFilter[] {
+  if (page === undefined) return [];
+  refusePersonal("--page", page);
+  if (typeof page !== "string" || !PATH_STEP.test(page) || page.includes("*")) {
+    throw usageError("BAD_VALUE", `--page takes one site path such as /pricing: no query string, comma or * (got "${String(page)}")`);
+  }
+  return [{ name: "path", operator: "eq", value: page }];
+}
+const seriesUnit = (u: unknown): SeriesUnit => {
+  if (!SERIES_UNITS.includes(String(u))) throw usageError("BAD_VALUE", `a series is by day, week or month (got "${String(u)}")`);
+  return u as SeriesUnit;
+};
 
 export type Filter = DirectFilter & { segment?: string };
 export type HostChoice = "production" | "all";
@@ -88,13 +111,14 @@ export interface Harness {
   readonly config: LoadedConfig;
   status(): Promise<StatusData>;
   segments(): Promise<SegmentsData>;
-  traffic(o?: Common & { byDay?: boolean; filter?: Filter }): Promise<TrafficData>;
+  /** `by` adds a series (day, week or month); `byDay: true` is `by: "day"`. `page`: one site path. */
+  traffic(o?: Common & { by?: SeriesUnit; byDay?: boolean; page?: string; filter?: Filter }): Promise<TrafficData>;
   pages(o?: Common & { kind?: "path" | "entry" | "exit"; limit?: number; filter?: Filter }): Promise<PagesData>;
-  sources(o?: Common & { by?: Breakdown; limit?: number; filter?: Filter }): Promise<SourcesData>;
+  sources(o?: Common & { by?: Breakdown; limit?: number; page?: string; filter?: Filter }): Promise<SourcesData>;
   events(o?: Common & { page?: string; filter?: Filter }): Promise<EventsData>;
   eventProperties(o: Common & { event: string }): Promise<EventPropertiesData>;
   eventValues(o: Common & { event: string }): Promise<EventValuesData>;
-  eventSeries(o?: Common & { page?: string; filter?: Filter }): Promise<EventSeriesData>;
+  eventSeries(o?: Common & { unit?: SeriesUnit; page?: string; filter?: Filter }): Promise<EventSeriesData>;
   eventsByPage(o?: Common & { limit?: number }): Promise<EventsByPageData>;
   funnel(o?: Common & { name?: string; filter?: Filter }): Promise<FunnelData>;
   orderedFunnel(o?: Common & { name?: string; steps?: string[]; windowMinutes?: number; filter?: Filter }): Promise<OrderedFunnelData>;
@@ -189,11 +213,12 @@ export function connect(o: ConnectOptions = {}): Harness {
     if (typeof out.meaning === "string") out.meaning = out.meaning.replace(/; never by source$/, "; restricted by the filter above").replace(/; aggregate, never by source\)/, "; aggregate, restricted by the filter above)");
     return { ...out, ...(out.filter ? { filter: { ...out.filter, privacy: flag(true) } } : {}), privacy: flag(true) };
   };
-  const scopeOf = async (f: Filter | undefined, hosts: Hosts): Promise<Scope | null> => {
-    if (!given(f).length || !f) return null;
-    const direct = directFilters(f); // checked before any request
+  const scopeOf = async (f: Filter | undefined, hosts: Hosts, page?: string): Promise<Scope | null> => {
+    const onPage = pageFilter(page);
+    if (!given(f).length && !onPage.length) return null;
+    const direct = [...onPage, ...(f && given(f).length ? directFilters(f) : [])]; // checked before any request
     let segment: ReturnType<typeof pickSegment> | null = null;
-    if (f.segment !== undefined) {
+    if (f?.segment !== undefined) {
       const ref = f.segment;
       let { segments, searched } = await readSegmentCandidates(theClient(), ref);
       const want = ref.trim().toLowerCase();
@@ -281,9 +306,11 @@ export function connect(o: ConnectOptions = {}): Harness {
     },
     async traffic(x = {}) {
       enabled("traffic");
+      const by = x.by !== undefined ? seriesUnit(x.by) : x.byDay ? "day" : null;
       const p = period(x.period);
       const hosts = hostsOf(x.hosts);
-      return withFlag(await readTraffic(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), byDay: x.byDay ?? false, tz: w.timezone }));
+      const data = withFlag(await readTraffic(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts, x.page), by, tz: w.timezone }));
+      return x.page !== undefined ? { ...data, page: x.page } : data;
     },
     async pages(x = {}) {
       enabled("pages");
@@ -298,12 +325,14 @@ export function connect(o: ConnectOptions = {}): Harness {
       if (x.by != null) checkBreakdown(x.by as string); // the library's callers are not type-checked at run time
       const p = period(x.period);
       const hosts = hostsOf(x.hosts);
-      return withFlag(await readSources(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts), by: x.by ?? null, limit: x.limit ?? 10 }));
+      const data = withFlag(await readSources(theClient(), { period: p, hosts, scope: await scopeOf(x.filter, hosts, x.page), by: x.by ?? null, limit: x.limit ?? 10 }));
+      return x.page !== undefined ? { ...data, page: x.page } : data;
     },
     async events(x = {}) {
       enabled("events");
       const filter = x.filter && { ...x.filter };
       noAcquisition("events", filter, x.page !== undefined ? "--page" : undefined);
+      pageFilter(x.page);
       const p = joinedPeriod(x.period, filter);
       const hosts = hostsOf(x.hosts);
       const cat = await readCatalogue(w.events.catalogue, loaded.root);
@@ -322,9 +351,11 @@ export function connect(o: ConnectOptions = {}): Harness {
     async eventSeries(x = {}) {
       enabled("events");
       const filter = x.filter && { ...x.filter };
-      noAcquisition("events --by day", filter, x.page !== undefined ? "--page" : undefined);
+      const unit = x.unit !== undefined ? seriesUnit(x.unit) : "day";
+      noAcquisition(`events --by ${unit}`, filter, x.page !== undefined ? "--page" : undefined);
+      pageFilter(x.page);
       const hosts = hostsOf(x.hosts);
-      return affected(await readEventSeries(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await joinedScopeOf(filter, hosts), tz: w.timezone, page: x.page ?? null }));
+      return affected(await readEventSeries(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await joinedScopeOf(filter, hosts), tz: w.timezone, page: x.page ?? null, unit }));
     },
     async eventsByPage(x = {}) {
       enabled("events");
