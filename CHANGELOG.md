@@ -4,9 +4,9 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
 commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
 
-## [0.1.0] - 2026-12-11
+## [0.1.0] - 2026-12-12
 
-Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
+Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
 
 ### Added
 
@@ -16,6 +16,12 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1).
   `privacy`.
 - The `strict` privacy profile (default): a request guard as data (23 rules, each with refused reproductions and a
   mutation test), a response sanitizer, value and journey withholding, segments applied only on allowed fields.
+- One personal-value rule on every label the harness prints (paths, titles, referrers, UTM and event values,
+  journey steps, attribution channels, segment values; event, property and host names by its name form): e-mail
+  addresses and phone numbers, plain or percent-encoded, and long opaque ids (UUIDs, hashes, long numbers, random
+  tokens such as cuids, ULIDs and nanoids) become `(withheld)`, their counts kept, and are refused as flag values.
+  Ordinary slugs, dates, versions, IP addresses, preview hostnames, and product or campaign ids named as such pass.
+  docs/privacy.md lists the rule, its measured rates and its known casualties.
 - The opt-in `attribution` profile: Umami's attribution report (`attribution`), referrer and UTM filters on event
   answers, small-count suppression (`privacy.minCount`), enabled only in the config with an exact acknowledgement
   sentence and flagged in every output.

@@ -10,6 +10,22 @@ describe("version", () => {
     expect(HARNESS_VERSION).toBe(pkg.version);
   });
 
+  it("every place that names the release agrees: README's install URLs, the schema's $id, the CHANGELOG, the docs", async () => {
+    const read = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    const { RELEASE_URL } = await import("../src/onboarding/package-json.js");
+    const v = HARNESS_VERSION;
+    // the release workflow packs package.json's name and version: `pnpm pack` names it <name>-<version>.tgz
+    const pkg = JSON.parse(read("package.json")) as { name: string };
+    expect(RELEASE_URL()).toBe(`https://github.com/Coriou/umami-harness/releases/download/v${v}/${pkg.name}-${v}.tgz`);
+    const readme = read("README.md");
+    expect(readme).toContain(RELEASE_URL());
+    for (const m of readme.matchAll(/releases\/download\/(v[^/]+)\/umami-harness-([^\s)`]+)\.tgz/g)) expect([m[1], m[2]]).toEqual([`v${v}`, v]);
+    expect((JSON.parse(read("schema/config.schema.json")) as { $id: string }).$id).toBe(`https://raw.githubusercontent.com/Coriou/umami-harness/v${v}/schema/config.schema.json`);
+    expect(read("docs/configuration.md")).toContain(`umami-harness/v${v}/schema/config.schema.json`);
+    expect(read("CHANGELOG.md")).toMatch(new RegExp(`^## \\[${v.replace(/\./g, "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`, "m"));
+    expect(read("CHANGELOG.md")).toContain(`[${v}]: https://github.com/Coriou/umami-harness/releases/tag/v${v}`);
+  });
+
   it("the --version line names the floor and the tested versions", () => {
     expect(versionLine()).toBe(`umami-harness ${HARNESS_VERSION} (Umami 3.4.0+, tested 3.4.0, 3.4.1, 3.5.1)`);
   });
