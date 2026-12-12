@@ -3,7 +3,7 @@
 [![CI](https://github.com/Coriou/umami-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Coriou/umami-harness/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Coriou/umami-harness)](https://github.com/Coriou/umami-harness/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/Coriou/umami-harness/blob/main/LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js)](https://nodejs.org/)
 
 **The agent-friendly way to read [Umami](https://umami.is).** A zero-dependency CLI and library that gives AI agents
 (Claude Code, Cursor, Codex, …) and you fast, accurate, aggregate-only access to a project's Umami stats, private by
@@ -26,8 +26,8 @@ construction.
 | **0.1.0** | 3.4.0, 3.4.1, 3.5.1 | 3.4.0 | supported, unverified |
 
 Tested on self-hosted Umami with PostgreSQL. Umami Cloud runs ClickHouse, whose queries differ: treat Cloud numbers as
-unverified until a Cloud test exists. The harness has its own version number: it does **not** follow Umami's. The floor is 3.4.0 because self-hosted API keys
-and the website-scoped report endpoints first appear there. Umami Cloud is built from Umami's docs and API client, with
+unverified until a Cloud test exists. The harness has its own version number: it does **not** follow Umami's.
+The floor is 3.4.0 because self-hosted API keys and the website-scoped report endpoints first appear there. Umami Cloud is built from Umami's docs and API client, with
 no live test yet. `status` and `doctor` print the Umami version they find and warn when it is outside the tested range.
 Details: [Versioning](#versioning-and-compatibility), [`docs/umami-api-verified.md`](docs/umami-api-verified.md).
 
