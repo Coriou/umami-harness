@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
 commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
 
+## [0.2.1] - 2026-12-12
+
+Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
+
+### Fixed
+
+- **Paths: `*` as a whole segment, in any position.** 0.2.0 took `*` only as the whole last segment, so
+  `*/pricing` (one goal or funnel step for every locale) was refused. Goal, ordered funnel (`--steps` and config
+  funnels), journey and attribution steps now take `*` as any whole segment: `*/watches/x`, `/fr/*/pricing`,
+  `/blog/*`. Each literal segment must then match a whole segment of the path, so the count cannot be used to
+  reconstruct a withheld value character by character; a `*` inside a segment (`/acc*`, `/a*b/c`) stays a usage
+  error, and every literal segment is still checked for personal values. A path with a `*` takes no `_` and no
+  `%XX`: Umami 3.4 turns a leading or trailing `*` into an unescaped SQL `LIKE`, where `_` matches any one
+  character. A leading `*` counts exactly what 0.1.0 counted. Umami 3.4 honours a `*` only at the start or the end;
+  there a middle `*` matches only a literal `*` (no match).
+- **dotenv in a worktree.** A config's `dotenv` (or the file its symlink points to) inside any checkout of the
+  project's Git repository, the main checkout or a worktree, counts as inside the project: a worktree's `.env`
+  linked to the main checkout's works without `--dotenv`. A file outside every checkout is still
+  `DOTENV_OUTSIDE_PROJECT`.
+- **`doctor` never aborts on a dotenv problem.** A dotenv file it may not or cannot read (outside the project, a
+  directory) fails the `dotenv.ignored` check with the fix, and the other checks run with the credentials from the
+  environment (0.2.0 exited 3 with the config error).
+
 ## [0.2.0] - 2026-12-12
 
 Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.
@@ -26,6 +49,7 @@ Install the new tarball (the `v0.2.0` URL in the [README](README.md#quick-start)
   Change `delta` and `pct` are no longer rounded, and `bounceRate.pct` is always `null` (a relative change of a rate
   misleads: read `delta`, in points of the 0..1 rate). `traffic --by day` lists every day of the period (zeros
   included). The text of `events --by day` over more than 14 days is headed "Events per day (7-day columns)".
+  `segments` lists saved segments by name, then id (Umami lists them in no defined order; 0.1.0 kept its order).
 - **Library types.** Counts an answer may withhold (event reports under attribution) are `number | null`, and so are
   a rate's `current` and `previous`.
 - **Library config.** `connect({ config })` takes the object `loadConfig()` returned, unmodified: a copy
@@ -129,5 +153,6 @@ Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or n
 - Umami older than 3.4.0.
 - ClickHouse-specific behaviour (same API, untested).
 
+[0.2.1]: https://github.com/Coriou/umami-harness/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Coriou/umami-harness/releases/tag/v0.1.0
