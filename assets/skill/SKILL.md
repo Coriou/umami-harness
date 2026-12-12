@@ -52,7 +52,7 @@ Select a website for a report with `--website KEY`. Doctor and provisioning cove
 | Segments saved in the Umami UI; a segment's or a referrer's traffic | `segments`; `traffic\|pages\|sources --segment NAME` (or `--referrer D`, `--utm-source V`, `--utm-medium V`, `--utm-campaign V`) |
 
 `PERIOD` is `--days N` (the last N days to now), `--from YYYY-MM-DD --to YYYY-MM-DD` (inclusive),
-`--week last|YYYY-Www` (ISO, Monday to Sunday) or `--month last|YYYY-MM`, in the website's timezone. Reports compare
+`--week last|this|YYYY-Www` (ISO, Monday to Sunday) or `--month last|this|YYYY-MM`, in the website's timezone. Reports compare
 with the span just before; `--compare year` compares with the same days a year earlier. Without a period: the
 website's `defaultDays` (28 unless configured). `privacy` defaults to the whole data range. Do the date arithmetic
 with these options, not by hand.

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/):
 commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the library's exports are the public contract.
 
+## [Unreleased]
+
+### Added
+
+- **`--week this` and `--month this`.** The current ISO week or calendar month (in the website's timezone), so
+  "this week against last week" needs no ISO week number worked out first. Like `2026-W50`, it runs to now and is
+  compared with the same elapsed time.
+
 ## [0.2.1] - 2026-12-12
 
 Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.

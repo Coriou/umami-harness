@@ -128,8 +128,8 @@ describe("usage checks before any request", () => {
     await usage(["traffic", "--page", "/blog/*"], /--page takes one site path/);
     await usage(["traffic", "--page", "/a,b"], /--page takes one site path/);
     await usage(["sources", "--page", "pricing"], /--page takes one site path/);
-    await usage(["traffic", "--week", "2026-W60"], /--week takes last or an ISO week/);
-    await usage(["traffic", "--month", "11/2026"], /--month takes last or a month/);
+    await usage(["traffic", "--week", "2026-W60"], /--week takes last, this or an ISO week/);
+    await usage(["traffic", "--month", "11/2026"], /--month takes last, this or a month/);
     await usage(["traffic", "--week", "last", "--days", "7"], /give one of --days/);
     await usage(["traffic", "--compare", "lastyear"], /--compare takes previous or year/);
     await usage(["events", "--by", "day", "--compare", "year"], /--compare does not apply to events --by day/);

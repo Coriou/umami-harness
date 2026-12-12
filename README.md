@@ -67,8 +67,8 @@ Upgrading from 0.1.0: install the v0.2.1 tarball and read the 0.2.0
 
 **Paths in steps** (goal, funnel, journeys, attribution): a `*` only as the whole first or last segment (`*/pricing`, `/blog/*`, `*/pricing/*`); a path with a `*` takes no `_` or `%XX`, a path without one takes both.
 
-**Periods.** `--days N` (rolling, default 28), `--from YYYY-MM-DD --to YYYY-MM-DD`, `--week last|2026-W49` (ISO,
-Monday to Sunday) or `--month last|2026-11`, in the website's timezone. Reports compare with the span just before;
+**Periods.** `--days N` (rolling, default 28), `--from YYYY-MM-DD --to YYYY-MM-DD`, `--week last|this|2026-W49` (ISO,
+Monday to Sunday) or `--month last|this|2026-11`, in the website's timezone. Reports compare with the span just before;
 `--compare year` compares with the same days a year earlier (52 weeks for a week). A period that includes today
 runs to now and is compared with the same elapsed time.
 

@@ -234,6 +234,17 @@ describe("calendar periods: --week, --month, --compare year", () => {
     expect(resolvePeriod({ month: "2026-12", compare: "year", now: NOW, tz: P }).label).toBe("month 2026-12, 2026-12-01 → 2026-12-31 (Europe/Paris), to 2026-12-08 12:00, compared with 2025-12-01 → 2025-12-08 12:00 (a year earlier)");
   });
 
+  it("--week this and --month this name the current week and month (no ISO week number to work out)", () => {
+    expect(resolvePeriod({ week: "this", now: NOW, tz: P })).toEqual(resolvePeriod({ week: "2026-W50", now: NOW, tz: P }));
+    expect(resolvePeriod({ month: "this", now: NOW, tz: P })).toEqual(resolvePeriod({ month: "2026-12", now: NOW, tz: P }));
+    expect(resolvePeriod({ week: "this", compare: "year", now: NOW, tz: P })).toEqual(resolvePeriod({ week: "2026-W50", compare: "year", now: NOW, tz: P }));
+    // Monday 00:30 in Paris is still Sunday in UTC: "this" follows the website's timezone.
+    const monday = Date.parse("2026-12-06T23:30:00Z");
+    expect(resolvePeriod({ week: "this", now: monday, tz: P }).label).toContain("week 2026-W50, 2026-12-07");
+    expect(() => resolvePeriod({ week: "current", now: NOW, tz: P })).toThrow("--week takes last, this or an ISO week");
+    expect(() => resolvePeriod({ month: "now", now: NOW, tz: P })).toThrow("--month takes last, this or a month");
+  });
+
   it("--month last and YYYY-MM: whole calendar months, compared with the whole month before", () => {
     const p = resolvePeriod({ month: "last", now: NOW, tz: P });
     expect(p.current).toEqual({ startAt: startOfDay("2026-11-01", P), endAt: startOfDay("2026-12-01", P) - 1 });
@@ -272,7 +283,7 @@ describe("calendar periods: --week, --month, --compare year", () => {
     bad(() => resolvePeriod({ week: "2026-W00", now: NOW, tz: P }), "--week takes");
     bad(() => resolvePeriod({ week: "2026-49", now: NOW, tz: P }), "--week takes");
     bad(() => resolvePeriod({ week: "2026-W51", now: NOW, tz: P }), "--week 2026-W51 starts after today (2026-12-08, Europe/Paris)");
-    bad(() => resolvePeriod({ month: "2026-13", now: NOW, tz: P }), "--month takes last or a month such as 2026-11");
+    bad(() => resolvePeriod({ month: "2026-13", now: NOW, tz: P }), "--month takes last, this or a month such as 2026-11");
     bad(() => resolvePeriod({ month: "2027-01", now: NOW, tz: P }), "--month 2027-01 starts after today");
     bad(() => resolvePeriod({ month: "2026-11", compare: "week" as never, now: NOW, tz: P }), "--compare takes previous or year");
     expect(() => periodOf({ week: "2026-W53" }, { now: NOW, tz: P, defaultDays: 28 })).toThrow("starts after today");
