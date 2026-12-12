@@ -679,7 +679,8 @@ export function buildPrivacy(o: {
   if (sessionProperties.length) {
     findings.push({ code: "session_properties", severity: "attention", message: `session properties are being stored: ${sessionProperties.map((p) => `${String(p.propertyName)} (${num(p.total)})`).join(", ")}`, suggestion: hint(`session data comes from identify(): remove it, then ${PURGE}`) });
   }
-  const bad = o.eventProperties.filter((r) => isIdentifierLike(r.propertyName));
+  // A property NAME withheld as personal (an e-mail address as a name) is worse than one named like an identifier.
+  const bad = o.eventProperties.filter((r) => r.propertyName === WITHHELD || isIdentifierLike(r.propertyName));
   if (bad.length) {
     findings.push({ code: "identifier_event_properties", severity: "attention", message: `event properties named like identifiers: ${bad.map((r) => `${String(r.eventName)}.${String(r.propertyName)} (${num(r.total)})`).join(", ")}`, suggestion: hint(`stop sending them; ${PURGE}`) });
   }

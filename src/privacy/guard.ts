@@ -160,7 +160,7 @@ export function sanitizeSegment(s: unknown, segmentFields: readonly string[] = S
       sessionPropertyFilters: list(p.sessionPropertyFilters).map((f) => ({ propertyName: String(f.propertyName), operator: String(f.operator), value: WITHHELD })),
       ...(p.match ? { match: String(p.match) } : {}),
       ...(p.dateRange ? { dateRange: String(p.dateRange) } : {}),
-      ...(action ? { action: { type: String(action.type), value: action.type === "path" || action.type === "event" ? String(action.value) : WITHHELD } } : {}),
+      ...(action ? { action: { type: String(action.type), value: action.type === "path" && !looksPersonal(action.value) ? String(action.value) : action.type === "event" && !nameLooksPersonal(action.value) ? String(action.value) : WITHHELD } } : {}),
     },
   };
 }
@@ -221,13 +221,20 @@ export function sanitizeAttribution(body: unknown, min: number = MIN_COUNT): San
   return { dimensions, total: { pageviews: floor(t.pageviews), visitors: floor(t.visitors), visits: floor(t.visits) }, minCount: min };
 }
 
-/** An object of { key: count } with personal-looking keys merged into one WITHHELD key (realtime's urls and referrers). */
+/** An object of { key: count } with personal-looking keys merged into one WITHHELD key (realtime's urls, referrers and countries). */
 function withholdKeys(o: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(o)) {
     if (!looksPersonal(k)) out[k] = v;
     else out[WITHHELD] = (Number(out[WITHHELD]) || 0) + (Number(v) || 0);
   }
+  return out;
+}
+
+/** A row with the named fields (the site's naming: event, property names) withheld when they hold an e-mail address or a phone number. */
+function withholdNames(r: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const out = { ...r };
+  for (const k of keys) if (Object.hasOwn(out, k) && nameLooksPersonal(out[k])) out[k] = WITHHELD;
   return out;
 }
 
@@ -245,7 +252,7 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
   if (path === "/api/config") return { present: true };
   if (/^\/api\/realtime\//.test(path)) {
     const b = pick(body, ["countries", "urls", "referrers", "series", "totals", "timestamp"]);
-    return { ...b, ...(isObj(b.urls) ? { urls: withholdKeys(b.urls) } : {}), ...(isObj(b.referrers) ? { referrers: withholdKeys(b.referrers) } : {}) };
+    return { ...b, ...(isObj(b.urls) ? { urls: withholdKeys(b.urls) } : {}), ...(isObj(b.referrers) ? { referrers: withholdKeys(b.referrers) } : {}), ...(isObj(b.countries) ? { countries: withholdKeys(b.countries) } : {}) };
   }
   if (path === "/api/me") {
     const b = isObj(body) ? body : {};
@@ -273,12 +280,14 @@ export function sanitizeResponse(path: string, body: unknown, o: SanitizeOptions
       return { value: looksPersonal(row.value) ? WITHHELD : (row.value ?? null), total: row.total ?? 0 };
     });
   }
-  if (/\/event-data\/events$/.test(path)) return asList(body).map((r) => pick(r, ["eventName", "propertyName", "dataType", "total"]));
+  // Event and property names are the site's naming: withheld only when they hold an e-mail address or a phone number.
+  if (/\/event-data\/events$/.test(path)) return asList(body).map((r) => withholdNames(pick(r, ["eventName", "propertyName", "dataType", "total"]), ["eventName", "propertyName"]));
+  if (/\/events\/series$/.test(path)) return asList(body).map((r) => (isObj(r) ? withholdNames(r, ["x"]) : r));
   if (/\/goals\/stats$/.test(path)) return pick(body, ["num", "total"]);
   if (/^\/api\/websites\/[^/]+\/attribution$/.test(path)) return sanitizeAttribution(body, Math.max(MIN_COUNT, o.minCount ?? MIN_COUNT));
   if (/\/funnels\/stats$/.test(path)) return asList(body).map((r) => pick(r, ["type", "value", "visitors", "previous", "dropped", "dropoff", "remaining"]));
   if (/\/journeys$/.test(path)) return sanitizeJourneys(body, Math.max(JOURNEY_MIN_VISITS, o.journeyMinVisits ?? JOURNEY_MIN_VISITS));
-  if (/\/session-data\/properties$/.test(path)) return asList(body).map((r) => pick(r, ["propertyName", "total"]));
+  if (/\/session-data\/properties$/.test(path)) return asList(body).map((r) => withholdNames(pick(r, ["propertyName", "total"]), ["propertyName"]));
   if (path === "/api/auth/login") {
     const b = isObj(body) ? body : {};
     return b.requiresTwoFactor ? { requiresTwoFactor: true } : { token: b.token, user: pick(b.user, ["username", "role"]) };

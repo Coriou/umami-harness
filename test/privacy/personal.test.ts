@@ -104,3 +104,16 @@ describe("sanitizeResponse keeps the legitimate corpus whole", () => {
     expect(out.every((r) => r.x === "(withheld)")).toBe(true);
   });
 });
+
+describe("sanitizeResponse withholds the site's names that hold an e-mail address or a phone number", () => {
+  const W = "11111111-2222-4333-8444-555555555555";
+  it("in /events/series rows (events --by day), merged by the report into one (withheld) row", () => {
+    const body = [{ x: "signup_jane@example.com", t: "2026-12-01T00:00:00Z", y: 3 }, { x: "lead +33612345678", t: "2026-12-01T00:00:00Z", y: 1 }, { x: "checkout_step_2_payment_complete", t: "2026-12-01T00:00:00Z", y: 2 }];
+    expect(sanitizeResponse(`/api/websites/${W}/events/series`, body)).toEqual([{ ...body[0], x: "(withheld)" }, { ...body[1], x: "(withheld)" }, body[2]]);
+  });
+  it("in event-data and session-data property names, and in realtime's countries", () => {
+    expect(sanitizeResponse(`/api/websites/${W}/event-data/events`, [{ eventName: "jane@example.com", propertyName: "plan", dataType: 1, total: 2 }, { eventName: "signup", propertyName: "06 12 34 56 78", dataType: 1, total: 1 }])).toEqual([{ eventName: "(withheld)", propertyName: "plan", dataType: 1, total: 2 }, { eventName: "signup", propertyName: "(withheld)", dataType: 1, total: 1 }]);
+    expect(sanitizeResponse(`/api/websites/${W}/session-data/properties`, [{ propertyName: "jane@example.com", total: 2 }, { propertyName: "company", total: 1 }])).toEqual([{ propertyName: "(withheld)", total: 2 }, { propertyName: "company", total: 1 }]);
+    expect((sanitizeResponse(`/api/realtime/${W}`, { countries: { FR: 2, "jane@example.com": 1 } }) as { countries: unknown }).countries).toEqual({ FR: 2, "(withheld)": 1 });
+  });
+});
