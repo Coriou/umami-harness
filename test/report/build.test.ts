@@ -23,6 +23,7 @@ describe("numbers and formatting", () => {
     expect(fmtPoints(-0.273)).toBe("-27.3 pt");
     expect(fmtDuration(30)).toBe("30 s");
     expect(fmtDuration(125)).toBe("2 min 05 s");
+    expect(fmtDuration(119.9)).toBe("2 min 00 s");
     expect(table([])).toBe("");
     expect(table([["a", "bb"], ["ccc", "d"]])).toBe("a    bb\nccc  d");
     expect(hostsLabel("all")).toBe("all hostnames");

@@ -5,6 +5,6 @@ step               sessions  of step 1  dropped
 path:/             100       100%       -
 path:/signup       27        27%        73
 event:signup_done  0         0%         27
-· sessions that did each step after the previous ones, within 60 minutes of the previous step (Umami's funnel engine; aggregate, never by source)
+· Sessions completing each step in order within 60 minutes of the previous step. On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.
 --- stderr
 

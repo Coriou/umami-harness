@@ -77,6 +77,6 @@ date        views  visitors
 2026-12-09  10     5
 2026-12-10  10     6
 
-· visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade
+· Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.
 --- stderr
 

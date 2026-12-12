@@ -43,7 +43,7 @@
     "name": null,
     "ordered": true,
     "windowMinutes": 60,
-    "meaning": "sessions that did each step after the previous ones, within 60 minutes of the previous step (Umami's funnel engine; aggregate, restricted by the filter above)",
+    "meaning": "Sessions completing each step in order within 60 minutes of the previous step. On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.",
     "steps": [
       {
         "label": "path:/",

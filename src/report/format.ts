@@ -29,7 +29,10 @@ export const fmtPct = (p: number | null | undefined, current: unknown): string =
 export const fmtDelta = (d: number): string => `${d > 0 ? "+" : ""}${Number.isInteger(d) ? d : d.toFixed(2)}`;
 /** A difference of two rates (0..1) in percentage points: "-27.3 pt". */
 export const fmtPoints = (d: number): string => `${d > 0 ? "+" : ""}${(d * 100).toFixed(1)} pt`;
-export const fmtDuration = (s: number): string => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s` : `${Math.round(s)} s`);
+export function fmtDuration(seconds: number): string {
+  const s = Math.round(seconds);
+  return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`;
+}
 
 /** Left-aligned columns from rows of strings. */
 export function table(rows: readonly (readonly unknown[])[], { gap = "  " } = {}): string {

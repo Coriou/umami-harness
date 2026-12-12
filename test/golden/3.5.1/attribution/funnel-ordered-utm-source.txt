@@ -8,7 +8,7 @@ Ordered funnel, 2026-11-13 → 2026-12-10 (Europe/Paris; whole past days, as eve
 step           sessions  of step 1  dropped
 path:/         <15       -          -
 path:/pricing  0         -          <15
-· sessions that did each step after the previous ones, within 60 minutes of the previous step (Umami's funnel engine; aggregate, restricted by the filter above)
+· Sessions completing each step in order within 60 minutes of the previous step. On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.
 · 2 count(s) withheld: restricted by how visitors arrived: every count from 1 to 14 is withheld (null, "<15"), with what derives from it; totals are kept
 --- stderr
 

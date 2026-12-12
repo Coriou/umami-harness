@@ -83,14 +83,9 @@ export function dailySeries(pageviews: unknown): DayPoint[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/**
- * What the traffic numbers mean, measured on identical data sent to 3.4.1 and 3.5.1 labs and read in Umami's
- * getWebsiteStats SQL: both count a visit only when it holds a pageview, and a bounce as a one-pageview visit
- * without a custom event; a visit's span runs over its pageviews only on 3.4.x under a hostname filter, and over
- * every event, custom ones included, on 3.5.x.
- */
+/** PostgreSQL applies event filters differently between the two tested versions. */
 export const TRAFFIC_MEANING =
-  "visitors = Umami's anonymous visitor hash (rotates monthly); visits = distinct visits with at least one pageview; bounce = a visit of one pageview and no custom event (the same on 3.4.x and 3.5.x); visit duration = first to last event of a visit: on 3.5.x custom events count, on 3.4.x (with a hostname filter) pageviews only, so do not compare durations across that upgrade";
+  "Visitors count distinct Umami sessions. Visits require a pageview. A bounce is a one-pageview visit without a qualifying custom event. With filters, Umami 3.4.x and 3.5.x can count different bounces and visit durations.";
 
 export interface TrafficData {
   period: PeriodOut;
@@ -437,7 +432,7 @@ export function buildOrderedFunnel({ period, hosts, name = null, steps, windowMi
     name,
     ordered: true,
     windowMinutes,
-    meaning: `sessions that did each step after the previous ones, within ${windowMinutes} minutes of the previous step (Umami's funnel engine; aggregate, never by source)`,
+    meaning: `Sessions completing each step in order within ${windowMinutes} minutes of the previous step. On PostgreSQL, hostname and audience filters apply to the first step only. A path can match a custom event in 3.4.x and requires a pageview in 3.5.1.`,
     steps: steps.map((label, i) => {
       const r = list[i] ?? {};
       const visitors = num(r.visitors);
