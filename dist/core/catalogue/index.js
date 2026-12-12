@@ -47,9 +47,9 @@ const checkNames = (names, where) => {
     const dup = names.filter((n) => (seen.has(n) ? true : (seen.add(n), false)));
     if (dup.length)
         throw new Error(`${where} lists ${[...new Set(dup)].map((d) => `"${d}"`).join(", ")} more than once`);
-    // An e-mail-shaped name would be withheld from every answer, then look like an event that never fired.
+    // A name holding an e-mail address or a phone number would be withheld from every answer, then look like an event that never fired.
     if (names.some(nameLooksPersonal))
-        throw new Error(`${where} holds an event name that looks like an e-mail address (it would be withheld from every answer)`);
+        throw new Error(`${where} holds an event name that holds an e-mail address or a phone number (it would be withheld from every answer)`);
     return names;
 };
 /** Read the catalogue the config names (paths relative to the project root). */

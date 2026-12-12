@@ -43,9 +43,12 @@ function ignoreRegex(pattern) {
 }
 /**
  * git's own answer, `git check-ignore -q --no-index` (read-only; every ignore source: .gitignore files,
- * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here.
+ * info/exclude, core.excludesFile), or null when git is not on PATH or cannot answer here. Never on Windows: there
+ * a bare `git` resolves in the current directory (the project, which could commit a git.exe) before PATH.
  */
-function gitCheckIgnore(file, top) {
+function gitCheckIgnore(file, top, platform) {
+    if (platform === "win32")
+        return null;
     if (!existsSync(join(top, ".git")))
         return null; // not a checkout: nothing for git to say
     try {
@@ -74,10 +77,10 @@ function lastMatch(text, rel) {
 /**
  * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a
  * model: `.git/info/exclude`, then each .gitignore from the top down to the file's directory (a later match wins).
- * The model does not read core.excludesFile. `git: false` forces the model (tests).
+ * The model does not read core.excludesFile. `git: false` forces the model (tests); so does Windows.
  */
 export function isGitIgnored(file, top, o = {}) {
-    const viaGit = o.git === false ? null : gitCheckIgnore(file, top);
+    const viaGit = o.git === false ? null : gitCheckIgnore(file, top, o.platform ?? process.platform);
     if (viaGit !== null)
         return viaGit;
     let ignored = lastMatch(gitInfoExclude(top), relative(top, file).split(sep).join("/")) ?? false;
@@ -382,6 +385,8 @@ export async function runDoctor(o) {
             skip("data.arriving", "not readable", key);
             continue;
         }
+        // The project's tracker hint ends every fix that points at the tracker tag.
+        const hint = w.fixHints.tracker ? `; ${w.fixHints.tracker}` : "";
         // website.hostnames
         const since = { startAt: o.now - 30 * DAY, endAt: o.now };
         try {
@@ -395,10 +400,10 @@ export async function runDoctor(o) {
                 add({ id: "website.hostnames", status: "warn", website: key, message: `no hostnames configured: every hostname counts${seen.length ? `; seen in 30 days: ${list(seen)}` : ""}`, fix: `set websites.${key}.hostnames to the production hostname(s)${seen[0] ? `, e.g. ["${seen[0].host}"]` : ""}` });
             }
             else if (silent.length) {
-                add({ id: "website.hostnames", status: "warn", website: key, message: `${silent.join(", ")} sent no visitor in 30 days${seen.length ? ` (seen: ${list(seen)})` : ""}`, fix: `check websites.${key}.hostnames (the exact hostname, www or not) and the tracker tag on that site` });
+                add({ id: "website.hostnames", status: "warn", website: key, message: `${silent.join(", ")} sent no visitor in 30 days${seen.length ? ` (seen: ${list(seen)})` : ""}`, fix: `check websites.${key}.hostnames (the exact hostname, www or not) and the tracker tag on that site${hint}` });
             }
             else if (others.length) {
-                add({ id: "website.hostnames", status: "warn", website: key, message: `other hostnames send to this website: ${list(others)} (not counted)`, fix: `add data-domains="${w.hostnames.join(",")}" to the tracker tag so only production sends, or add a hostname to websites.${key}.hostnames` });
+                add({ id: "website.hostnames", status: "warn", website: key, message: `other hostnames send to this website: ${list(others)} (not counted)`, fix: `add data-domains="${w.hostnames.join(",")}" to the tracker tag so only production sends, or add a hostname to websites.${key}.hostnames${hint}` });
             }
             else {
                 add({ id: "website.hostnames", status: "pass", website: key, message: `${w.hostnames.join(", ")} (and nothing else) sent visitors in 30 days` });
@@ -408,7 +413,6 @@ export async function runDoctor(o) {
             add({ id: "website.hostnames", status: "warn", website: key, message: `could not list hostnames: ${firstLine(e)}` });
         }
         // data.arriving
-        const hint = w.fixHints.tracker ? `; ${w.fixHints.tracker}` : "";
         const last = range?.endDate ? Date.parse(range.endDate) : NaN;
         const hours = Number.isFinite(last) ? Math.round(((o.now - last) / 3_600_000) * 10) / 10 : null;
         if (hours === null) {

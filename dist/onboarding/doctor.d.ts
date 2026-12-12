@@ -36,10 +36,11 @@ export interface DoctorOptions {
 /**
  * Whether `file` is git-ignored in the checkout at `top`. Asks git (`git check-ignore`) when it can; without git, a
  * model: `.git/info/exclude`, then each .gitignore from the top down to the file's directory (a later match wins).
- * The model does not read core.excludesFile. `git: false` forces the model (tests).
+ * The model does not read core.excludesFile. `git: false` forces the model (tests); so does Windows.
  */
 export declare function isGitIgnored(file: string, top: string, o?: {
     git?: boolean;
+    platform?: string;
 }): boolean;
 /**
  * How a file that holds a credential could reach git: null when it cannot (outside a repository, or ignored and

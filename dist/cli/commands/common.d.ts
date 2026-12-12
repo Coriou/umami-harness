@@ -21,7 +21,7 @@ export declare function standardWarnings(h: Harness, command: string, data: unkn
 /**
  * A flag value that reads as one person's data (an e-mail address, a phone number, a long id) is a privacy refusal,
  * exit 5, like every other one; the value is not echoed. `name`: an event name, which the site chose, so only an
- * e-mail address is refused (a digit, a date or a long name is ordinary naming).
+ * e-mail address or a phone number is refused (a digit, a date, a long number or a long name is ordinary naming).
  */
 export declare function refusePersonal(flag: string, value: string | undefined, kind?: "value" | "name"): void;
 export declare const exclusive: (args: ParsedArgs, a: string, b: string) => void;
