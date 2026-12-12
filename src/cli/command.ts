@@ -27,6 +27,8 @@ export interface BaseContext {
   prompt?: Prompt | undefined;
   /** Every registered command (doctor and help use the list). */
   commands: readonly CommandDef[];
+  /** --timeout: the total time one request may take, in ms. */
+  timeoutMs?: number;
 }
 
 export interface CommandContext extends BaseContext {

@@ -141,7 +141,8 @@ describe("the JSON envelope", () => {
     const r = await cli(["traffic", "--json"]);
     expect(r.err).toBe("");
     const e = r.json();
-    expect(e).toMatchObject({ schema: "umami-harness.v1", ok: true, command: "traffic", umami: { flavor: "self-hosted", baseUrl: "https://lab.invalid", version: null }, website: { key: "shop" }, privacy: { profile: "strict", widened: false, affected: false, unlocked: [] } });
+    // The detected version rides with every read answer (GLOBAL-B S5).
+    expect(e).toMatchObject({ schema: "umami-harness.v1", ok: true, command: "traffic", umami: { flavor: "self-hosted", baseUrl: "https://lab.invalid", version: { value: "3.5.1", source: "telemetry" } }, website: { key: "shop" }, privacy: { profile: "strict", widened: false, affected: false, unlocked: [] } });
   });
 
   it("status carries umami.version", async () => {
@@ -221,6 +222,17 @@ describe("config and credentials", () => {
     expect(r.code).toBe(5);
     expect(r.err).toContain("realtime is disabled by privacy.disabledCommands");
     expect(r.urls).toEqual([]);
+  });
+});
+
+describe("hints run as printed in the install mode used (GLOBAL-C S3)", () => {
+  const fixOf = async (env: Record<string, string>) => (await cli(["traffic", "--bogus", "--json"], { deps: { env: { UMAMI_API_KEY: KEY, ...env } } })).json().error.fix;
+  it("names the package script, the pinned npx form, or the bare command", async () => {
+    expect(await fixOf({ npm_lifecycle_event: "umami", npm_lifecycle_script: "umami-harness" })).toBe("npm run --silent umami -- help traffic");
+    expect(await fixOf({ npm_command: "exec" })).toMatch(/^npx --yes --package=https:\/\/github\.com\/Coriou\/umami-harness\/releases\/download\/v[\d.]+\/umami-harness-[\d.]+\.tgz -- umami-harness help traffic$/);
+    expect(await fixOf({})).toBe("umami-harness help traffic");
+    // A script that is not the harness's leaves the bare name.
+    expect(await fixOf({ npm_lifecycle_event: "test", npm_lifecycle_script: "vitest run" })).toBe("umami-harness help traffic");
   });
 });
 

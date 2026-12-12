@@ -15,6 +15,7 @@ import { nameFamilies, type NameFamilies } from "../privacy/names.js";
 import { MIN_COUNT, PROFILES, type Profile, type ProfileName } from "../privacy/profiles.js";
 import { refusePersonal } from "../privacy/personal.js";
 import { suppressSmallCounts } from "../privacy/suppress.js";
+import { detectVersion, type UmamiVersion } from "../client/detect.js";
 import type {
   AttributionData, Breakdown, EventPropertiesData, EventSeriesData, EventsByPageData, EventsData, EventValuesData, FunnelData, GoalData, JourneysData, OrderedFunnelData,
   PagesData, PrivacyData, RealtimeData, SegmentsData, SourcesData, StatusData, TrafficData,
@@ -65,6 +66,12 @@ export interface ConnectOptions {
   now?: () => number;
   log?: (line: string) => void;
   sleep?: (ms: number) => Promise<void>;
+  /** The total time one request may take, retries included (default 30000); past it: network/TIMEOUT, exit 7. */
+  timeoutMs?: number;
+  /** Tries per request on a network error or an overloaded instance (default 4; 1 = never retry). */
+  maxTries?: number;
+  /** Cancels every request in flight and to come: network/ABORTED. */
+  signal?: AbortSignal;
 }
 
 interface Common {
@@ -100,6 +107,8 @@ export interface Harness {
   privacyFlag(affected?: boolean): PrivacyFlag;
   /** The credential's user (GET /api/me): throws auth/CREDENTIAL_REFUSED when the credential is refused. */
   whoami(): Promise<{ username: string | null; role: string | null; isAdmin: boolean }>;
+  /** The instance's Umami version (detected once per connection: telemetry script, then probes); never throws. */
+  umamiVersion(): Promise<UmamiVersion>;
 }
 
 /** The options that restrict traffic by how visitors arrived, as the CLI names them. */
@@ -111,6 +120,8 @@ const contextOf = (key: string, w: WebsiteConfig): WebsiteContext => ({ key, id:
 
 export function connect(o: ConnectOptions = {}): Harness {
   const env = o.env ?? processEnv();
+  if (o.timeoutMs !== undefined && !(Number.isSafeInteger(o.timeoutMs) && o.timeoutMs >= 1 && o.timeoutMs <= 600_000)) throw usageError("BAD_VALUE", "timeoutMs is a whole number of milliseconds, from 1 to 600000");
+  if (o.maxTries !== undefined && !(Number.isSafeInteger(o.maxTries) && o.maxTries >= 1 && o.maxTries <= 10)) throw usageError("BAD_VALUE", "maxTries is a whole number from 1 to 10");
   const loaded: LoadedConfig = o.config
     ? checkedSnapshot(o.config)
     : loadConfig({ ...(o.cwd ? { cwd: o.cwd } : {}), ...(o.configPath ? { configPath: o.configPath } : {}), env });
@@ -135,8 +146,12 @@ export function connect(o: ConnectOptions = {}): Harness {
       baseUrl, flavor: cloud ? "cloud" : "self-hosted", websiteId: w.id, auth, profile, valueProperties: w.events.valueProperties, names,
       journeyMinVisits: config.privacy.journeyMinVisits, minCount, env, log,
       ...(o.fetch ? { fetch: o.fetch } : {}), ...(o.sleep ? { sleep: o.sleep } : {}), ...(o.now ? { now: o.now } : {}),
+      ...(o.timeoutMs !== undefined ? { timeoutMs: o.timeoutMs } : {}), ...(o.maxTries !== undefined ? { maxTries: o.maxTries } : {}), ...(o.signal ? { signal: o.signal } : {}),
     }));
   const now = (): number => (o.now ?? Date.now)();
+  let version: Promise<UmamiVersion> | null = null;
+  const umamiVersion = (): Promise<UmamiVersion> =>
+    (version ??= detectVersion(theClient(), { now }).catch((): UmamiVersion => ({ value: "unknown", source: "unknown" })));
 
   const flag = (affected = false): PrivacyFlag => ({ profile: profileName, widened: profileName !== "strict", affected, unlocked: [...profile.unlocked], config: loaded.display });
   const enabled = (command: string): void => {
@@ -237,6 +252,7 @@ export function connect(o: ConnectOptions = {}): Harness {
     instance: Object.freeze({ flavor: cloud ? ("cloud" as const) : ("self-hosted" as const), baseUrl }),
     config: loaded,
     privacyFlag: flag,
+    umamiVersion,
     async whoami() {
       const me = (await theClient().get("/api/me")) as { user?: { username?: string; role?: string; isAdmin?: boolean } } | null;
       return { username: me?.user?.username ?? null, role: me?.user?.role ?? null, isAdmin: Boolean(me?.user?.isAdmin) };

@@ -21,6 +21,7 @@ export const GLOBAL_OPTIONS: readonly OptionSpec[] = Object.freeze([
   { name: "config", kind: "value", value: "PATH", help: "the config file (default: umami-harness.config.json, found from the current directory up)" },
   { name: "website", kind: "value", value: "KEY", help: "the configured website to read (default: defaultWebsite or the only one)" },
   { name: "dotenv", kind: "value", value: "PATH", help: "read credentials from this file instead of the config's dotenv" },
+  { name: "timeout", kind: "value", value: "SECONDS", help: "the most one request may take, retries included (default 30); past it: exit 7, TIMEOUT" },
   { name: "help", kind: "boolean", help: "show help; nothing runs" },
 ]);
 
@@ -28,6 +29,7 @@ export function globalsFor(command: string | null): readonly OptionSpec[] {
   return GLOBAL_OPTIONS.filter(({ name, kind }) => {
     if (kind === "boolean") return true;
     if (command === "init" || command === "install-skill") return false;
+    if (name === "timeout") return command !== "provision";
     return name !== "website" || (command !== "provision" && command !== "doctor");
   });
 }

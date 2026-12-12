@@ -40,7 +40,9 @@ With a strict project, `events --utm-source newsletter --json` exits 5 before co
 ```
 
 - `umami`, `website` and `privacy` can be null without a loaded configuration.
-- `umami.version` is an object with `value` and `source` when detected by `status` or `doctor`. Otherwise it is null.
+- `umami.version` is `{ value, source }` on every answer that reached Umami: `3.5.1` from the telemetry script, or a
+  probe range (`>=3.5.0`, `3.4.x`) when telemetry is off. It is null on a refusal (nothing was sent) or when the version
+  cannot be told.
 - `privacy.affected` means this answer used an [opt-in capability](privacy.md).
 - Check `warnings` even on success. Explicit configuration and retry notices appear there.
 
@@ -71,7 +73,7 @@ With a strict project, `events --utm-source newsletter --json` exits 5 before co
 | `auth` | `CREDENTIAL_MISSING`, `CREDENTIAL_MALFORMED`, `CREDENTIAL_REFUSED`, `TWO_FACTOR_REQUIRED`, `WEBSITE_NOT_READABLE` (the credential works, but its user cannot view the website), `NOT_ADMIN` (provision: the admin login is not an admin) |
 | `privacy_guard` | `PER_VISITOR_REFUSED` (a per-visitor command such as `sessions`), `BREAKDOWN_REFUSED` (`sources --by city`), `PERSONAL_VALUE` (a flag value that reads as one person's data, never echoed), `ENDPOINT_REFUSED`, `PARAM_REFUSED`, `EVENTS_WITH_ACQUISITION`, `FILTER_LIST_REFUSED` (attribution: a list or a negation on an answer joined to acquisition), `VALUES_NOT_ALLOWED`, `IDENTIFIER_NAME`, `SEGMENT_REFUSED`, `PROFILE_REQUIRED`, `COMMAND_DISABLED`, `ADMIN_REFUSED` (provision's own allow-list) |
 | `upstream` | `UMAMI_ERROR`, `UMAMI_NOT_JSON` (an HTML page, not Umami: check `instance.url`), `UMAMI_CONTRACT`, `UMAMI_VERSION_UNSUPPORTED`, `UMAMI_PARTIAL_LISTING` |
-| `network` | `UNREACHABLE`, `TIMEOUT`, `TLS`, `REDIRECT_REFUSED` |
+| `network` | `UNREACHABLE`, `TIMEOUT` (one request took longer than `--timeout`, 30 s by default, tries included; library: `connect({ timeoutMs })`), `ABORTED` (the library caller's `signal` cancelled it), `TLS`, `REDIRECT_REFUSED` |
 | `findings` | `FINDINGS` |
 
 ## Warnings
@@ -158,7 +160,7 @@ Under the attribution profile, an answer restricted by acquisition may hold `nul
 | `realtime` | `{ hostnames, activeVisitors: { count, window, scope }, last30Minutes: { meaning, totals: { views, visitors, events, countries }, topUrls, topReferrers, topCountries } }` |
 | `privacy` | `{ period: { scope, label, current }, hostnames: "all", complete, checks: { identifiedUsers: { count, capped }, sessionProperties, identifierEventProperties, acquisitionEventProperties, recorderEnabled, nonProductionHostnames }, findings }` |
 | `attribution` | `{ period, hostnames, conversion: { type, value }, model, meaning, total: { occurrences, visitors, visits }, dimensions: [{ key, label, rows: [{ name, sessions }] }], minCount, privacy }` (a `total` under `minCount` is null; when the merged `(fewer than N each)` row sums under it, the smallest row shown is merged in, or, with none, that row's `sessions` and the totals are null) |
-| `doctor` | `{ config, checks: [{ id, status: "pass" \| "warn" \| "fail" \| "skip", message, fix?, website? }], summary: { pass, warn, fail, skip } }` |
+| `doctor` | `{ config, checks: [{ id, status: "pass" \| "info" \| "warn" \| "fail" \| "skip", message, fix?, website? }], summary: { pass, info, warn, fail, skip } }` (`info`: nothing to do, such as a version hidden by telemetry being off) |
 | `init` | `{ root, config, detected: [{ kind, value, source }], website: { key, id, name, hostnames, timezone, source }, instance, credential: { variable, source }, run, files: [{ path, action, note? }], warnings, next, doctor }` |
 | `install-skill` | `{ root, target, run, file: { path, action } }` |
 | `provision agent` / `check` | `{ mode, admin, agent, team, websites, steps: [{ id, status, … }], transfers, shares, key, writes?, readBack? }` (never a password, a token or a whole key: `key.prefix` is Umami's public 14-character prefix) |

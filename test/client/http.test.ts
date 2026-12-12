@@ -86,6 +86,32 @@ describe("transport", () => {
     expect(logs).toHaveLength(3);
   });
 
+  it("bounds each request by one total deadline, retries included, and honours a caller's AbortSignal (GLOBAL-B S6)", async () => {
+    // An instance that accepts the connection and never answers: the fetch only ends when its signal aborts.
+    const hang: typeof fetch = (_u, init) => new Promise((_, reject) => {
+      if (init?.signal?.aborted) reject(init.signal.reason);
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+    let calls = 0;
+    const counting: typeof fetch = (u, init) => (calls++, hang(u, init));
+    const t0 = Date.now();
+    const e = await err(client(counting, { timeoutMs: 300 }).heartbeat());
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(e).toMatchObject({ kind: "network", code: "TIMEOUT" });
+    expect(e.message).toMatch(/timed out after 300 ms/);
+    expect(calls).toBe(1); // a timeout spent the whole budget: never retried
+    // A 503 then silence: the retry gets only what is left of the budget.
+    let n = 0;
+    const slow: typeof fetch = (u, init) => (n++ === 0 ? Promise.resolve(new Response("{}", { status: 503 })) : hang(u, init));
+    const t1 = Date.now();
+    expect(await err(client(slow, { timeoutMs: 400 }).heartbeat())).toMatchObject({ code: "TIMEOUT" });
+    expect(Date.now() - t1).toBeLessThan(2000);
+    const ac = new AbortController();
+    const pending = err(client(hang, { signal: ac.signal }).heartbeat());
+    ac.abort();
+    expect(await pending).toMatchObject({ kind: "network", code: "ABORTED" });
+  });
+
   it("gives up after MAX_TRIES with the count, and names a timeout, a refused TLS certificate and an unreachable host", async () => {
     const o = scripted([1, 2, 3, 4].map(() => ({ status: 503 })));
     const oe = await err(client(o.fetch).website("/active"));
@@ -103,7 +129,7 @@ describe("transport", () => {
     const te = await err(client(t.fetch, { maxTries: 2, timeoutMs: 50 }).heartbeat());
     expect(te).toMatchObject({ kind: "network", code: "TIMEOUT" });
     expect(te.message).toMatch(/timed out after 50 ms/);
-    expect(te.fix).toMatch(/cannot reach http:\/\/lab.invalid/);
+    expect(te.fix).toMatch(/http:\/\/lab.invalid did not answer in time.*--timeout SECONDS/);
     const tls = scripted([Object.assign(new TypeError("fetch failed"), { cause: { code: "CERT_HAS_EXPIRED" } })]);
     const tlse = await err(client(tls.fetch).heartbeat());
     expect(tlse).toMatchObject({ kind: "network", code: "TLS" });
