@@ -140,7 +140,7 @@ export function renderEventValues(r: EventValuesData): string {
   if (!r.properties.length) out.push(noData(r.occurrences));
   for (const p of r.properties) {
     out.push("", `${p.name}  (${p.count} sent)`);
-    if (p.values) out.push(p.values.length ? table(p.values.map((v) => [`  ${v.value}`, String(v.count)])) : "  no values");
+    if (p.values) out.push(p.values.length ? table(p.values.map((v) => [`  ${v.value === "" ? "(empty)" : v.value}`, String(v.count)])) : "  no values");
     else out.push(`  values withheld: ${p.withheld}`);
   }
   out.push("", `· ${r.meaning}`);

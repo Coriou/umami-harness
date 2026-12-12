@@ -18,6 +18,11 @@ commands, flags, the JSON envelope `umami-harness.v1`, exit codes and the librar
   period, custom events included, so its "all sessions" can be higher than the visitors `traffic` reports for the
   same period (sessions with a pageview). The `meaning` line now says so.
 
+### Fixed
+
+- **`events --values` prints `(empty)` for an empty-string value** instead of a row with a blank label. The JSON
+  keeps `"value": ""`.
+
 ## [0.2.1] - 2026-12-12
 
 Verified against Umami 3.5.1 (tested 3.4.0, 3.4.1, 3.5.1). Needs Node.js 22 or newer.

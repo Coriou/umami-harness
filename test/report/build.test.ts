@@ -4,7 +4,7 @@ import {
   dailySeries, trafficMetrics, withHint, type StatusInput,
 } from "../../src/report/build.js";
 import { change, fmtDelta, fmtDuration, fmtPct, fmtPoints, hostsLabel, num, table } from "../../src/report/format.js";
-import { renderEventProperties, renderEvents, renderPrivacy, renderRealtime, renderStatus, renderTraffic } from "../../src/report/render.js";
+import { renderEventProperties, renderEventValues, renderEvents, renderPrivacy, renderRealtime, renderStatus, renderTraffic } from "../../src/report/render.js";
 
 const period = { label: "last 28 day(s)", current: { start: "a", end: "b" }, previous: { start: "c", end: "d" } };
 const RULES = { known: [{ name: "share_click", reason: "shared button" }], legacy: [{ prefix: "old_", reason: "retired" }, { name: "gone", reason: "renamed" }] };
@@ -269,5 +269,15 @@ describe("goal", () => {
     expect(g.sessions.current).toBe(108);
     expect(g.meaning).toMatch(/all sessions with any event in the period \(a pageview or a custom event\)/);
     expect(g.meaning).toMatch(/can exceed the visitors of traffic/);
+  });
+});
+
+describe("event values", () => {
+  it("names an empty-string value instead of printing a blank row; the JSON keeps the value itself", () => {
+    const r = buildEventValues({ period, hosts: "all", event: "outbound", occurrences: { current: 12, previous: 0 }, properties: [{ name: "placement", count: 12, values: [{ value: "", total: 8 }, { value: "hero", total: 4 }] }] });
+    expect(r.properties[0]?.values?.[0]).toEqual({ value: "", count: 8 });
+    const text = renderEventValues(r);
+    expect(text).toMatch(/^ {2}\(empty\) +8$/m);
+    expect(text).not.toMatch(/^ +8$/m);
   });
 });
