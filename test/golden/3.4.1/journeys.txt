@@ -2,8 +2,8 @@ exit: 0
 --- stdout
 Journeys (first 4 hits), last 28 day(s), to 2026-12-11 20:30 (Europe/Paris) (www.example.com)
 visits  sequence
-27      / → /pricing → pricing_view → /signup
 27      / → /blog/hello → video_play
+27      / → /pricing → pricing_view → /signup
 27      /pricing → plan_select → /checkout → checkout_start
 18      / → /docs
 14      / → newsletter_subscribe

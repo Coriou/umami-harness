@@ -46,9 +46,9 @@
       {
         "items": [
           "/",
-          "/pricing",
-          "pricing_view",
-          "/signup",
+          "/blog/hello",
+          "video_play",
+          null,
           null
         ],
         "count": 27
@@ -56,9 +56,9 @@
       {
         "items": [
           "/",
-          "/blog/hello",
-          "video_play",
-          null,
+          "/pricing",
+          "pricing_view",
+          "/signup",
           null
         ],
         "count": 27

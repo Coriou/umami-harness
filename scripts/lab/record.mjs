@@ -8,7 +8,7 @@
  *   node scripts/lab/record.mjs --lab <seed output file> [--now ISO]
  *
  * The fixture is a pure function of the seed's --now and this --now: what Umami generates on its own clock (ids of
- * the user, key, team and segments; createdAt / updatedAt; realtime's timestamp; the order of segment listings and of tied metrics rows) is
+ * the user, key, team and segments; createdAt / updatedAt; realtime's timestamp; the order of segment listings and of tied metrics and journeys rows) is
  * normalised, so re-recording a fresh lab of the same
  * version reproduces the committed file byte for byte (`git diff --exit-code test/fixtures`).
  *
@@ -78,6 +78,8 @@ const recordingFetch = async (url, init = {}) => {
   // Ties: Umami sorts /metrics by y and /metrics/expanded by visitors, visits; equal rows come in any order.
   if (path.endsWith("/metrics") && Array.isArray(body)) body = [...body].sort((a, b) => Number(b?.y) - Number(a?.y) || cmp(a?.x, b?.x));
   if (path.endsWith("/metrics/expanded") && Array.isArray(body)) body = [...body].sort((a, b) => Number(b?.visitors) - Number(a?.visitors) || Number(b?.visits) - Number(a?.visits) || cmp(a?.name, b?.name));
+  // Journeys: Umami sorts by count only.
+  if (path.endsWith("/journeys") && Array.isArray(body)) body = [...body].sort((a, b) => Number(b?.count) - Number(a?.count) || cmp(JSON.stringify(a?.items), JSON.stringify(b?.items)));
   responses[fixtureKey(init.method ?? "GET", String(url), NOW)] = { status: res.status, body };
   return new Response(text, { status: res.status, headers: res.headers });
 };
