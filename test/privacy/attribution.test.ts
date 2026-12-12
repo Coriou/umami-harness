@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeAttribution, sanitizeResponse, fewerThan } from "../../src/privacy/guard.js";
+import { sanitizeAttribution, sanitizeResponse, fewerThan, withNextSmallest } from "../../src/privacy/guard.js";
 import { WITHHELD } from "../../src/privacy/personal.js";
 import { ATTRIBUTION, ATTRIBUTION_DELTAS, EVENT_ACQUISITION_FILTERS, PROFILES, STRICT } from "../../src/privacy/profiles.js";
 import { suppressSmallCounts } from "../../src/privacy/suppress.js";
@@ -38,8 +38,8 @@ describe("sanitizeAttribution", () => {
       sessions: [{ id: "leak" }],
       total: { pageviews: "20", visitors: 12, visits: 13 },
     }, 5);
-    // the merged row sums 3, itself under the floor: withheld (null), like a total under it
-    expect(s.dimensions.referrer).toEqual([{ name: "search.example", value: 9 }, { name: fewerThan(5), value: null }]);
+    // the merged row sums 3, under the floor: the smallest row shown joins it, so 12 - 9 cannot be derived
+    expect(s.dimensions.referrer).toEqual([{ name: withNextSmallest(5), value: 12 }]);
     expect(sanitizeAttribution({ referrer: [{ name: "a", value: 3 }, { name: "b", value: 4 }] }, 5).dimensions.referrer).toEqual([{ name: fewerThan(5), value: 7 }]);
     expect(s.dimensions.utm_source).toEqual([{ name: WITHHELD, value: 7 }, { name: "news", value: 6 }]);
     expect(s.dimensions.paidAds).toEqual([]);
@@ -49,6 +49,20 @@ describe("sanitizeAttribution", () => {
     expect(sanitizeAttribution(null).total).toEqual({ pageviews: 0, visitors: 0, visits: 0 });
     // A total under the floor is withheld like any small count.
     expect(sanitizeAttribution({ total: { pageviews: 14, visitors: 3, visits: 15 } }, 15).total).toEqual({ pageviews: null, visitors: null, visits: 15 });
+  });
+
+  it("never lets a withheld row be derived from the total and the rows shown (GLOBAL-A S1)", () => {
+    // alpha 6, beta 2: total 8 - 6 would give beta. The smallest row shown is merged in, so the remainder is a sum of two.
+    const s = sanitizeAttribution({ utm_source: [{ name: "alpha", value: 6 }, { name: "beta", value: 2 }], total: { pageviews: 9, visitors: 8, visits: 8 } }, 5);
+    expect(s.dimensions.utm_source).toEqual([{ name: withNextSmallest(5), value: 8 }]);
+    const t = sanitizeAttribution({ utm_source: [{ name: "alpha", value: 9 }, { name: "gamma", value: 6 }, { name: "beta", value: 2 }], total: { pageviews: 20, visitors: 17, visits: 17 } }, 5);
+    expect(t.dimensions.utm_source).toEqual([{ name: "alpha", value: 9 }, { name: withNextSmallest(5), value: 8 }]);
+    // A merged row at or over the floor is shown as is: the remainder is that sum, of two or more rows.
+    expect(sanitizeAttribution({ utm_source: [{ name: "alpha", value: 6 }, { name: "a", value: 3 }, { name: "b", value: 4 }] }, 5).dimensions.utm_source).toEqual([{ name: "alpha", value: 6 }, { name: fewerThan(5), value: 7 }]);
+    // No row to merge: the totals are withheld instead.
+    const u = sanitizeAttribution({ utm_source: [{ name: "beta", value: 2 }], total: { pageviews: 9, visitors: 8, visits: 8 } }, 5);
+    expect(u.dimensions.utm_source).toEqual([{ name: fewerThan(5), value: null }]);
+    expect(u.total).toEqual({ pageviews: null, visitors: null, visits: null });
   });
 
   it("through sanitizeResponse, the floor is the package's or the project's, whichever is higher", () => {

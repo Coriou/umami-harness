@@ -26,7 +26,7 @@ import {
   readAttribution, readEventProperties, readEvents, readEventSeries, readEventsByPage, readEventValues, readFunnel, readGoal, readJourneys, readOrderedFunnel, readPages,
   readPrivacy, readRealtime, readSegmentCandidates, readSegmentList, readSegments, readSources, readStatus, readTraffic, type WebsiteContext,
 } from "./readers.js";
-import { buildScope, directFilters, pickSegment, type DirectFilter, type Hosts, type Scope } from "./segments.js";
+import { OPERATORS, buildScope, directFilters, pickSegment, type DirectFilter, type Hosts, type Scope } from "./segments.js";
 
 export type Filter = DirectFilter & { segment?: string };
 export type HostChoice = "production" | "all";
@@ -194,6 +194,30 @@ export function connect(o: ConnectOptions = {}): Harness {
     }
     return buildScope({ segment, direct, hosts });
   };
+  /**
+   * The scope of an answer joined to acquisition (attribution profile). One value per filter, equals only: a list
+   * (`--utm-source alpha,beta`) or a negation (a segment's "is not" / "does not contain") would let a suppressed
+   * count be derived by subtracting two answers that are each over the floor.
+   */
+  const joinedScopeOf = async (f: Filter | undefined, hosts: Hosts): Promise<Scope | null> => {
+    const listRefused = (what: string): HarnessError => new HarnessError({
+      kind: "privacy_guard", code: "FILTER_LIST_REFUSED",
+      message: `${what} on an answer joined to how visitors arrived: subtracting such answers would reveal the small counts they withhold`,
+      fix: "a refusal is the answer: filter on one value at a time",
+    });
+    const values = (v: string | readonly string[] | undefined): string[] => (v === undefined ? [] : (Array.isArray(v) ? v : String(v).split(",")).map((x) => String(x).trim()).filter(Boolean));
+    for (const k of ["referrer", "utmSource", "utmMedium", "utmCampaign"] as const) {
+      if (values(f?.[k]).length > 1) throw listRefused(`${FILTER_OPTIONS[k]} with more than one value`);
+    }
+    const scope = await scopeOf(f, hosts);
+    const seg = scope?.description.segment;
+    if (seg) {
+      if (seg.match === "any" && seg.filters.length > 1) throw listRefused(`the segment "${String(seg.name)}", which matches any of several filters,`);
+      const bad = seg.filters.find((x) => x.operator !== "eq" || x.value.includes(","));
+      if (bad) throw listRefused(`the segment "${String(seg.name)}" (its ${bad.name} filter is "${OPERATORS[bad.operator] ?? bad.operator}" or a list)`);
+    }
+    return scope;
+  };
   const withFlag = <T extends { filter?: object }>(data: T): T => (data.filter ? { ...data, filter: { ...data.filter, privacy: flag(false) } } : data);
   const funnelOf = (name: string | undefined) => {
     const keys = Object.keys(w.funnels);
@@ -266,7 +290,7 @@ export function connect(o: ConnectOptions = {}): Harness {
       const p = joinedPeriod(x.period, filter);
       const hosts = hostsOf(x.hosts);
       const cat = await readCatalogue(w.events.catalogue, loaded.root);
-      return affected(await readEvents(theClient(), { period: p, hosts, scope: await scopeOf(filter, hosts), catalogue: cat.names, catalogueKind: cat.kind, rules: w.events, page: x.page ?? null }));
+      return affected(await readEvents(theClient(), { period: p, hosts, scope: await joinedScopeOf(filter, hosts), catalogue: cat.names, catalogueKind: cat.kind, rules: w.events, page: x.page ?? null }));
     },
     async eventProperties(x) {
       enabled("events");
@@ -283,7 +307,7 @@ export function connect(o: ConnectOptions = {}): Harness {
       const filter = x.filter && { ...x.filter };
       noAcquisition("events --by day", filter, x.page !== undefined ? "--page" : undefined);
       const hosts = hostsOf(x.hosts);
-      return affected(await readEventSeries(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await scopeOf(filter, hosts), tz: w.timezone, page: x.page ?? null }));
+      return affected(await readEventSeries(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await joinedScopeOf(filter, hosts), tz: w.timezone, page: x.page ?? null }));
     },
     async eventsByPage(x = {}) {
       enabled("events");
@@ -297,7 +321,7 @@ export function connect(o: ConnectOptions = {}): Harness {
       if (!funnel.aggregate) throw usageError("MISSING_OPTION", `the funnel "${k}" has no aggregate form (only ordered): pass --ordered`);
       const p = joinedPeriod(x.period, filter);
       const hosts = hostsOf(x.hosts);
-      return affected(await readFunnel(theClient(), { period: p, hosts, scope: await scopeOf(filter, hosts), funnel: { label: funnel.label, ...funnel.aggregate } }));
+      return affected(await readFunnel(theClient(), { period: p, hosts, scope: await joinedScopeOf(filter, hosts), funnel: { label: funnel.label, ...funnel.aggregate } }));
     },
     async orderedFunnel(x = {}) {
       enabled("funnel");
@@ -314,21 +338,21 @@ export function connect(o: ConnectOptions = {}): Harness {
         name = funnel.label;
       }
       const hosts = hostsOf(x.hosts);
-      return affected(await readOrderedFunnel(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await scopeOf(filter, hosts), steps, windowMinutes: windowMinutes ?? 60, name }));
+      return affected(await readOrderedFunnel(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await joinedScopeOf(filter, hosts), steps, windowMinutes: windowMinutes ?? 60, name }));
     },
     async goal(x) {
       enabled("goal");
       const filter = x.filter && { ...x.filter };
       noAcquisition("goal", filter);
       const hosts = hostsOf(x.hosts);
-      return affected(await readGoal(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await scopeOf(filter, hosts), goal: x.goal }));
+      return affected(await readGoal(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await joinedScopeOf(filter, hosts), goal: x.goal }));
     },
     async journeys(x = {}) {
       enabled("journeys");
       const filter = x.filter && { ...x.filter };
       noAcquisition("journeys", filter);
       const hosts = hostsOf(x.hosts);
-      return affected(await readJourneys(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await scopeOf(filter, hosts), steps: x.steps ?? 4, startStep: x.startStep ?? null, endStep: x.endStep ?? null }));
+      return affected(await readJourneys(theClient(), { period: joinedPeriod(x.period, filter), hosts, scope: await joinedScopeOf(filter, hosts), steps: x.steps ?? 4, startStep: x.startStep ?? null, endStep: x.endStep ?? null }));
     },
     async realtime(x = {}) {
       enabled("realtime");

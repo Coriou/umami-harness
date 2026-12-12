@@ -131,6 +131,29 @@ describe("library privacy boundaries", () => {
     expect(await answer).toMatchObject({ privacy: { affected: true }, reached: { current: null }, rate: { current: null } });
   });
 
+  it("refuses filter lists and negations on answers joined to acquisition: they difference suppressed counts (GLOBAL-A S1)", async () => {
+    let calls = 0;
+    const x = connect({ config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => (calls++, Response.json({ num: 6, total: 14 })) });
+    const goal = { type: "event", value: "promo_click" } as const;
+    for (const filter of [{ utmSource: "alpha,beta" }, { utmSource: ["alpha", "beta"] }, { referrer: "a.example,b.example" }]) {
+      await expect(x.goal({ filter, goal })).rejects.toMatchObject({ kind: "privacy_guard", code: "FILTER_LIST_REFUSED" });
+      await expect(x.events({ filter })).rejects.toMatchObject({ kind: "privacy_guard", code: "FILTER_LIST_REFUSED" });
+    }
+    expect(calls).toBe(0);
+    const segments = (operator: string, value: string) => connect({
+      config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now,
+      fetch: async (u: string | URL | Request) => String(u).includes("/segments") && String(u).includes("type=segment")
+        ? Response.json({ data: [{ id: "s1", name: "Not alpha", type: "segment", parameters: { filters: [{ name: "utmSource", operator, value }] } }], count: 1, page: 1, pageSize: 100 })
+        : String(u).includes("/segments") ? Response.json({ data: [], count: 0, page: 1, pageSize: 100 }) : (calls++, Response.json({ num: 6, total: 14 })),
+    });
+    await expect(segments("neq", "alpha").goal({ filter: { segment: "Not alpha" }, goal })).rejects.toMatchObject({ code: "FILTER_LIST_REFUSED" });
+    await expect(segments("dnc", "alpha").goal({ filter: { segment: "Not alpha" }, goal })).rejects.toMatchObject({ code: "FILTER_LIST_REFUSED" });
+    expect(calls).toBe(0);
+    await expect(segments("eq", "alpha").goal({ filter: { segment: "Not alpha" }, goal })).resolves.toMatchObject({ privacy: { affected: true } });
+    // One value stays allowed, and lists stay allowed on traffic answers (never joined to events).
+    await expect(x.goal({ filter: { utmSource: "alpha" }, goal })).resolves.toMatchObject({ privacy: { affected: true } });
+  });
+
   it("withholds the sum of rare journeys below a raised attribution floor", async () => {
     const x = connect({ config: wider, env: { UMAMI_API_KEY: KEY }, now: () => lab.now, fetch: async () => Response.json([{ items: ["/"], count: 3 }, { items: ["/signup"], count: 3 }]) });
     const answer = await x.journeys({ filter: { referrer: "example.org" } });

@@ -66,8 +66,10 @@ What it changes in the commands:
   visitors from 1 to `minCount - 1` (default 5; `privacy.minCount` may only raise it) becomes `null`, with
   `"withheld": "<N"`, and what derives from it (a change, a share of step 1, a rate, a drop-off) goes with it. Zero is
   kept. In the attribution report, every channel under `minCount` is merged into one row
-  `(fewer than N each)` (whose sum is withheld too, `null`, when it is under `minCount`), a personal-looking channel
-  name is withheld, and a total under `minCount` is withheld too.
+  `(fewer than N each)`. When that sum is under `minCount`, the smallest row shown joins it
+  (`(fewer than N each, with the next smallest)`) so the total cannot give it back, or, with no row to join, it is
+  `null` and the totals are withheld. A personal-looking channel name is withheld, and a total under `minCount` too.
+  Joined answers take one equals value per filter: a list or a negation (`FILTER_LIST_REFUSED`) is refused.
 - **Whole past days.** Every answer that used the unlock covers whole local days up to yesterday: `--days 7` reads
   the 7 whole days to yesterday, `--to` today stops at yesterday, and a library period is snapped the same way. Two
   runs a few minutes apart therefore read the same period, so the conversions in between cannot be isolated by
@@ -223,6 +225,9 @@ The guard cannot guarantee the following.
   caller chooses can be undone by subtracting two answers whose windows differ a little. Under attribution the
   finest difference is one day (whole past days, above), so two answers for overlapping day ranges can still
   isolate the conversions of one day; a site with few conversions a day should raise `minCount` or stay strict.
+  Filters are differenced too: joined answers take one equals value per filter (no lists, no negations), and an
+  attribution dimension merges its smallest shown row into a withheld one, but a filtered answer can still be
+  subtracted from the unfiltered one, which isolates the visitors without that value.
 - that a **narrow segment** stays anonymous under strict. Aggregate traffic by acquisition is part of the strict
   contract, and `traffic`, `pages` and `sources` restricted by a segment or a filter show small counts as they are.
   A segment narrow enough to select one visitor (a rare combination of country, device, browser and language, or a
